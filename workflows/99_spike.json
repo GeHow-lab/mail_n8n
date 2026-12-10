@@ -45,7 +45,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "claude-sonnet-5-5"
+          "value": "claude-haiku-5-5"
         },
         "options": {
           "maxTokensToSample": 1024
@@ -148,8 +148,7 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "availableInMCP": true
+    "executionOrder": "v1"
   },
   "active": false,
   "pinData": {}

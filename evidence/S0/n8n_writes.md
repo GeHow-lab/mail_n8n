@@ -16,8 +16,11 @@
 | 7 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #2（模型调用 2/6） | 是 |
 | 8 | 17:55 | `update_workflow` | `99 Spike` | `Claude Model` 的型号改成 `claude-sonnet-5-5` | 是 |
 | 9 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #3（模型调用 3/6） | 是 |
+| 10 | 18:11 | `update_workflow` | `99 Spike` | 第 1 轮返工：`Claude Model` 的型号改回 `claude-haiku-5-5`（DECISIONS D-008）。改完没有执行 | 是（改之前对过白名单） |
 
 没有做的：发布、下线、归档、删除、恢复历史版本、装社区节点、建凭证、填密钥、改别的工作流或数据表、用连接器的 skill 和独立 Agent 工具。
+
+第 1 轮返工只新增了第 10 条这一次写操作，没有新增执行，模型调用累计仍是 3 次。`99 Spike` 的 `availableInMCP` 设置没有改（只在导出文件里去掉）。
 
 ## 只读调用（简表）
 
@@ -36,6 +39,7 @@
 | `list_credentials` | query = "Gateway credits"，type = anthropicApi | 0 条 |
 | `get_workflow_execution` | `99 Spike` 的 ID + 执行 #1、#2、#3 | 取 token 数和输出 |
 | `search_workflow_executions` | workflowId = `99 Spike` 的 ID | 3 条，全是本工作流的手动执行 |
+| `get_workflow_details`（第 1 轮返工） | `99 Spike` 的 ID，detailLevel = full（18:11，改型号之后） | 原样覆盖 `.local/raw/`，再脱敏覆盖 `workflows/99_spike.json` |
 
 搜索结果里没有出现过无关条目（所有搜索都带名字或 ID 过滤，结果要么 0 条，要么只有本作品的对象）。
 

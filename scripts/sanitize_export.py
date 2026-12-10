@@ -15,11 +15,15 @@
 - 节点：
   - 节点 id（画布上的节点标识）不删，改成由节点名算出的固定 UUID（uuid5）。原因见 evidence/S0/export.md。
   - 去掉 webhookId；凭证只留 name，去掉 id。
-  - 资源定位器（__rl）：去掉 cachedResultUrl；如果值是白名单里的数据表 ID，改成按表名引用。
-- 全文：实例主机名替换成 <instance-host>；settings 里的 errorWorkflow、callerIds 去掉。
+  - 资源定位器（__rl）：去掉 cachedResultUrl。
+  - 数据表引用（dataTableId）必须按表名：如果是按下拉选择或按 ID（mode 为 list / id），
+    值在白名单里就改回按表名引用；不在白名单里就报错退出，不写文件。
+  - 子工作流引用（workflowId）不是按名字的，一律报错退出（本作品不用子工作流）。
+- 全文：实例主机名替换成 <instance-host>；settings 里的 errorWorkflow、callerIds、availableInMCP 去掉
+  （availableInMCP 见 DECISIONS D-008：客户导入后默认不对 MCP 开放）。
 - 最后自检：输出里如果还出现白名单里的任何 ID 或主机名，退出码 2，不写文件。
 
-退出码：0 成功；1 参数或文件错误；2 脱敏后仍有残留。
+退出码：0 成功；1 参数或文件错误；2 有无法脱敏的引用，或脱敏后仍有残留（都不写文件）。
 """
 import argparse
 import json
@@ -32,7 +36,7 @@ import uuid
 NODE_ID_NAMESPACE = uuid.UUID("6f1f2b9e-1c1d-4c55-9d7a-000000000000")
 
 KEEP_TOP = ["name", "description", "nodes", "connections", "settings"]
-DROP_SETTINGS = {"errorWorkflow", "callerIds"}
+DROP_SETTINGS = {"errorWorkflow", "callerIds", "availableInMCP"}
 DROP_NODE_KEYS = {"webhookId"}
 
 
@@ -60,22 +64,42 @@ def load_ids(path):
     return ids, tables, host
 
 
-def scrub_value(v, tables, host):
+class Unportable(ValueError):
+    """引用了实例里的对象，又没法改成按名字引用。"""
+
+
+def fix_locator(key, v, tables, where):
+    """dataTableId / workflowId 这两类引用必须按名字；返回改好的值，改不了就抛 Unportable。"""
+    if isinstance(v, str):
+        if v.startswith("="):
+            return v  # 表达式，不是写死的 ID
+        if key == "dataTableId" and v in tables:
+            return {"__rl": True, "mode": "name", "value": tables[v]}
+        raise Unportable("%s：%s 是写死的值，无法确认是表名还是 ID" % (where, key))
+    if not isinstance(v, dict):
+        return v
+    mode, val = v.get("mode"), v.get("value")
+    if mode == "name":
+        return {k: x for k, x in v.items() if k != "cachedResultUrl"}
+    if key == "dataTableId" and isinstance(val, str) and val in tables:
+        return {"__rl": True, "mode": "name", "value": tables[val]}
+    raise Unportable("%s：%s 是按 %s 引用的，值不在白名单里，没法改成按名字引用" % (where, key, mode))
+
+
+def scrub_value(v, tables, host, where="?"):
     if isinstance(v, dict):
         if v.get("__rl") is True:
-            v = dict(v)
-            v.pop("cachedResultUrl", None)
-            val = v.get("value")
-            if v.get("mode") in ("list", "id") and isinstance(val, str) and val in tables:
-                return {"__rl": True, "mode": "name", "value": tables[val]}
+            v = {k: x for k, x in v.items() if k != "cachedResultUrl"}
         out = {}
         for k, x in v.items():
             if k == "cachedResultUrl":
                 continue
-            out[k] = scrub_value(x, tables, host)
+            if k in ("dataTableId", "workflowId"):
+                x = fix_locator(k, x, tables, where)
+            out[k] = scrub_value(x, tables, host, where)
         return out
     if isinstance(v, list):
-        return [scrub_value(x, tables, host) for x in v]
+        return [scrub_value(x, tables, host, where) for x in v]
     if isinstance(v, str) and host and host in v:
         return v.replace(host, "<instance-host>")
     return v
@@ -100,7 +124,7 @@ def sanitize(raw, tables, host):
                 ctype: {"name": c.get("name")} if isinstance(c, dict) else c
                 for ctype, c in n2["credentials"].items()
             }
-        n2["parameters"] = scrub_value(n2.get("parameters", {}), tables, host)
+        n2["parameters"] = scrub_value(n2.get("parameters", {}), tables, host, "节点 " + n["name"])
         nodes.append(n2)
     out["nodes"] = nodes
 
@@ -148,6 +172,9 @@ def main(argv=None):
 
     try:
         out = sanitize(raw, tables, host)
+    except Unportable as e:
+        print("引用无法脱敏，未写文件：%s" % e, file=sys.stderr)
+        return 2
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 1

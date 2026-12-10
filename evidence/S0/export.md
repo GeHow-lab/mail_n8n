@@ -42,4 +42,11 @@ n8n 里（连接器返回 nodeCount = 5）和 `workflows/99_spike.json` 里一�
 ## 和导入有关、监工该知道的两点
 
 - **模型节点没有凭证字段。** 建工作流时连接器返回 `autoAssignedCredentials: Gateway credits（来源 aiGateway）`，但取回的完整内容里 `Claude Model` 没有 `credentials`；执行时请求走的是 n8n 的 Gateway。推断：导入到客户环境后，模型节点会显示没有凭证，客户要自己选 Anthropic 凭证。README 的导入步骤要写这一条。
-- **`settings.availableInMCP: true`** 是新建工作流的默认设置（让 n8n 的 MCP 能访问这个工作流），脚本原样保留了。给客户的文件要不要去掉，由监工定。
+- **`settings.availableInMCP: true`** 是新建工作流的默认设置（让 n8n 的 MCP 能访问这个工作流）。按 DECISIONS D-008，第 1 轮返工起**脱敏脚本把它去掉**，导出文件的 settings 里只剩 `executionOrder`；客户导入后默认不对 MCP 开放，要开由客户自己开。**n8n 里 `99 Spike` 的这项设置没有改**（连接器执行工作流可能要靠它）。
+
+## 第 1 轮返工后的导出
+
+- n8n 里 `Claude Model` 的型号改回 `claude-haiku-5-5`（DECISIONS D-008；一次 `update_workflow`，没有执行），然后重新用 `get_workflow_details` 取完整内容，覆盖 `.local/raw/`，再跑脱敏脚本覆盖 `workflows/99_spike.json`。
+- 和上一版导出相比只有两处差别：模型从 `claude-sonnet-5-5` 变成 `claude-haiku-5-5`；settings 里去掉了 `availableInMCP`。节点数、节点名、连线、其余参数都没变（selftest.md 第 1 节）。
+- 脱敏脚本变得更严：数据表引用（`dataTableId`）不是按表名、又不能用白名单映射回表名时报错退出，不写文件；子工作流引用（`workflowId`）不是按名字的也报错。凭证的 id 照旧去掉。
+- 红线自检另按 JSON 字段查 `workflows/*.json`：数据表引用必须按表名；节点凭证里不能有 `id`；任何位置不能有 `cachedResultUrl`、`webhookId`；顶层不能有 `id`、`versionId`、`meta` 等实例字段；settings 里不能有 `errorWorkflow`、`callerIds`。这些不依赖白名单里有没有登记这个值。
