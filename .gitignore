@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+__pycache__/
+# 任何密钥文件都不进仓库；密钥只放 n8n 凭证库
+.env
+.env.*
+*credentials*.json
