@@ -7,7 +7,7 @@
    ```
    pbcopy < research/idea.md
    ```
-2. 打开 Gemini，选 Deep Research，粘贴。如果它先给出研究计划，核对计划里有没有五个候选和四件事（饱和度、可行性、agent 是否必要、现有模板缺什么），再开始。
+2. 打开 Gemini，选 Deep Research，粘贴。如果它先给出研究计划，核对计划里有没有五个候选、四件事（饱和度、可行性、agent 架构、现有模板缺什么）和"n8n 里搭 agent 的方式"这一节，再开始。
 3. 报告出来后，把全文存成 `research/topic_research.md`。可以贴给 Claude 让它存。
 
 ## 不要贴给 Gemini 的
