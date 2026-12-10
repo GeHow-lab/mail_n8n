@@ -25,7 +25,7 @@ n8n 里（连接器返回 nodeCount = 5）和 `workflows/99_spike.json` 里一�
 
 - 顶层：工作流 ID、versionId、activeVersionId、activeVersion、parentFolderId（文件夹）、publicationStatus、scopes、createdAt、updatedAt、triggerInfo、tags、meta。
 - `meta` 整个去掉：里面是 `aiBuilderAssisted: true`、`builderVariant: "mcp"`，是连接器建工作流时自己打的标记，不是 n8n 的实例 ID；去掉是怕它被误读成"用了 n8n 自带的 AI Builder"（红线第 5 条）。本作品没有用 n8n Assistant、AI Workflow Builder、Ask AI，工作流是执行者用连接器的 `create_workflow_from_code` 建的。
-- 节点：webhookId（本工作流没有）、凭证 ID（本工作流的模型节点在取回的内容里根本没有 credentials 字段，Gateway credits 是运行时自动挂的，见下面）。
+- 节点：webhookId（本工作流没有）、凭证 ID（本工作流的模型节点在取回的内容里根本没有 credentials 字段；推断 Gateway credits 是运行时自动用的，见下面）。
 - 全文：实例主机名替换成占位符（本工作流的节点参数里没有出现）。
 - 输出写成 `active: false`、`pinData: {}`。
 
@@ -41,8 +41,8 @@ n8n 里（连接器返回 nodeCount = 5）和 `workflows/99_spike.json` 里一�
 
 ## 和导入有关、监工该知道的两点
 
-- **模型节点没有凭证字段。** 建工作流时连接器返回 `autoAssignedCredentials: Gateway credits（来源 aiGateway）`，但取回的完整内容里 `Claude Model` 没有 `credentials`；执行时请求走的是 n8n 的 Gateway。推断：导入到客户环境后，模型节点会显示没有凭证，客户要自己选 Anthropic 凭证。README 的导入步骤要写这一条。
-- **`settings.availableInMCP: true`** 是新建工作流的默认设置（让 n8n 的 MCP 能访问这个工作流）。按 DECISIONS D-008，第 1 轮返工起**脱敏脚本把它去掉**，导出文件的 settings 里只剩 `executionOrder`；客户导入后默认不对 MCP 开放，要开由客户自己开。**n8n 里 `99 Spike` 的这项设置没有改**（连接器执行工作流可能要靠它）。
+- **模型节点在取回的内容里没有凭证字段**（文件事实，已核对）。建工作流时连接器返回 `autoAssignedCredentials: Gateway credits（来源 aiGateway）`，但取回的完整内容里 `Claude Model` 没有 `credentials`；执行时请求走的是 n8n 的 Gateway。导入客户环境后模型节点怎么拿到凭证，取决于客户环境的凭证配置，**没验证**，S6-4 导入演练时看，README 按演练结果写。
+- **`settings.availableInMCP: true`**：连接器建的工作流 settings 里有这一项。按 DECISIONS D-008，第 1 轮返工起**脱敏脚本把它去掉**（文件事实，已核对：导出文件的 settings 里只剩 `executionOrder`）。导入后这一项实际是什么默认值**没验证**，S6-4 导入演练时看。**n8n 里 `99 Spike` 的这项设置没有改**（连接器执行工作流可能要靠它）。
 
 ## 第 1 轮返工后的导出
 
@@ -50,3 +50,13 @@ n8n 里（连接器返回 nodeCount = 5）和 `workflows/99_spike.json` 里一�
 - 和上一版导出相比只有两处差别：模型从 `claude-sonnet-5-5` 变成 `claude-haiku-5-5`；settings 里去掉了 `availableInMCP`。节点数、节点名、连线、其余参数都没变（selftest.md 第 1 节）。
 - 脱敏脚本变得更严：数据表引用（`dataTableId`）不是按表名、又不能用白名单映射回表名时报错退出，不写文件；子工作流引用（`workflowId`）不是按名字的也报错。凭证的 id 照旧去掉。
 - 红线自检另按 JSON 字段查 `workflows/*.json`：数据表引用必须按表名；节点凭证里不能有 `id`；任何位置不能有 `cachedResultUrl`、`webhookId`；顶层不能有 `id`、`versionId`、`meta` 等实例字段；settings 里不能有 `errorWorkflow`、`callerIds`。这些不依赖白名单里有没有登记这个值。
+
+## 第 2 轮返工后的导出
+
+- 没有动 n8n（写操作、执行、只读调用都是 0 次）。用本机 `.local/raw/` 里第 1 轮返工时取回的原始内容重跑脱敏脚本，`workflows/99_spike.json` 和上一版**逐字节相同**（SHA-256 一致，见 selftest.md 第 1 节）。
+- 脚本的变化（细节见 selftest.md 第 2、3 节）：
+  - 数据表引用的输出只认一种形状 `{"__rl": true, "mode": "name", "value": 表名}`，表名是非空的字面字符串、不以 `=` 开头、不像 n8n 的 ID。别的形状（表达式、数字、裸字符串、按下拉值或按 ID、`mode` 是 name 但值不对）：值正好是白名单里登记的表 ID 就改写成按表名，否则报错退出、不写文件。
+  - 凭证只输出 `{"name": 凭证名}`，裸字符串、列表、没有凭证名的对象报错退出（第 1 轮版本会把裸字符串和列表原样写进文件）。
+  - `workflowId` 不管什么形状都报错退出（第 1 轮版本放过以 `=` 开头的表达式）。
+  - 脱敏结果写文件前过一遍和红线自检同一个形状检查（顶层、节点、凭证、连线、settings 按允许名单；资源定位器只认 `dataTableId` 和 `model`；webhook 路径不能是 UUID），再查残留（白名单值、主机名不分大小写，也查 Unicode 规范化后的文本；另外不在白名单里、但像 n8n ID 的 16 位字母数字也算残留）。
+- 当前导出满足这些规则，所以输出没变。

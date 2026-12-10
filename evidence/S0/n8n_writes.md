@@ -11,16 +11,18 @@
 | 2 | 17:53 | `create_data_table` | `demo_spike` | 建表，三列都是字符串：order_id、status、eta | 建好即记入 |
 | 3 | 17:53 | `add_data_table_rows` | `demo_spike` | 加 3 行假数据：SP-1001 shipped 2026-12-14；SP-1002 processing 2026-12-18；SP-1003 delivered 2026-12-08 | 是 |
 | 4 | 17:54 | `create_workflow_from_code` | `99 Spike` | 在作品文件夹里建工作流：手动触发 → AI Agent（最大轮数 3、返回中间步骤），挂 Claude 模型节点（Haiku 5.5，凭证由连接器自动挂 Gateway credits）和数据表工具（只读，按表名引用 `demo_spike`） | 建好即记入 |
-| 5 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #1（模型调用 1/6） | 是 |
+| 5 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #1（会调模型的执行第 1 次，上限 6 次；这次执行里 2 轮模型调用） | 是 |
 | 6 | 17:55 | `update_workflow` | `99 Spike` | 加 Code 节点 `Probe Agent Output`，接在 agent 后面（只读 agent 的输出，不对外调用） | 是 |
-| 7 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #2（模型调用 2/6） | 是 |
+| 7 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #2（会调模型的执行第 2 次，上限 6 次；这次执行里 2 轮模型调用） | 是 |
 | 8 | 17:55 | `update_workflow` | `99 Spike` | `Claude Model` 的型号改成 `claude-sonnet-5-5` | 是 |
-| 9 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #3（模型调用 3/6） | 是 |
+| 9 | 17:55 | `execute_workflow`（manual） | `99 Spike` | 执行 #3（会调模型的执行第 3 次，上限 6 次；这次执行里 2 轮模型调用） | 是 |
 | 10 | 18:11 | `update_workflow` | `99 Spike` | 第 1 轮返工：`Claude Model` 的型号改回 `claude-haiku-5-5`（DECISIONS D-008）。改完没有执行 | 是（改之前对过白名单） |
 
 没有做的：发布、下线、归档、删除、恢复历史版本、装社区节点、建凭证、填密钥、改别的工作流或数据表、用连接器的 skill 和独立 Agent 工具。
 
-第 1 轮返工只新增了第 10 条这一次写操作，没有新增执行，模型调用累计仍是 3 次。`99 Spike` 的 `availableInMCP` 设置没有改（只在导出文件里去掉）。
+第 1 轮返工只新增了第 10 条这一次写操作，没有新增执行，累计仍是 3 次执行，每次 2 轮模型调用，共 6 次模型调用。`99 Spike` 的 `availableInMCP` 设置没有改（只在导出文件里去掉）。
+
+第 2 轮返工（2026-12-10 约 18:30 UTC 起，新起的执行者）没有对 n8n 做任何操作：写操作、执行、只读调用都是 0 次，没有新增模型调用。导出文件是用本机 `.local/raw/` 里第 1 轮返工时取回的原始内容重跑脱敏脚本得到的，和上一版逐字节相同（selftest.md 第 1 节）。
 
 ## 只读调用（简表）
 
