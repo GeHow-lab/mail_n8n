@@ -5,3 +5,6 @@ __pycache__/
 .env
 .env.*
 *credentials*.json
+
+# 本机白名单和连接器原始内容，不进仓库
+.local/
