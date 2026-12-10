@@ -24,3 +24,18 @@
 ## 结论
 
 没发现证据和 n8n 对不上的地方。送审。
+
+## 第 1 轮返工后的抽查（2026-12-10，返工提交之后）
+
+监工对 n8n 做了两次只读调用，都带 `99 Spike` 的 ID。
+
+| 调用 | 看到的 | 和证据对得上吗 |
+|---|---|---|
+| `search_workflow_executions`，工作流 = `99 Spike` | 仍然只有 3 条，都是返工之前的那三次 | 对得上（返工没有新增执行，模型调用仍是 3 次） |
+| `get_workflow_details`，完整内容 | `Claude Model` 的型号是 `claude-haiku-5-5`；其余节点、参数、连线没变；未发布、未归档；n8n 里的设置仍有 `availableInMCP: true`（只在导出文件里去掉，D-008） | 对得上（n8n_writes.md 第 10 行；`workflows/99_spike.json` 和上一版只差型号和 `availableInMCP` 两处） |
+
+红线自检监工自己跑了两种模式：默认模式 0 条违规；`--range main..HEAD`（6 个提交）0 条违规。退出码都是 0。
+
+没抽查的：selftest.md 里的新样本监工没重跑，留给审查者。
+
+还没补的：S0-1 的 Gateway 可选型号清单、S0-2 的余额核对，都在等用户。
