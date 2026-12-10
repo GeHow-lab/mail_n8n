@@ -31,7 +31,7 @@
 
 | 调用 | 看到的 | 和证据对得上吗 |
 |---|---|---|
-| `search_workflow_executions`，工作流 = `99 Spike` | 仍然只有 3 条，都是返工之前的那三次 | 对得上（返工没有新增执行，模型调用仍是 3 次） |
+| `search_workflow_executions`，工作流 = `99 Spike` | 仍然只有 3 条，都是返工之前的那三次 | 对得上（返工没有新增执行；累计 3 次执行，每次 2 轮模型调用，共 6 次模型调用） |
 | `get_workflow_details`，完整内容 | `Claude Model` 的型号是 `claude-haiku-5-5`；其余节点、参数、连线没变；未发布、未归档；n8n 里的设置仍有 `availableInMCP: true`（只在导出文件里去掉，D-008） | 对得上（n8n_writes.md 第 10 行；`workflows/99_spike.json` 和上一版只差型号和 `availableInMCP` 两处） |
 
 红线自检监工自己跑了两种模式：默认模式 0 条违规；`--range main..HEAD`（6 个提交）0 条违规。退出码都是 0。
