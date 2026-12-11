@@ -124,7 +124,7 @@ One row per email per run, for success and failure alike. The review form (appro
 
 There is no token column: token counts are read afterwards from the execution records.
 
-`run_id` format: `R-` plus the UTC start time of the execution to the second, a hyphen, and eight random lower-case hex characters generated once per execution: `R-YYYYMMDDTHHMMSSZ-xxxxxxxx` (for example `R-20261211T091500Z-3f9a0c7e`). The suffix keeps two executions started in the same second apart. All rows written by one execution share it. The n8n execution id is not used: it is an id of the instance and must not appear in exported files or evidence.
+`run_id` format: `R-` plus the UTC time, to the second, at which the first node after the trigger (`Start Run`) runs (usually the same second as the start of the execution, sometimes about one second later), a hyphen, and eight random lower-case hex characters generated once per execution: `R-YYYYMMDDTHHMMSSZ-xxxxxxxx` (for example `R-20261211T091500Z-3f9a0c7e`). The suffix keeps two executions started in the same second apart. All rows written by one execution share it. The n8n execution id is not used: it is an id of the instance and must not appear in exported files or evidence.
 
 ## 5. Test expectations and how they are scored
 
