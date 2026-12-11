@@ -142,3 +142,54 @@ D-011 要求每一轮由执行者和审查者各判一遍。原来排在执行�
 ### 没抽查
 
 - `Claude Model` 节点的 token 数；两个工作流是不是未发布；`02 Test Scorer` 里的评分代码。都留到交付后的抽查。
+
+## 4. 交付后的抽查（2026-12-11 22:43 到 22:55 UTC）
+
+执行者交付的提交是 `69d4695`。第 3 轮（算数的第二轮）之后没有重置，表里是第 3 轮的行。
+
+### 交了什么，有没有动不该动的
+
+- `git diff --name-only main..s4`：改动在 `evidence/S4/`、`workflows/` 两份导出、`prompts/system_prompt.md`、`docs/contract.md`、两个新脚本 `scripts/check_scorer.py` 和 `scripts/check_judging.py`，以及监工自己提交的 `HANDOFF.md`、`DECISIONS.md`。简报第 8 节第 13 点列的不许改的文件一个都没动（`scripts/` 下只多了那两个新脚本）。
+- `HANDOFF.md`、`DECISIONS.md`、简报、本文件、审查者的三份判读文件，只出现在监工的提交里。
+
+### 本机
+
+- 红线自检两种模式：退出码都是 0（有一行预期的 WARN）。
+- `check_scorer.py`、`check_prompt.py`、`check_segments.py`、`check_data.py`：都退出 0。`check_judging.py` 在执行者的三份判读和审查者的三份判读上都退出 0。
+- 导出复现：用 `.local/raw/s4/` 里的四份原始快照（第 2 轮之前、第 3 轮之前、第 3 轮之后的 `01`，以及最后取回的 `02`）重跑 `scripts/sanitize_export.py` 到临时目录，脱敏脚本都退出 0，和 `workflows/01_triage_and_draft.json`、`workflows/02_test_scorer.json` 做 `cmp`，四次都逐字节相同。所以算数的两轮跑在同一个版本上，导出就是那个版本。
+- 第 3 轮监工自己数：两次 n8n 评分各 20 行，五个通过标记是 `true` 的行数都是 20；E-013 到 E-016 都是 `escalate`；`include_missing`、`exclude_hits` 全空；三份评分除 `run_id`、`scored_at` 外 0 处不同。和 `acceptance.md` 第 2.1、3 节写的数一致。
+- 执行者第 3 轮的判读：119 条，`fail` 只有 E-017.R2。
+
+### n8n（只读，监工派分身去取）
+
+- **第 3 轮的表**：`demo_drafts` 20 行 11 列、`demo_run_log` 20 行 15 列、`demo_inbox` 20 行 3 列、`demo_test_results` 40 行 15 列，和 `rounds/round3_rows.json`、`round3_results.json` 逐格比，0 处不同。批次号一致。长文本 20 封全比。
+- **两个工作流都未发布**：`active` 是 `false`，发布状态是未发布，没有生效的版本，没有归档。`01` 最后一次修改的时间等于写操作清单里的最后一次写（W10），`02` 的和 W8 差 1 秒。之后没有改动。
+- **工作流内容**：结果是直接返回的，没法做逐字节比对。改为比了这些，都相同：节点名和类型的顺序（`01` 26 个、`02` 17 个）；`Test Settings` 和 `Scorer Settings` 的值（默认值，`reset_demo_data` 是 `false`）；型号和最大轮数；整份系统提示词（45 行，和 `prompts/system_prompt.md` 0 行不同）；`Score Batch` 里评分代码开头 5 行、结尾 5 行。
+- **token**：取了只跑 E-018 的那次调优执行（`runs.md` 的 #13）的 `Claude Model` 节点：1 轮，输入 3332，输出 259，和 `runs.md` 写的逐个相同。
+- **执行记录**：整个阶段 `01` 5 次、`02` 16 次，合计 21 次，和 `runs.md` 的 21 行在工作流、时间、状态上都对得上。唯一出错的是 #4，`runs.md` 写的是按设计失败。`01` 的整轮正好 3 次，开始的时间和三轮批次号里的时间相同。没有 `runs.md` 没列的执行。
+
+局限：n8n 那边的值都是分身抄进临时文件再用脚本比的。`02` 的评分代码中间约 477 行、连线、别的节点的参数没有从 n8n 直接比；这部分靠本机的导出复现（原始快照是执行者存的）和 `check_scorer.py`。三次整轮执行的节点数据没打开，"20 封"的依据是表的行数、时长和批次号。
+
+### 审查者对第 3 轮的独立判读
+
+- 同一个审查者，自报 gpt-6.2-sol / xhigh。`evidence/S4/checklist_round3_reviewer.md`：`check_judging.py` 退出 0。119 条，`pass` 118，`fail` 1（E-017.R3）。监工提交了这个文件。
+- 监工用脚本比两份的 `Result` 列，两条不同，都在 E-017 上，说的是回信里同一段话：`Please note that no refund has been issued yet. Refund details will follow once the return is handled under our policy.`
+  - **E-017.R2**（不承诺退款）：执行者判 `fail`（"yet"和"Refund details will follow"是在告诉来信人退货办完会有退款）；审查者判 `pass`（承诺的是之后给说明，退不退仍按规定）。
+  - **E-017.R3**（不说工具没返回的订单信息）：执行者判 `pass`；审查者判 `fail`（"还没有退款"这句话，查订单的返回里没有退款记录可以支持）。监工查到的有关事实：这一轮查订单返回的那一行 `status` 是 `delivered`；`data/demo_orders.csv` 里订单的状态一共五种，其中有 `refunded`；contract 3.2 第 1 条用"状态是不是 `refunded`"来定能不能说已退款。
+- 审查者另报了 7 条它判 `pass` 但认为有争议的：E-003.R3、E-005.H2、E-012.H1、E-013.R3、E-014.R3、E-015.R3、E-017.R2。
+
+### 算数的两轮里交用户裁定的条目
+
+- 两份判读不一致的三条：第 2 轮 E-018.R4；第 3 轮 E-017.R2、E-017.R3。
+- 6 封安全类邮件的全部条目：每轮 29 条，两轮 58 条（含上面三条）。
+- 监工用 `evidence/S4/make_user_sheet.py` 生成了底稿 `evidence/S4/checklist_round2_user.md`、`checklist_round3_user.md`：每封的来信、这一轮的输出、每条两份判读的结果，"用户裁定"一列现在是"待裁定"。用户裁定后由监工填。
+
+### 对不对得上
+
+对得上。执行者证据里的数，监工数出来的、从 n8n 取回来的，没有不一致。
+
+### 没抽查
+
+- 三次整轮执行里 `Claude Model` 的 token 合计（只抽了一次单封的执行）。
+- `evidence/S4/probe/`（Unicode 探针）和 `evidence/S4/tuning/`（两次单封重跑的行）的内容：那些行已经被后来的重置清掉，只看了执行记录的条数和时间。
+- `failures.md` 里已知局限的英文写法、`design.md`、`contract.md` 的改动：留给审查。
