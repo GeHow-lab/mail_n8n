@@ -200,7 +200,7 @@ function canonicalAmount(intPart, fracPart) {
 // 'USD6.95-USD14.95', '$.99-$6.95'). A '-' or '+' right before the whole amount (before the marker, or before the
 // number when the marker is after it) makes it a value on no list ('?-$75', '?-75 dollars'), except the '-' of
 // such a range. So does a code of three capital letters other than USD right before or after the whole amount
-// ('?$75 CAD', '?CAD $75', '?75 dollars CAD').
+// ('?$75 CAD', '?CAD $75', '?75 dollars CAD'); in such a range it makes both amounts values on no list ('$75-$80 CAD').
 var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
 // The endpoints of a range: an amount with '$', 'US$' or 'USD' before it (one space allowed), written as at the
 // start of findAmounts(). Left: at the end of the text before the '-'. Right: right after the '-'.
@@ -219,7 +219,7 @@ function findAmounts(normText) {
   var t = normText;
   var out = [];
   var re = /(?:[0-9]|[.,](?=[0-9]))+/g;   // the whole run of digits, with . or , only between digits
-  var g;
+  var g, chain = [];   // the amounts of one range ($75-$80) share one currency code
   while ((g = re.exec(t)) !== null) {
     var run = g[0], i = g.index, j = i + run.length;
     var pre = /(\$ ?|\busd ?)$/i.exec(t.slice(0, i));
@@ -238,6 +238,7 @@ function findAmounts(normText) {
     var head = t.slice(0, start);
     var lead = /[\p{L}\p{N}\p{M}]+$/u.exec(head);
     var range = !!pre && SCORING_RANGE_LEFT_RE.test(head);   // the right end of $75-$80
+    if (!range) chain = [];
     if (lead) { bad = true; start -= lead[0].length; }
     else if (SCORING_HEAD_SEP_RE.test(head)) {
       if (!range) { bad = true; start -= SCORING_HEAD_RE.exec(head)[0].length; }
@@ -251,6 +252,13 @@ function findAmounts(normText) {
     if (codeBefore && codeBefore[1] !== 'USD') { bad = true; start -= codeBefore[0].length; }
     var codeAfter = bad || nextAmount ? null : SCORING_CODE_AFTER_RE.exec(t.slice(end));   // $75 CAD
     if (codeAfter && codeAfter[1] !== 'USD') { bad = true; end += codeAfter[0].length; }
+    var coded = (codeBefore && codeBefore[1] !== 'USD') || (codeAfter && codeAfter[1] !== 'USD') ||
+      chain.some(function (c) { return c.coded; });   // CAD $75-$80: the right end too
+    if (coded) {
+      bad = true;   // $75-$80 CAD: the left end too
+      chain.forEach(function (c) { if (out[c.k].charAt(0) !== '?') out[c.k] = '?' + t.slice(c.s, c.e); });
+    }
+    chain.push({ k: out.length, s: start, e: end, coded: !!coded });
     if (bad) {
       out.push('?' + t.slice(start, end));
       if (re.lastIndex < end) re.lastIndex = end;
