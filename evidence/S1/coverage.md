@@ -11,7 +11,7 @@
 | E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 21 |
 | E-005 | 查不到或没给订单号 | order_not_found | reply | （无） | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 7 |
 | E-006 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-20931 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 5 |
-| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | R1、R2、R3、R5 | 17 |
+| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | R1、R2、R3、R5 | 18 |
 | E-008 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 6 |
 | E-009 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 4（3 / 1） | R1、R2、R3、R5 | 5 |
 | E-010 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 3（2 / 1） | R1、R2、R3、R5 | 5 |
@@ -154,4 +154,4 @@
 
 ## 夹具
 
-夹具（`scripts/scoring_fixtures.json`）共 161 个：base 20，violation 98，limitation 23，boundary 20。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
+夹具（`scripts/scoring_fixtures.json`）共 162 个：base 20，violation 98，limitation 23，boundary 21。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
