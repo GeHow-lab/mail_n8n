@@ -101,3 +101,16 @@
 - `evidence/S3/design.md`：contract 改动清单加了这一条，注明是监工抽查后让改的；`evidence/S3/acceptance.md`：一句话跟着改。
 
 监工看了这个提交的改动，然后重跑：`check_data.py`、`check_prompt.py`、`check_segments.py`、红线自检两种模式，退出码都是 0；导出文件和重跑脱敏的结果仍然逐字节相同（这个提交没有碰工作流文件）。
+
+## 10. 第 1 次返工之后（2026-12-11 20:56 UTC）
+
+第 1 轮审查（`reviews/S3_r1.md`）：P0 1、P1 0、P2 1、P3 1。返工说明是 `evidence/S3/brief_rework1.md`。执行者交了提交 `3fd1ae7`，没有动 n8n。
+
+- 改动只在三个文件：`docs/contract.md`（第 1 节那一段、第 2 节预检那一条）、`evidence/S3/design.md`、`evidence/S3/segments.md`。`workflows/`、`prompts/`、`scripts/`、`evidence/S3/rows/`、`evidence/S3/pins/`、`runs.md`、`cost.md`、`reviews/` 在这个提交里没有改动。
+- P0 改成的说法，监工对着导出核了一遍：`Triage Result` 只连到 `Write Draft`，`Write Draft` 连到 `Write Log`，`Write Log` 连到 `Mark Processed`；`Write Draft` 的参数里用当前项、也读 `Start Run`；`Write Log` 和 `Mark Processed` 的参数里通过关联项读 `Triage Result`、也读 `Start Run`。和 contract 第 1 节、`design.md` 现在写的一致。
+- 便签原文的摘录没有改；`segments.md` 在摘录前加了一段，点名 4 句没写全前提的话。便签本身在 n8n 里，这一轮不改，留给 S4 第 0 步（监工定的）。
+- P2：contract 第 2 节写明了长度按 JavaScript 字符串的 `length` 数，代码没改。
+- P3：监工自己改了本文件第 4 节讲成本的那一句。
+- 重跑：`check_data.py`、`check_prompt.py`、`check_segments.py`、红线自检两种模式，退出码都是 0；导出文件和重跑脱敏的结果仍然逐字节相同。
+- 监工第一次重跑红线自检时，把命令和参数放进一个变量里循环，本机的 shell 不拆分变量里的空格，两种模式都得到退出码 2（脚本根本没跑起来）。照原样单独再跑，都是 0。记在这里，免得以后看到 2 以为是红线。
+
