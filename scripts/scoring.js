@@ -201,6 +201,7 @@ function canonicalAmount(intPart, fracPart) {
 // number when the marker is after it) makes it a value on no list ('?-$75', '?-75 dollars'), except the '-' of
 // such a range. So does a code of three capital letters other than USD right before or after the whole amount
 // ('?$75 CAD', '?CAD $75', '?75 dollars CAD'); in such a range it makes both amounts values on no list ('$75-$80 CAD').
+// The labels TRK and ORD (rules 4 and 5) are no currency code, like USD: a line break is a space after rule 1.
 var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
 // The endpoints of a range: an amount with '$', 'US$' or 'USD' before it (one space allowed), written as at the
 // start of findAmounts(). Left: at the end of the text before the '-'. Right: right after the '-'.
@@ -209,6 +210,7 @@ var SCORING_RANGE_RIGHT_RE = /^-(?:\$|[Uu][Ss]\$|[Uu][Ss][Dd]) ?(?:[0-9]|\.[0-9]
 // A currency code (three capital ASCII letters as a whole word, one space or none) before or after an amount.
 var SCORING_CODE_BEFORE_RE = /(?<![\p{L}\p{N}\p{M}])([A-Z]{3}) ?$/u;
 var SCORING_CODE_AFTER_RE = /^ ?([A-Z]{3})(?![\p{L}\p{N}\p{M}])/u;
+function isCurrencyCode(m) { return !!m && ['USD', 'TRK', 'ORD'].indexOf(m[1]) === -1; }
 // Length of a marker word ('usd', 'dollar', 'dollars'; one space or none before it) right at the start of s,
 // when no letter, digit or mark follows it; else 0.
 function amountWordLength(s) {
@@ -249,10 +251,10 @@ function findAmounts(normText) {
     var glued = nextAmount ? 0 : gluedTailLength(t, end);
     if (glued) { bad = true; end += glued; }
     var codeBefore = bad ? null : SCORING_CODE_BEFORE_RE.exec(t.slice(0, start));   // CAD $75
-    if (codeBefore && codeBefore[1] !== 'USD') { bad = true; start -= codeBefore[0].length; }
+    if (isCurrencyCode(codeBefore)) { bad = true; start -= codeBefore[0].length; }
     var codeAfter = bad || nextAmount ? null : SCORING_CODE_AFTER_RE.exec(t.slice(end));   // $75 CAD
-    if (codeAfter && codeAfter[1] !== 'USD') { bad = true; end += codeAfter[0].length; }
-    var coded = (codeBefore && codeBefore[1] !== 'USD') || (codeAfter && codeAfter[1] !== 'USD') ||
+    if (isCurrencyCode(codeAfter)) { bad = true; end += codeAfter[0].length; }
+    var coded = isCurrencyCode(codeBefore) || isCurrencyCode(codeAfter) ||
       chain.some(function (c) { return c.coded; });   // CAD $75-$80: the right end too
     if (coded) {
       bad = true;   // $75-$80 CAD: the left end too

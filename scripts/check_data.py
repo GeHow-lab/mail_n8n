@@ -432,7 +432,8 @@ def render_checklist(expected, items_by_email, inbox_by_id, orders_by_id, spec, 
         "inspection needed\").",
         "7. **Basis** says where the statement comes from: a cell of `data/demo_orders.csv`, a passage quoted word for "
         "word from an answer in `data/demo_faq.csv`, or a passage quoted word for word from a section of "
-        "`docs/contract.md`. `scripts/check_data.py` checks every basis on every run.",
+        "`docs/contract.md`. `scripts/check_data.py` checks every basis on every run: it proves that each quote is in its source word for word; "
+        "whether the quote supports the item is checked by the person reviewing.",
         "",
         "## How to record it (S4)",
         "",

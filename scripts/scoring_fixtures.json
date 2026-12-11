@@ -454,6 +454,9 @@
   {"id": "rec-amt-107", "text": "$75-$80 CAD", "dates": [], "amounts": ["?$75", "?$80 CAD"], "orders": [], "tracking": [], "note": "rule 7: a currency code next to a range of two amounts makes both amounts values on no list (review round 7 #1; supervisor ruling A)"},
   {"id": "rec-amt-108", "text": "CAD $75-$80", "dates": [], "amounts": ["?CAD $75", "?$80"], "orders": [], "tracking": [], "note": "rule 7: a currency code next to a range of two amounts makes both amounts values on no list (review round 7 #1; supervisor ruling A)"},
   {"id": "rec-amt-109", "text": "$75-$80-$85 CAD", "dates": [], "amounts": ["?$75", "?$80", "?$85 CAD"], "orders": [], "tracking": [], "note": "rule 7: a currency code next to a range of two amounts makes both amounts values on no list (review round 7 #1; supervisor ruling A)"},
-  {"id": "rec-amt-110", "text": "$75-$80 USD", "dates": [], "amounts": ["75.00", "80.00"], "orders": [], "tracking": [], "note": "rule 7: USD next to a range is a marker, not another currency"}
+  {"id": "rec-amt-110", "text": "$75-$80 USD", "dates": [], "amounts": ["75.00", "80.00"], "orders": [], "tracking": [], "note": "rule 7: USD next to a range is a marker, not another currency"},
+  {"id": "rec-amt-111", "text": "Total: $54.00\nTRK-48213097", "dates": [], "amounts": ["54.00"], "orders": [], "tracking": ["48213097"], "note": "rule 7: TRK and ORD are labels (rules 4 and 5), not currency codes; a line break is a space (rule 1) (S1 rework 7 supplement)"},
+  {"id": "rec-amt-112", "text": "$54.00\nORD-10412", "dates": [], "amounts": ["54.00"], "orders": ["10412"], "tracking": [], "note": "rule 7: TRK and ORD are labels (rules 4 and 5), not currency codes; a line break is a space (rule 1) (S1 rework 7 supplement)"},
+  {"id": "rec-amt-113", "text": "$54.00\nETA: December 12", "dates": ["--12-12"], "amounts": ["?$54.00 ETA"], "orders": [], "tracking": [], "note": "5.5: a label of three capital letters at the start of the next line is read as a currency code (blocked; S1 rework 7 supplement)"}
  ]
 }
