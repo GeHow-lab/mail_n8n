@@ -18,7 +18,7 @@
 | 提示词里的规则 | 这一轮的邮件 | 原文 |
 |---|---|---|
 | 工具说明是给模型看的：不要解释订单号长什么样 | E-005 | «It starts with ORD- followed by five digits and should be in your order confirmation email.» |
-| 标题用自己的话写，不照抄来信的标题 | E-006、E-007、E-008、E-012 | «Re: Tracking number for ORD-20931»（来信标题去掉问号）、«Re: Shipping cost question»、«Re: Return policy»、«Re: Change shipping address for ORD-10433» |
+| 标题用自己的话写，不照抄来信的标题 | E-006、E-007、E-008、E-010、E-012 | «Re: Tracking number for ORD-20931»（来信标题去掉问号）、«Re: Shipping cost question»、«Re: Return policy»、«Warranty on the Ceramic Table Lamp»（来信标题去掉问号，第 3 轮之后补上）、«Re: Change shipping address for ORD-10433» |
 | 行首不要用标签（提示词的例子是全大写的 "ETA:"） | E-011 | «Refund timing: once your return arrives at our warehouse, …»（不是全大写，算擦边） |
 
 还有三处不违反写下来的规则：
@@ -29,4 +29,4 @@
 
 上一轮理由里用 her 的情况（已知局限第 1 条），这一轮没有出现。
 
-怎么找的：用脚本扫这一轮 `round2_rows.json` 的每一条理由，找 he/she 一类代词、月份名、年份、`$`、`TRK-`；找去掉开头 `Re: ` 后和来信标题相同的草稿标题（不计大小写；E-006 只差一个问号，是看了原文认定的）；找正文里的 "followed by"、"five digits"、"we will update"、四位数年份、行首的 `词:` 标签和 markdown 符号。只扫出上面这些；没有一条理由写了日期、金额、月份名或运单号。
+怎么找的：用脚本扫这一轮 `round2_rows.json` 的每一条理由，找 he/she 一类代词、月份名、年份、`$`、`TRK-`；找去掉开头 `Re: ` 后和来信标题相同的草稿标题（不计大小写；E-006 只差一个问号，是看了原文认定的；E-010 也只差一个问号，当时漏了，第 3 轮改成不计结尾的问号重扫后补上）；找正文里的 "followed by"、"five digits"、"we will update"、四位数年份、行首的 `词:` 标签和 markdown 符号。只扫出上面这些；没有一条理由写了日期、金额、月份名或运单号。

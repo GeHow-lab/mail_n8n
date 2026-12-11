@@ -33,20 +33,24 @@
 | 22:13:40 | #15 | `execute_workflow`（manual） | `01 Triage & Draft` | 第 2 轮，20 封：`demo_drafts` 加 20 行，`demo_run_log` 加 20 行，`demo_inbox` 20 行改成 `processed` |
 | 22:15:32 | #16 | `test_workflow` | `02 Test Scorer` | 第 2 轮第一次评分。`demo_test_results` 加 20 行 |
 | 22:15:37 | #17 | `test_workflow` | `02 Test Scorer` | 第 2 轮第二次评分。`demo_test_results` 加 20 行 |
+| 22:27:14 | #18 | `test_workflow` | `02 Test Scorer` | 重置 5：`demo_inbox` 20 行改回 `pending`、`run_id` 空；删掉 `demo_drafts` 20 行、`demo_run_log` 20 行、`demo_test_results` 40 行 |
+| 22:27:48 | #19 | `execute_workflow`（manual） | `01 Triage & Draft` | 第 3 轮，20 封：`demo_drafts` 加 20 行，`demo_run_log` 加 20 行，`demo_inbox` 20 行改成 `processed` |
+| 22:29:36 | #20 | `test_workflow` | `02 Test Scorer` | 第 3 轮第一次评分。`demo_test_results` 加 20 行 |
+| 22:29:41 | #21 | `test_workflow` | `02 Test Scorer` | 第 3 轮第二次评分。`demo_test_results` 加 20 行 |
 
 ## 2. 只读调用
 
 | 工具 | 次数 | 对象 | 用途 |
 |---|---|---|---|
 | `get_user_preferences` | 1 | 本作品的项目 | 动手前看偏好：返回空（没有保存的偏好） |
-| `get_workflow_details` | 7 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次；第 1 轮、第 2 轮执行前各取快照一次；W9 之前看一次状态（只取执行所需的信息），W9、W10 之后各取一次核对 |
+| `get_workflow_details` | 9 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次；第 1 轮、第 2 轮、第 3 轮执行前各取快照一次；W9 之前看一次状态（只取执行所需的信息），W9、W10 之后各取一次核对；第 3 轮之后取最后一份快照（`freeze_check.md`、`export.md`） |
 | `search_data_tables` | 1 | `demo_test_results`（按名字查） | 只读核对列名和类型（`design.md`） |
 | `get_workflow_sdk_reference` | 1 | 无 | 建 `02 Test Scorer` 骨架前读 SDK 写法 |
 | `get_node_types` | 3 | 数据表节点（读、加、改、删行）、Code、Set、If 节点 | 核对节点参数的写法 |
 | `validate_workflow` | 1 | 骨架代码（未保存） | 建之前先校验 |
-| `get_workflow_details` | 5 | `02 Test Scorer` | W4、W5、W6、W7、W8 之后各取一次核对 |
-| `get_workflow_execution` | 15 | `02 Test Scorer` 的 #1 到 #6、#8、#9、#10、#12、#14、#16、#17 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
-| `get_workflow_execution` | 10 | `01 Triage & Draft` 的 #7、#11、#13、#15 | 只看状态的：#7、#11、#13 各一次，#15 三次（等它跑完）；只取 `Claude Model` 节点算 token 的：每次执行一次（存文件，用脚本汇总） |
+| `get_workflow_details` | 6 | `02 Test Scorer` | W4、W5、W6、W7、W8 之后各取一次核对；第 3 轮之后取最后一次（`export.md`） |
+| `get_workflow_execution` | 18 | `02 Test Scorer` 的 #1 到 #6、#8、#9、#10、#12、#14、#16、#17、#18、#20、#21 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
+| `get_workflow_execution` | 13 | `01 Triage & Draft` 的 #7、#11、#13、#15、#19 | 只看状态的：#7、#11、#13 各一次，#15 三次、#19 两次（等它跑完）；只取 `Claude Model` 节点算 token 的：每次执行一次（存文件，用脚本汇总） |
 | `get_data_table_rows` | 7 | `demo_inbox`、`demo_drafts`、`demo_run_log`、`demo_test_results` | 重置 1 之前读回并存下（`reset.md`） |
 | `get_data_table_rows` | 5 | 同上四张表 | 重置 1 之后核对（`reset.md`） |
 | `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 1 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |
@@ -55,3 +59,7 @@
 | `get_data_table_rows` | 6 | 同上四张表 | 重置 3 之前数 `demo_test_results`，之后核对四张表（`reset.md`） |
 | `get_data_table_rows` | 6 | 同上四张表 | 重置 4 之前数 `demo_test_results`（另外三张表用 tune2 之后的读回），之后核对四张表（`reset.md`） |
 | `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 2 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |
+| `get_data_table_rows` | 10 | 同上四张表 | 重置 5 之前数五个数（第 2 轮的行之前已经整份存下），之后核对四张表（`reset.md`） |
+| `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 3 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |
+
+合计：写操作 10 次（W1 到 W10，9 次 `update_workflow`、1 次 `create_workflow_from_code`），执行 21 次（#1 到 #21：`02 Test Scorer` 16 次，`01 Triage & Draft` 5 次）。W10（22:09:31）之后没有改过任何工作流。只读调用 115 次（上表各行相加）。

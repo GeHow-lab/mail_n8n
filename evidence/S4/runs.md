@@ -2,7 +2,7 @@
 
 本阶段两个工作流的每一次执行，按时间编号（#1、#2……），时间是 UTC（执行开始的时间）。不贴执行记录原文（原文里带实例信息）；执行记录按编号存在 `.local/raw/s4/`，不进仓库。表里"参数"一列：`01 Triage & Draft` 写 `Test Settings` 的三个值（only = 名单，tool = 工具故障，model = 模型故障），`02 Test Scorer` 写 `Scorer Settings` 的两个值（是钉住的值还是导出的默认值）。
 
-调了模型的邮件累计封次：42（上限 100）。token 按模型轮汇总在 `rounds/round<N>_tokens.json` 和 `tuning/tune<K>_tokens.json`（`rounds/sum_tokens.py` 从 `Claude Model` 节点每一轮的 `tokenUsage` 加出来）。
+调了模型的邮件累计封次：62（上限 100）。token 按模型轮汇总在 `rounds/round<N>_tokens.json` 和 `tuning/tune<K>_tokens.json`（`rounds/sum_tokens.py` 从 `Claude Model` 节点每一轮的 `tokenUsage` 加出来）。
 
 | # | 时间 | 工作流 | 用途 | 处理了哪几封 | 参数 | 固定数据 | 结果 | 模型轮数 | 输入 token | 输出 token |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -23,3 +23,7 @@
 | #15 | 2026-12-11 22:13:40 | `01 Triage & Draft` | 整轮：第 2 轮（算数的第一轮，提示词第 1 版） | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空；快照和 W10 之后取回的逐节点、逐连线相同 | 无（`execute_workflow`，manual） | 成功（22:14:36 结束）；批次号 `R-20261211T221340Z-3d708952`；草稿 20 行、日志 20 行、收件表 20 行 processed（`rounds/round2_rows.md`） | 38 | 132925 | 7578 |
 | #16 | 2026-12-11 22:15:32 | `02 Test Scorer` | 评分：第 2 轮第一次 | 20 封 | 钉住：`run_id` = 第 2 轮的批次号，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings` | 成功；`demo_test_results` 加 20 行；重置节点没运行（`reset.md`）；结果见 `rounds/round2_results.json` | 0 | 0 | 0 |
 | #17 | 2026-12-11 22:15:37 | `02 Test Scorer` | 评分：第 2 轮第二次 | 20 封 | 同 #16 | 同 #16 | 成功；`demo_test_results` 再加 20 行；和 #16、本机三份逐列相同（`rounds/round2_results.json`） | 0 | 0 | 0 |
+| #18 | 2026-12-11 22:27:14 | `02 Test Scorer` | 重置 5（第 3 轮第 1 步） | 无 | 同 #10 | 同 #10 | 成功；同 #10（`reset.md`） | 0 | 0 | 0 |
+| #19 | 2026-12-11 22:27:48 | `01 Triage & Draft` | 整轮：第 3 轮（算数的第二轮，提示词第 1 版） | 20 封（E-001 到 E-020） | 同 #15；快照和第 2 轮前的快照逐字节相同 | 无（`execute_workflow`，manual） | 成功（22:28:45 结束）；批次号 `R-20261211T222748Z-ea66d5b1`；草稿 20 行、日志 20 行、收件表 20 行 processed（`rounds/round3_rows.md`） | 38 | 133252 | 7813 |
+| #20 | 2026-12-11 22:29:36 | `02 Test Scorer` | 评分：第 3 轮第一次 | 20 封 | 钉住：`run_id` = 第 3 轮的批次号，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings` | 成功；`demo_test_results` 加 20 行；重置节点没运行（`reset.md`）；结果见 `rounds/round3_results.json` | 0 | 0 | 0 |
+| #21 | 2026-12-11 22:29:41 | `02 Test Scorer` | 评分：第 3 轮第二次 | 20 封 | 同 #20 | 同 #20 | 成功；`demo_test_results` 再加 20 行；和 #20、本机三份逐列相同（`rounds/round3_results.json`） | 0 | 0 | 0 |

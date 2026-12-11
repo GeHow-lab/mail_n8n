@@ -82,6 +82,26 @@ Nodes that ran in the reset execution: `Run Scorer`, `Scorer Settings`, `Reset D
 
 Result: `demo_inbox` 20 rows `pending` with an empty `run_id`; `demo_drafts`, `demo_run_log`, `demo_test_results` 0 rows.
 
+## Reset 5 (#18)
+
+| When | Table | Rows counted | Count |
+|---|---|---|---|
+| before | `demo_inbox` | `status` = `pending` | 0 |
+| before | `demo_inbox` | `status` ≠ `pending` | 20 |
+| before | `demo_drafts` | all rows (count only; round 2's rows were saved in full before, `rounds/round2_rows.json`) | 20 |
+| before | `demo_run_log` | all rows (count only; same) | 20 |
+| before | `demo_test_results` | all rows (count only; saved in full before, `rounds/round2_results.json`) | 40 |
+| after | `demo_inbox` | `status` = `pending` and `run_id` = empty | 20 |
+| after | `demo_inbox` | `status` ≠ `pending` or `run_id` ≠ empty (≠ also matches null) | 0 |
+| after | `demo_drafts` | all rows | 0 |
+| after | `demo_run_log` | all rows | 0 |
+| after | `demo_test_results` | all rows | 0 |
+
+Nodes that ran in the reset execution: `Run Scorer`, `Scorer Settings`, `Reset Demo Data?`, `Reset Inbox`, `Delete All Drafts`, `Delete All Run Log Rows`, `Delete All Test Results`.
+`Reset Demo Data?` sent 1 item(s) to the reset nodes (true) and 0 to the scoring path (false).
+
+Result: `demo_inbox` 20 rows `pending` with an empty `run_id`; `demo_drafts`, `demo_run_log`, `demo_test_results` 0 rows.
+
 ## The reset nodes did not run in the scoring executions
 
 For every execution of `02 Test Scorer` after the reset entry was built (W8 in `n8n_writes.md`) that was not a reset: what `Reset Demo Data?` sent to its true output (the reset nodes), and whether any of the four reset nodes is in a record fetched with those nodes asked for by name (or with all nodes). The trial scorings #1 to #3 ran before the reset nodes existed.
@@ -94,3 +114,5 @@ For every execution of `02 Test Scorer` after the reset entry was built (W8 in `
 | #9 | round 1, second scoring | 0 | none |
 | #16 | round 2, first scoring | 0 | none |
 | #17 | round 2, second scoring | 0 | none |
+| #20 | round 3, first scoring | 0 | none |
+| #21 | round 3, second scoring | 0 | none |

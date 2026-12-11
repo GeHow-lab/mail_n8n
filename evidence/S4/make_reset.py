@@ -101,6 +101,26 @@ RESETS = [
             ("demo_test_results", "post_reset4.demo_test_results.json", "all rows"),
         ],
     },
+    {
+        "n": 5, "run": "#18", "exec": "02.exec18.reset5.json",
+        "before": [
+            ("demo_inbox", "pre_reset5.demo_inbox.pending.json", "`status` = `pending`"),
+            ("demo_inbox", "pre_reset5.demo_inbox.not_pending.json", "`status` ≠ `pending`"),
+            ("demo_drafts", "pre_reset5.demo_drafts.count.json",
+             "all rows (count only; round 2's rows were saved in full before, `rounds/round2_rows.json`)"),
+            ("demo_run_log", "pre_reset5.demo_run_log.count.json", "all rows (count only; same)"),
+            ("demo_test_results", "pre_reset5.demo_test_results.count.json",
+             "all rows (count only; saved in full before, `rounds/round2_results.json`)"),
+        ],
+        "after": [
+            ("demo_inbox", "post_reset5.demo_inbox.good.json", "`status` = `pending` and `run_id` = empty"),
+            ("demo_inbox", "post_reset5.demo_inbox.bad.json",
+             "`status` ≠ `pending` or `run_id` ≠ empty (≠ also matches null)"),
+            ("demo_drafts", "post_reset5.demo_drafts.json", "all rows"),
+            ("demo_run_log", "post_reset5.demo_run_log.json", "all rows"),
+            ("demo_test_results", "post_reset5.demo_test_results.json", "all rows"),
+        ],
+    },
 ]
 
 # Scoring executions of 02 Test Scorer after the reset entry was built (W8).
@@ -113,6 +133,8 @@ SCORINGS = [
     ("#9", "round 1, second scoring", "02.exec9.round1_score2.json", "02.exec9.round1_score2.json"),
     ("#16", "round 2, first scoring", "02.exec16.round2_score1.json", "02.exec16.round2_score1.json"),
     ("#17", "round 2, second scoring", "02.exec17.round2_score2.json", "02.exec17.round2_score2.json"),
+    ("#20", "round 3, first scoring", "02.exec20.round3_score1.json", "02.exec20.round3_score1.json"),
+    ("#21", "round 3, second scoring", "02.exec21.round3_score2.json", "02.exec21.round3_score2.json"),
 ]
 
 
