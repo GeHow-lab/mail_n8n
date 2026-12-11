@@ -149,11 +149,12 @@ function monthNumber(name) {
 //   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes); hasYear: a year was written
 // A day of form A or B written without a year and followed by '-' and a digit is a range (December 12-16): the
 // first day is still a date (contract 5.5). A year followed by '-' and a digit is glued (December 16, 2026-2).
-// A form C date followed by T, two digits, ':' and two digits carries a time (2026-12-12T10:00): the time is part
-// of the token, and what follows it is read as usual (2026-12-12T10:00x is glued; contract 5.3 rule 6, 5.5).
+// A form C date followed by T, two digits, ':', two digits and an optional capital Z carries a time
+// (2026-12-12T10:00, 2026-12-12T10:00Z): the time is part of the token, and what follows it is read as usual
+// (2026-12-12T10:00x and 2026-12-12T10:00Zx are glued; contract 5.3 rule 6, 5.5).
 function dateIsGlued(t, i, j, form, hasYear) {
   var after = t.slice(j), before = t.slice(0, i);
-  if (form === 'C') after = after.replace(/^T[0-9]{2}:[0-9]{2}/, '');
+  if (form === 'C') after = after.replace(/^T[0-9]{2}:[0-9]{2}Z?/, '');
   var rangeAfter = (form === 'A' || form === 'B') && !hasYear && /^-[0-9]/.test(after);
   if (!rangeAfter) {
     if (SCORING_STARTS_WORD_RE.test(after) || SCORING_TAIL_SEP_RE.test(after) || magnitudeLength(after)) return true;
