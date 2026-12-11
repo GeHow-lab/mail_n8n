@@ -8,7 +8,7 @@
 | E-001 | 订单能查到 | order_found | reply | lookup_order | ORD-10412 | tracking_number;status;estimated_delivery | 6（2 / 4） | 5（3 / 2） | 10 |
 | E-002 | 订单能查到 | order_found | reply | lookup_order | ORD-10425 | status;delivered_on | 5（1 / 4） | 5（2 / 3） | 6 |
 | E-003 | 订单能查到 | order_found | reply | lookup_order | ORD-10431 | status | 4（0 / 4） | 2（1 / 1） | 5 |
-| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | 8 |
+| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | 9 |
 | E-005 | 查不到或没给订单号 | order_not_found | reply | （无） | （无） | （无） | 4（0 / 4） | 2（1 / 1） | 6 |
 | E-006 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-20931 | （无） | 4（0 / 4） | 2（1 / 1） | 5 |
 | E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | 8 |
@@ -154,4 +154,4 @@
 
 ## 夹具
 
-夹具（`scripts/scoring_fixtures.json`）共 124 个：base 20，violation 94，limitation 10。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
+夹具（`scripts/scoring_fixtures.json`）共 125 个：base 20，violation 95，limitation 10。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
