@@ -719,7 +719,7 @@
         80
       ],
       "parameters": {
-        "content": "Input segment (1 of 2): pick the emails to triage\n\nRun Triage starts a run by hand. Start Run makes the run id. Test Settings holds the test switches: only_email_ids (empty = every pending email), tool_fault_email_ids (lookup_order fails for these; the test email E-020), model_fault_email_ids (the model call fails for these). Read Pending Emails reads the demo_inbox rows with status pending. Select Emails applies Test Settings, sorts by received_at and passes each email on with the six fields of docs/contract.md section 2 (email_id, from_email, from_name, subject, body, received_at); the two test flags ride along outside those fields. Next Email sends the emails through the rest of the flow one at a time.\n\nTo read from Gmail or a ticket system instead: replace Run Triage, Read Pending Emails and Select Emails with a trigger and a step that produce the same six fields, and replace Mark Processed (Input 2 of 2). Core, Output and Log stay as they are.",
+        "content": "Input segment (1 of 2): pick the emails to triage\n\nRun Triage starts a run by hand. Start Run makes the run id. Test Settings holds the test switches: only_email_ids (empty = every pending email), tool_fault_email_ids (lookup_order fails for these; the test email E-020), model_fault_email_ids (the model call fails for these). Read Pending Emails reads the demo_inbox rows with status pending. Select Emails applies Test Settings, sorts by received_at and passes each email on with the six fields of docs/contract.md section 2 (email_id, from_email, from_name, subject, body, received_at); the two test flags ride along outside those fields. Next Email sends the emails through the rest of the flow one at a time.\n\nTo read from Gmail or a ticket system instead: replace Run Triage, Read Pending Emails and Select Emails with a trigger and a step that produce the same six fields, and replace Mark Processed (Input 2 of 2). Keep Start Run and connect it right after the new trigger: Write Draft, Write Log and Mark Processed read the run id from it. With Start Run kept, Core, Output and Log stay as they are.",
         "width": 1260,
         "height": 600,
         "color": 7
@@ -735,7 +735,7 @@
         80
       ],
       "parameters": {
-        "content": "Core segment: pre-check, AI agent, output check\n\nPre-check stops an empty body or a body over 4000 characters before the model is called (Pre-check OK? false -> Pre-check Result). Triage Agent (model Claude Model, read-only tools lookup_order and search_faq, format Triage Output) picks the route and drafts the reply. Agent Result records every tool call from the agent's intermediate steps, turns a tool error into an escalation and runs the five output checks of docs/contract.md section 3. Agent Error Result takes the agent's error output (model error or unreadable model output). Triage Result is the Triage result of section 3: the only thing Output and Log read.\n\nNothing in this segment writes to a table or sends anything. Swapping the input or the output does not change this segment.",
+        "content": "Core segment: pre-check, AI agent, output check\n\nPre-check stops an empty body or a body over 4000 characters before the model is called (Pre-check OK? false -> Pre-check Result). Triage Agent (model Claude Model, read-only tools lookup_order and search_faq, format Triage Output) picks the route and drafts the reply. Agent Result records every tool call from the agent's intermediate steps, turns a tool error into an escalation and runs the five output checks of docs/contract.md section 3. Agent Error Result takes the agent's error output (model error or unreadable model output). Triage Result is the Triage result of section 3: Output and Log take each email's result from it (Write Draft as its input, Write Log through the item link back to Triage Result), and read the run id from Start Run.\n\nNothing in this segment writes to a table or sends anything. Swapping the input or the output does not change this segment.",
         "width": 1360,
         "height": 900,
         "color": 5
@@ -751,7 +751,7 @@
         80
       ],
       "parameters": {
-        "content": "Output segment: save the draft\n\nWrite Draft adds one demo_drafts row per email: status pending_approval for route reply; status escalated, with empty subject and body, for route escalate. Nothing is sent; a person approves or rejects the draft later.\n\nTo save drafts in Gmail or a ticket system instead: replace Write Draft. Input, Core and Log stay as they are.",
+        "content": "Output segment: save the draft\n\nWrite Draft adds one demo_drafts row per email: status pending_approval for route reply; status escalated, with empty subject and body, for route escalate. Nothing is sent; a person approves or rejects the draft later.\n\nTo save drafts in Gmail or a ticket system instead: replace Write Draft with a step that takes the Triage result and keeps the item link back to Triage Result, because Write Log and Mark Processed look up each email's result through it; like Write Draft, it reads the run id from Start Run. With that item link kept, Input, Core and Log stay as they are.",
         "width": 360,
         "height": 600,
         "color": 4
@@ -767,7 +767,7 @@
         80
       ],
       "parameters": {
-        "content": "Log segment: one log row per email\n\nWrite Log adds one demo_run_log row per email, for success and failure alike, with the columns of docs/contract.md section 4 (route, tools used, tool calls, reason, model, duration, status, error).\n\nSwapping the input or the output for Gmail or a ticket system does not change this segment. To log somewhere else, replace Write Log.",
+        "content": "Log segment: one log row per email\n\nWrite Log adds one demo_run_log row per email, for success and failure alike, with the columns of docs/contract.md section 4 (route, tools used, tool calls, reason, model, duration, status, error).\n\nWrite Log reads the run id from Start Run and each email's result from Triage Result through the item link. Swapping the input or the output for Gmail or a ticket system does not change this segment as long as Start Run is kept right after the trigger and the new output step keeps the item link back to Triage Result. To log somewhere else, replace Write Log.",
         "width": 360,
         "height": 600,
         "color": 3
