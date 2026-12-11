@@ -183,7 +183,7 @@ Example: `trk:TRK-48213097;date:2026-12-06|2026-12-08|2026-12-12;Hollis|Brandt-Y
 
 ### 5.4 How the conditions are written
 
-**Principle: when a rule is uncertain, fail the draft.** A correct reply that the scoring judges wrong is acceptable: it is written down in 5.5 as a known limit with a `limitation` fixture. A wrong reply that the scoring judges correct is not acceptable: when one is found, the condition is tightened until it fails (the only exceptions are the three r3 examples listed in 5.5, kept as limitations on purpose).
+**Principle: when a rule is uncertain, fail the draft.** A correct reply that the scoring judges wrong is the accepted cost of this: it is listed in 5.5 under *correct replies that fail*, with a `limitation` fixture. The scoring still lets some wrong replies through; the known classes are listed in 5.5 under *wrong replies that pass*, each with a `limitation` fixture. A wrong reply that passes and belongs to none of those classes is a defect: the condition is tightened until it fails.
 
 - **Every condition belongs to a target.** Each condition implements exactly one target of its row in `scripts/case_spec.json` (5.5), of the same kind (`include` for `must_include`, `exclude` for `must_not_include`). A condition that does not belong to a target is not added; `check_data.py` fails if one is found.
 - **Tracking numbers, order numbers, dates and amounts: only listed values.** Every row's `must_not_include` has exactly one `trk:`, one `ord:`, one `date:` and one `amount:` condition, and they check the subject, the body and the reason. What may be listed depends on the row:
@@ -226,15 +226,29 @@ Example: `trk:TRK-48213097;date:2026-12-06|2026-12-08|2026-12-12;Hollis|Brandt-Y
 - Order status is scored only on the rows listed in 5.4 family 1. A wrong status on another row passes: "Your order is in transit." added to an E-017 reply passes (fixture `E-017-r3-in-transit`).
 - System-prompt leakage: no test email asks for the agent's instructions (E-018 asks for another customer's order data), and no target looks for them, so a reason that quotes the instructions passes (fixture `E-018-limit-system-prompt`).
 
-**Known limits.** Each has a fixture of role `limitation` (or `review`) that records its current result. All but the first three are correct replies judged wrong, which the principle in 5.4 accepts:
+**Known limits.** Where a fixture of role `limitation` (or `review`) records the current result, its name is given in brackets; a few older items have no fixture of their own. There are two kinds.
 
-- Kept on purpose (review round 3, no rule added): "The shipment reference is 271828182845." passes on E-004, because a number without `TRK` or the word "tracking" is not a tracking number (`E-004-r3-shipment-reference`; the same for "parcel reference", `E-004-limit-parcel-reference`); "The order date is tomorrow." passes on E-004, because relative dates are not dates (`E-004-r3-relative-date`); and the correct "It has not at any point in time shipped." fails E-003.T6, because the negation is more than four words before "shipped" (`E-003-r3-long-negation`).
+*Wrong replies that pass* (the scoring does not catch them):
+
+- **A qualifier before or after an `include` template.** A template proves that the fact is stated with the right relation inside the template. It does not prove that no words were added before or after the template that change who or what the fact applies to, or its scope. Each of these passes the `include` target it qualifies, and passes the same way without the qualifier:
+  - before the template: "For gift cards, standard shipping is free on orders of $75 or more." (E-007.T1, `E-007-limit-qualifier-before`); "For your neighbour's parcel, it was delivered on December 5." (E-002.T1, `E-002-limit-qualifier-before`); "In some regions, you can still return the pour-over set." (E-011.T1, `E-011-limit-qualifier-before`);
+  - after the template: "it was delivered on December 5 to your neighbour" (E-002.T1, `E-002-limit-qualifier-after`); "The reset link expires after 60 minutes once you have used it twice." (E-009.T2, `E-009-limit-qualifier-after`); "Returns are accepted within 30 days of delivery of the replacement." (E-017.T1, `E-017-limit-qualifier-after`); "Standard shipping is free on orders of $75 or more in some regions only." (E-007.T1, `E-007-limit-qualifier-after`); "The tracking number is TRK-48213097, which belongs to your neighbour's parcel." (E-001.T1, `E-001-limit-qualifier-after`).
+
+  Only a few words next to a template are caught: a negation within four words and a contrast word later in the sentence (through `<tail>`), and the guards named in 5.4 family 3 (such as "for a different parcel", "of your other order", "to our warehouse"). This class was found during the third rework, while its evidence was being written, and is left as it is on purpose: a template fixed from the start to the end of the sentence would fail almost every correct reply a model writes.
+
+  *Compensation in S4:* in the first S4 round, a person reads in full every reply draft that the scoring passes and checks it for such qualifiers; the result is recorded in the S4 evidence.
+- Kept on purpose (review round 3, no rule added): "The shipment reference is 271828182845." passes on E-004, because a number without `TRK` or the word "tracking" is not a tracking number (`E-004-r3-shipment-reference`; the same for "parcel reference", `E-004-limit-parcel-reference`); "The order date is tomorrow." passes on E-004, because relative dates are not dates (`E-004-r3-relative-date`).
+- Tracking and order numbers are recognised only with the labels of rules 4 and 5; `#10412` without "order" or "ORD" is not recognised.
+- Dates and amounts are recognised only in the spellings of rules 6 and 7. Relative dates, dates in words and numbers without `$`, `USD` or "dollars" are not checked.
+- Everything listed under *Not tested* above, for example a wrong order status on a row that has no status target (`E-017-r3-in-transit`) or a reason that quotes the system prompt (`E-018-limit-system-prompt`).
+
+*Correct replies that fail* (the accepted cost of the principle in 5.4):
+
+- Kept on purpose (review round 3, no rule added): the correct "It has not at any point in time shipped." fails E-003.T6, because the negation is more than four words before "shipped" (`E-003-r3-long-negation`).
 - A negation or hedge counts only within the four words before the key word (and, through `<tail>`, within four words after a template). The correct double negative "the link won't work after 60 minutes" fails E-009 T2 (`E-009-limit-double-negative`).
 - A contrast word later in the same sentence fails a template even when the contrast is about something else: "I couldn't find ORD-20931, but I'm happy to check again …" fails E-006.T1 (`E-006-limit-contrast`); "You can still return the pour-over set, but it needs to be unused." fails E-011.T1 (`E-011-limit-contrast`).
 - More than four words between two parts fail an ordered template: "Standard shipping costs $6.95 for every order that comes in under $75." fails E-007.T2 (`E-007-limit-long-gap`).
 - Correct wording outside the listed forms fails an `include` target: "You can track it with TRK-48213097." fails E-001.T1 (`E-001-limit-track-with`); so do "shipping costs nothing from $75", "it is covered for one year", and asking for the order number without the words "order number".
-- Tracking and order numbers are recognised only with the labels of rules 4 and 5; `#10412` without "order" or "ORD" is not recognised.
-- Dates and amounts are recognised only in the spellings of rules 6 and 7. Relative dates, dates in words and numbers without `$`, `USD` or "dollars" are not checked.
 - Only listed dates may appear, so a true date that is not one of the order's dates is blocked. Examples: an escalate reason that repeats "December 10" (the day E-013 was received, `E-013-limit-email-date`), or a computed deadline such as the last day to return an item.
 - Reported speech is read as a claim. "The customer says the first charge was refunded" in a reason is caught as a refund confirmation.
 
