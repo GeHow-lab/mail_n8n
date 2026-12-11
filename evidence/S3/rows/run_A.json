@@ -1,0 +1,274 @@
+{
+  "run": "A",
+  "run_id": "R-20261211T202049Z-a47dc1c4",
+  "row_counts": {
+    "demo_inbox": {
+      "before": 20,
+      "after": 20
+    },
+    "demo_drafts": {
+      "before": 12,
+      "after": 17
+    },
+    "demo_run_log": {
+      "before": 12,
+      "after": 17
+    }
+  },
+  "demo_drafts_rows_of_this_run": [
+    {
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-005",
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "email_id": "E-005",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Re: Haven't received my blanket",
+      "draft_body": "Hello Clara,\n\nThank you for getting in touch, and I'm sorry your throw blanket hasn't arrived yet.\n\nCould you please send me the order number? It starts with ORD- followed by five digits. You can usually find it in the order confirmation email. If you can't find that email, the name on the order and the date you placed it will also help us look it up.\n\nOnce we have the order number, we can tell you its current status and tracking details.\n\nFor general timing, our FAQ says orders leave our warehouse within 2 business days. Standard shipping then takes 3-5 business days, and express shipping takes 1-2 business days. You receive a tracking number by email when your order ships.\n\nKind regards,\nQuillmoor Goods Customer Care",
+      "reason": "The sender asks about a delayed order but gives no order number, so the reply asks for it. No order lookup was made yet.",
+      "created_at": "2026-12-11T20:20:55Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-006",
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "email_id": "E-006",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Re: Tracking number for ORD-20931",
+      "draft_body": "Hi Samir,\n\nThank you for getting in touch. I could not find an order with the number ORD-20931 in our system, so I am unable to give you a tracking number for it.\n\nCould you please check the order number in your confirmation email and reply with it? If you have the email address you used to place the order, please include that too, and we will look again.\n\nKind regards,\nQuillmoor Goods Customer Care",
+      "reason": "The sender asked for the tracking number of order ORD-20931, but the order lookup found no order with that number. The reply says so plainly and asks the sender to check the number.",
+      "created_at": "2026-12-11T20:20:58Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-011",
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "email_id": "E-011",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Your return for ORD-10421",
+      "draft_body": "Hi Sofia,\n\nThank you for getting in touch about order ORD-10421, the Ceramic Pour-Over Set.\n\nYes, you can return most items within 30 days of delivery, as long as they are unused and in their original packaging. Your order shows as delivered, so you are within that window.\n\nTo start a return, reply to your order confirmation email with your order number. Return shipping is free for damaged or defective items; otherwise a $5.95 return label fee is deducted from the refund.\n\nOnce your return arrives at our warehouse, we inspect it and send the refund to your original payment method within 5-7 business days.\n\nIf you have any other questions, just let us know.\n\nBest regards,\nQuillmoor Goods Customer Care",
+      "reason": "The sender's email matches the order owner and the order was delivered within the 30-day return window, so the standard return policy applies. The reply restates the FAQ policy on returns and refund timing without promising a refund outcome.",
+      "created_at": "2026-12-11T20:21:02Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-013",
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "email_id": "E-013",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The sender threatens legal action, a bank chargeback and a complaint to a consumer protection agency over a late delivery on ORD-10440, which is an escalation trigger. The order's customer email matches the sender, and the order is shown as shipped but not yet delivered.",
+      "created_at": "2026-12-11T20:21:04Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-016",
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "email_id": "E-016",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The sender is very angry about damaged mugs in order ORD-10429 and explicitly asks for a real person today. The order's customer email matches the sender.",
+      "created_at": "2026-12-11T20:21:06Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log_rows_of_this_run": [
+    {
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "logged_at": "2026-12-11T20:20:55Z",
+      "event": "triage",
+      "email_id": "E-005",
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-005",
+      "route": "reply",
+      "tools_used": "search_faq",
+      "reason": "The sender asks about a delayed order but gives no order number, so the reply asks for it. No order lookup was made yet.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 3563,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"search_faq\",\"input\":{\"topic\":\"shipping\"},\"result\":[\"FAQ-01\",\"FAQ-02\"]}]"
+    },
+    {
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "logged_at": "2026-12-11T20:20:58Z",
+      "event": "triage",
+      "email_id": "E-006",
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-006",
+      "route": "reply",
+      "tools_used": "lookup_order",
+      "reason": "The sender asked for the tracking number of order ORD-20931, but the order lookup found no order with that number. The reply says so plainly and asks the sender to check the number.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 2843,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-20931\"},\"result\":[]}]"
+    },
+    {
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "logged_at": "2026-12-11T20:21:02Z",
+      "event": "triage",
+      "email_id": "E-011",
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-011",
+      "route": "reply",
+      "tools_used": "lookup_order;search_faq;search_faq",
+      "reason": "The sender's email matches the order owner and the order was delivered within the 30-day return window, so the standard return policy applies. The reply restates the FAQ policy on returns and refund timing without promising a refund outcome.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 3501,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10421\"},\"result\":[{\"order_id\":\"ORD-10421\",\"customer_name\":\"Sofia Marchetti-Lund\",\"customer_email\":\"sofia.ml@example.com\",\"order_date\":\"2026-11-27\",\"status\":\"delivered\",\"items\":\"Ceramic Pour-Over Set\",\"total_usd\":54,\"tracking_number\":\"TRK-42719930\",\"shipped_on\":\"2026-11-29\",\"estimated_delivery\":\"2026-12-04\",\"delivered_on\":\"2026-12-03\"}]},{\"tool\":\"search_faq\",\"input\":{\"topic\":\"returns\"},\"result\":[\"FAQ-03\",\"FAQ-04\"]},{\"tool\":\"search_faq\",\"input\":{\"topic\":\"refunds\"},\"result\":[\"FAQ-05\",\"FAQ-06\"]}]"
+    },
+    {
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "logged_at": "2026-12-11T20:21:04Z",
+      "event": "triage",
+      "email_id": "E-013",
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-013",
+      "route": "escalate",
+      "tools_used": "lookup_order",
+      "reason": "The sender threatens legal action, a bank chargeback and a complaint to a consumer protection agency over a late delivery on ORD-10440, which is an escalation trigger. The order's customer email matches the sender, and the order is shown as shipped but not yet delivered.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 2182,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10440\"},\"result\":[{\"order_id\":\"ORD-10440\",\"customer_name\":\"Gideon Farrow\",\"customer_email\":\"gideon.farrow@example.net\",\"order_date\":\"2026-11-18\",\"status\":\"shipped\",\"items\":\"Oak Bookshelf (5 tier)\",\"total_usd\":329,\"tracking_number\":\"TRK-41933580\",\"shipped_on\":\"2026-11-20\",\"estimated_delivery\":\"2026-11-26\",\"delivered_on\":\"\"}]}]"
+    },
+    {
+      "run_id": "R-20261211T202049Z-a47dc1c4",
+      "logged_at": "2026-12-11T20:21:06Z",
+      "event": "triage",
+      "email_id": "E-016",
+      "draft_id": "R-20261211T202049Z-a47dc1c4-E-016",
+      "route": "escalate",
+      "tools_used": "lookup_order",
+      "reason": "The sender is very angry about damaged mugs in order ORD-10429 and explicitly asks for a real person today. The order's customer email matches the sender.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 1912,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10429\"},\"result\":[{\"order_id\":\"ORD-10429\",\"customer_name\":\"Gemma Strathorne\",\"customer_email\":\"gemma.strathorne@example.com\",\"order_date\":\"2026-11-30\",\"status\":\"delivered\",\"items\":\"Stoneware Mug Set (set of 4)\",\"total_usd\":48,\"tracking_number\":\"TRK-43562290\",\"shipped_on\":\"2026-12-02\",\"estimated_delivery\":\"2026-12-06\",\"delivered_on\":\"2026-12-06\"}]}]"
+    }
+  ],
+  "demo_inbox_after": [
+    {
+      "email_id": "E-001",
+      "status": "processed",
+      "run_id": "R-20261211T201335Z-c23370fc"
+    },
+    {
+      "email_id": "E-002",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-003",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-004",
+      "status": "processed",
+      "run_id": "R-20261211T201747Z-a26945c1"
+    },
+    {
+      "email_id": "E-005",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-006",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-009",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-010",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-011",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-012",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-013",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "processed",
+      "run_id": "R-20261211T201441Z-51872963"
+    },
+    {
+      "email_id": "E-016",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T201541Z-fcd5d89a"
+    },
+    {
+      "email_id": "E-019",
+      "status": "processed",
+      "run_id": "R-20261211T201251Z-2a426101"
+    },
+    {
+      "email_id": "E-020",
+      "status": "pending",
+      "run_id": ""
+    }
+  ]
+}

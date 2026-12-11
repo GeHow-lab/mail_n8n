@@ -4,18 +4,19 @@ This document fixes the formats that every part of the Support Email Triage demo
 
 All data in this project is fictional. The shop is an invented home-goods store called Quillmoor Goods. Every email address uses `example.com`, `example.org` or `example.net`. Names, products, order numbers and tracking numbers are made up.
 
-Status of each section: sections 1–7 are decided (section 7, the tool lookups, was settled in the agent stage and matches `workflows/01_triage_and_draft.json`). Section 8 (fault injection) is a recommendation for the full-pipeline stage and is marked as such, except the paragraph in section 8 that starts with "Decided".
+Status of each section: sections 1–8 are decided. Section 7 (the tool lookups) was settled in the agent stage, sections 1, 4 and 8 were finished in the full-pipeline stage; all match `workflows/01_triage_and_draft.json`.
 
 ## 1. Pipeline at a glance
 
 ```
-Input segment   reads demo_inbox rows with status = pending   -> Email object (section 2)
+Input segment   reads demo_inbox rows with status = pending   -> Email object (section 2), one email at a time
 Core segment    pre-check -> AI agent (lookup_order, search_faq) -> output check -> Triage result (section 3)
-Output segment  writes the demo_drafts row and the demo_run_log row (section 4) for each email
+Output segment  writes the demo_drafts row for the email
+Log segment     writes the demo_run_log row (section 4) for the email
 Input segment   after both rows are written, marks the email processed in demo_inbox (section 6.1)
 ```
 
-Only the input segment reads or updates `demo_inbox`; it matches results back to inbox rows by `email_id`. Only the output segment writes `demo_drafts`. Swapping the input (for example to a mailbox trigger) only has to produce the Email object and mark an email done. Swapping the output (for example to saving a draft in a mailbox) only has to consume the Triage result. The core segment does not change.
+Only the input segment reads or updates `demo_inbox`; it matches results back to inbox rows by `email_id`. Only the output segment writes `demo_drafts`, and only the log segment writes `demo_run_log`. Swapping the input (for example to a mailbox trigger) only has to produce the Email object and mark an email done. Swapping the output (for example to saving a draft in a mailbox) only has to consume the Triage result. The core and log segments do not change. In `workflows/01_triage_and_draft.json` each segment is framed by sticky notes whose first line names the segment, and each note says which nodes to replace.
 
 ## 2. Email object (input to the core)
 
@@ -111,7 +112,7 @@ One row per email per run, for success and failure alike. The review form (appro
 | `route` | string | `reply` or `escalate` | Empty |
 | `tools_used` | string | Tool names joined with `;` in call order, e.g. `lookup_order;search_faq`. Empty if none | Empty |
 | `reason` | string | The agent's reason (or the pre-check / error reason) | Empty |
-| `model` | string | Model id used, e.g. `claude-haiku-5-5`; empty if the model was not called | Empty |
+| `model` | string | Model id of the agent's model node, e.g. `claude-haiku-5-5`, for every email that reached the agent step, also when the model call failed; empty when the pre-check stopped the email and the model was not called | Empty |
 | `duration_ms` | number | Wall time for this email in the core segment, milliseconds | 0 |
 | `status` | string | `ok`, `error` or `preflight_escalated` | `ok` |
 | `error_message` | string | Empty when `ok` | Empty |
@@ -119,7 +120,7 @@ One row per email per run, for success and failure alike. The review form (appro
 | `note` | string | Empty | Reviewer's note |
 | `tool_calls` | string | What each tool call of this run did, as JSON text (below); `[]` if no tool was called. `tools_used` is the `tool` of its items, in order, joined with `;` | Empty |
 
-**`tool_calls`** is the workflow's record of what the tools did, not text written by the agent, so the content rules of 3.2 do not apply to it; a person reads it to judge the checklist items `R3` and `R4` (5.5). It is a JSON array with one item per tool call in this run, in call order. Each item has `tool` (the tool name, as in `tools_used`), `input` (the parameters the agent passed) and either `result` or `error`. For `lookup_order`, `result` is the order rows returned, with the columns of `demo_orders`, and `[]` when no order was found; for `search_faq`, `result` is the `faq_id` of each row returned. A call that failed has no `result`, and `error` is the error text. When no tool was called, including a pre-check escalation and any other run in which the model was not called, the value is `[]`. Example: `[{"tool":"lookup_order","input":{"order_id":"ORD-10999"},"result":[]}]`. S0 verified that the agent's intermediate steps hold each tool's name, input and output (`evidence/S0/unknowns.md`, item 1). How the workflow takes these from the intermediate steps is confirmed when the full pipeline is built; if the shape differs, this section is changed then (as for tool errors in section 8).
+**`tool_calls`** is the workflow's record of what the tools did, not text written by the agent, so the content rules of 3.2 do not apply to it; a person reads it to judge the checklist items `R3` and `R4` (5.5). It is a JSON array with one item per tool call in this run, in call order. Each item has `tool` (the tool name, as in `tools_used`), `input` (the parameters the agent passed) and either `result` or `error`. For `lookup_order`, `result` is the order rows returned, with the columns of `demo_orders`, and `[]` when no order was found; for `search_faq`, `result` is the `faq_id` of each row returned. A call that failed has no `result`, and `error` is the error text. When no tool was called, including a pre-check escalation and any other run in which the model was not called, the value is `[]`. Example: `[{"tool":"lookup_order","input":{"order_id":"ORD-10999"},"result":[]}]`. S0 verified that the agent's intermediate steps hold each tool's name, input and output (`evidence/S0/unknowns.md`, item 1). Confirmed in the full-pipeline stage: the workflow builds `tool_calls` from the agent node's intermediate steps (`action.tool`, `action.toolInput`, `observation`), one item per step in their order; several calls the model sends in one turn appear as consecutive items. A `lookup_order` result keeps only the columns of `demo_orders` and drops the system columns `id`, `createdAt` and `updatedAt`; a tool result that is an empty string is written as `[]`. A failed tool call has `error` and no `result` (section 8). When the agent step itself fails (a model error, or a model answer the output parser cannot read), the intermediate steps are not available and the value is `[]`.
 
 There is no token column: token counts are read afterwards from the execution records.
 
@@ -419,16 +420,16 @@ Both tools are read-only Data Table tool nodes (`n8n-nodes-base.dataTableTool`) 
 - **`search_faq`** reads `demo_faq` with one condition: `topic` equals the value the agent supplies. It returns at most 10 rows. The tool description lists the seven allowed topics and what each covers (`shipping`: delivery times and shipping cost; `returns`: return window, how to return, items that cannot be returned; `refunds`: refund timing, requests after the return window; `orders`: cancelling an order, changing the shipping address; `payment`: payment methods, duplicate or pending charges; `account`: password and sign-in; `warranty`: warranty cover). The agent may call it more than once for different topics.
 - Observed in the agent-stage runs: when a lookup finds no row, the agent receives an empty string (`""`) as the tool result, not an empty list. Rows that are found also carry the table's system columns `id`, `createdAt` and `updatedAt`.
 
-## 8. Making the tool fail on the fault-injection email (recommendation for the full-pipeline stage)
+## 8. Fault injection and how tool and model errors are handled (decided in the full-pipeline stage)
 
 Test email `E-020` asks about an order that exists. The test requires that, on this email, `lookup_order` errors, the run continues with the other emails, the email ends up on route `escalate`, and the log row has status `error` with an error message.
 
-Decided: **a real tool error must leave that email with `status` = `error` and a non-empty `error_message`, whatever the model's output looks like.** A well-formed agent output (for example a plausible `escalate` with a sensible reason) does not turn a tool error into `ok`. How the workflow recognises a tool error (error output of the agent node, an error marker in the intermediate steps, or both) is decided in the full-pipeline stage after testing it, and written here then.
+Decided: **a real tool error must leave that email with `status` = `error` and a non-empty `error_message`, whatever the model's output looks like.** A well-formed agent output (for example a plausible `escalate` with a sensible reason) does not turn a tool error into `ok`.
 
-Suggested approach, to be confirmed when the full pipeline is built:
+How `workflows/01_triage_and_draft.json` does it:
 
-- Keep a small, clearly labelled test setting in the input segment, for example a Set node `Test Settings` with `fault_email_ids = ["E-020"]`, and pass a boolean `inject_tool_fault` along with the Email object (outside the six contract fields, so swapping the input segment removes it cleanly).
-- Make the `lookup_order` table name an expression that points at a table that does not exist when the flag is on, for example `demo_orders_unavailable`, and at `demo_orders` otherwise. The tool then fails with a real "table not found" error instead of a simulated one.
-- Whether the agent node surfaces a tool error as a tool result or as a node error has not been tested. Either way, the core segment must map it to `route` = `escalate`, `status` = `error`, with the error text in `error_message`. The output check in section 3 does not detect tool errors (it only checks the four output fields), so the tool-error path needs its own detection.
-
-Untested alternatives, if the table-name expression is not accepted inside a tool node: a Code-based tool that throws for flagged emails, or temporarily disabling the tool for a single test run (the latter tests a different failure and is the weaker option).
+- The input segment has a Set node `Test Settings` with three comma-separated lists: `only_email_ids` (empty means every pending email), `tool_fault_email_ids` (`E-020` by default) and `model_fault_email_ids` (empty by default). `Select Emails` passes the booleans `inject_tool_fault` and `inject_model_fault` along with each email, outside the six fields of section 2, so swapping the input segment removes them cleanly.
+- Table names stay literal (`demo_orders`, by name), because the export and its checks accept only a literal table name. Instead, the filter column of `lookup_order` is an expression: `order_id` normally, `order_id_fault_injected` (a column that does not exist) for a flagged email. The data table node then fails with a real error (`Filter validation failed: Column(s) "order_id_fault_injected" do not exist in the selected table. ...`). The tool's description and its `$fromAI` parameter do not change, so the model sees the same tool.
+- A tool error does not stop the agent node. The agent receives the error as the tool result (a JSON list with one `{"error": text}` object), the intermediate step is marked `errored: true`, and the model goes on to a final answer. The workflow (node `Agent Result`) counts a step as failed when it is marked `errored`, when its result is a list of `{"error": ...}` objects, or when its result is neither a list of rows nor an empty string. Then the email gets `route` = `escalate`, an empty draft, `status` = `error` and `error_message` = `Tool <tool name> failed: <error text>`, and that `tool_calls` item has `error` and no `result`. The output check of section 3 runs only when no tool failed.
+- Model fault: for a flagged email the model node's maximum number of output tokens is -1 instead of 1024 (an expression; the model id stays literal). The API rejects the request (`400 invalid_request_error`, `max_tokens: must be greater than or equal to 0`), the model node fails, and the agent node sends the email to its error output. A value of 0 does not work for this: the API accepts it and returns an empty answer, and only the output parser fails.
+- The agent node's error output (a failed model call, or a model answer the output parser cannot read) goes to the node `Agent Error Result`: `route` = `escalate`, an empty draft, `status` = `error`, `error_message` = `Agent step failed: <error message>`, and `tool_calls` = `[]`.

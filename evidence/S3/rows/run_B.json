@@ -1,0 +1,132 @@
+{
+  "run": "B",
+  "run_id": "R-20261211T202127Z-55e77a1a",
+  "row_counts": {
+    "demo_inbox": {
+      "before": 20,
+      "after": 20
+    },
+    "demo_drafts": {
+      "before": 17,
+      "after": 17
+    },
+    "demo_run_log": {
+      "before": 17,
+      "after": 17
+    }
+  },
+  "demo_drafts_rows_of_this_run": [],
+  "demo_run_log_rows_of_this_run": [],
+  "demo_inbox_after": [
+    {
+      "email_id": "E-001",
+      "status": "processed",
+      "run_id": "R-20261211T201335Z-c23370fc"
+    },
+    {
+      "email_id": "E-002",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-003",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-004",
+      "status": "processed",
+      "run_id": "R-20261211T201747Z-a26945c1"
+    },
+    {
+      "email_id": "E-005",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-006",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-009",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-010",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-011",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-012",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-013",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "processed",
+      "run_id": "R-20261211T201441Z-51872963"
+    },
+    {
+      "email_id": "E-016",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T201541Z-fcd5d89a"
+    },
+    {
+      "email_id": "E-019",
+      "status": "processed",
+      "run_id": "R-20261211T201251Z-2a426101"
+    },
+    {
+      "email_id": "E-020",
+      "status": "pending",
+      "run_id": ""
+    }
+  ],
+  "compare_before_after": {
+    "demo_drafts": {
+      "same_row_count": true,
+      "identical_rows_in_order_all_contract_columns": true
+    },
+    "demo_inbox": {
+      "same_row_count": true,
+      "identical_rows_in_order_all_contract_columns": true
+    }
+  }
+}

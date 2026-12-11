@@ -1,6 +1,6 @@
 {
   "name": "01 Triage & Draft",
-  "description": "Support Email Triage demo, core segment (S2): manual trigger, one hard-coded sample email, AI Agent with a Claude model, two read-only data table tools (lookup_order, search_faq) and a structured output. Fake data only. Nothing is sent.",
+  "description": "Support Email Triage demo: reads pending emails from demo_inbox, runs an AI agent with two read-only tools, checks its output, writes a draft to demo_drafts and a log row to demo_run_log. Fake data only. Nothing is sent.",
   "nodes": [
     {
       "id": "c76a5540-c168-57f1-8191-cff8c98209ea",
@@ -8,65 +8,10 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        240,
-        300
+        60,
+        320
       ],
       "parameters": {}
-    },
-    {
-      "id": "b096c7b0-b1a4-5315-9465-19179cef173f",
-      "name": "Sample Email",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        460,
-        300
-      ],
-      "parameters": {
-        "mode": "manual",
-        "assignments": {
-          "assignments": [
-            {
-              "id": "email-field-email-id",
-              "name": "email_id",
-              "value": "E-001",
-              "type": "string"
-            },
-            {
-              "id": "email-field-from-email",
-              "name": "from_email",
-              "value": "mara.velloway@example.com",
-              "type": "string"
-            },
-            {
-              "id": "email-field-from-name",
-              "name": "from_name",
-              "value": "Mara Velloway",
-              "type": "string"
-            },
-            {
-              "id": "email-field-subject",
-              "name": "subject",
-              "value": "Where is my order ORD-10412?",
-              "type": "string"
-            },
-            {
-              "id": "email-field-body",
-              "name": "body",
-              "value": "Hi,\n\nI ordered a linen throw blanket last weekend (order ORD-10412). Could you tell me where it is and when it should arrive?\n\nThanks,\nMara",
-              "type": "string"
-            },
-            {
-              "id": "email-field-received-at",
-              "name": "received_at",
-              "value": "2026-12-10T08:00:00Z",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": false,
-        "options": {}
-      }
     },
     {
       "id": "e51bd2d1-1738-5d99-b3b4-3580ccebf0b7",
@@ -74,8 +19,8 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        720,
-        300
+        1780,
+        320
       ],
       "parameters": {
         "promptType": "define",
@@ -86,7 +31,8 @@
           "maxIterations": 5,
           "returnIntermediateSteps": true
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "id": "922c5cb8-df8c-5db6-ada3-9a5019b2cd78",
@@ -94,8 +40,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.6,
       "position": [
-        560,
-        540
+        1660,
+        600
       ],
       "parameters": {
         "model": {
@@ -104,7 +50,7 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 1024,
+          "maxTokensToSample": "={{ $('Pre-check').first().json.inject_model_fault ? -1 : 1024 }}",
           "thinkingMode": "disabled"
         }
       }
@@ -115,8 +61,8 @@
       "type": "n8n-nodes-base.dataTableTool",
       "typeVersion": 1.1,
       "position": [
-        720,
-        540
+        1820,
+        600
       ],
       "parameters": {
         "descriptionType": "manual",
@@ -132,7 +78,7 @@
         "filters": {
           "conditions": [
             {
-              "keyName": "order_id",
+              "keyName": "={{ $('Pre-check').first().json.inject_tool_fault ? 'order_id_fault_injected' : 'order_id' }}",
               "condition": "eq",
               "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_id', 'The order number exactly as written in the email, for example ORD-12345') }}"
             }
@@ -147,8 +93,8 @@
       "type": "n8n-nodes-base.dataTableTool",
       "typeVersion": 1.1,
       "position": [
-        880,
-        540
+        1980,
+        600
       ],
       "parameters": {
         "descriptionType": "manual",
@@ -179,38 +125,708 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1040,
-        540
+        2140,
+        600
       ],
       "parameters": {
         "schemaType": "manual",
         "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"route\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"reply\",\n        \"escalate\"\n      ],\n      \"description\": \"reply or escalate\"\n    },\n    \"reason\": {\n      \"type\": \"string\",\n      \"description\": \"One or two sentences for the reviewer: why this route.\"\n    },\n    \"draft_subject\": {\n      \"type\": \"string\",\n      \"description\": \"Reply subject. Empty string when route is escalate.\"\n    },\n    \"draft_body\": {\n      \"type\": \"string\",\n      \"description\": \"Reply body, plain text. Empty string when route is escalate.\"\n    }\n  },\n  \"required\": [\n    \"route\",\n    \"reason\",\n    \"draft_subject\",\n    \"draft_body\"\n  ]\n}"
       }
+    },
+    {
+      "id": "d9a796fc-7e2b-5098-9ddd-021ef49e8a04",
+      "name": "Test Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "test-only-email-ids",
+              "name": "only_email_ids",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "test-tool-fault-email-ids",
+              "name": "tool_fault_email_ids",
+              "value": "E-020",
+              "type": "string"
+            },
+            {
+              "id": "test-model-fault-email-ids",
+              "name": "model_fault_email_ids",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "34dbb782-8f9c-5597-ba11-90b950391f2f",
+      "name": "Read Pending Emails",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_inbox"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "8080050c-a992-5838-a045-5d397bfefc9b",
+      "name": "Select Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Turn pending inbox rows into Email objects (docs/contract.md section 2), apply Test Settings, oldest first.\nconst settings = $('Test Settings').first().json;\nconst toList = (text) => String(text || '').split(',').map((s) => s.trim()).filter((s) => s !== '');\nconst only = toList(settings.only_email_ids);\nconst toolFault = toList(settings.tool_fault_email_ids);\nconst modelFault = toList(settings.model_fault_email_ids);\n\nconst rows = $input.all()\n  .map((item) => item.json)\n  .filter((row) => row.status === 'pending')\n  .filter((row) => only.length === 0 || only.includes(row.email_id));\n\nrows.sort((a, b) => {\n  if (a.received_at !== b.received_at) return a.received_at < b.received_at ? -1 : 1;\n  return a.email_id < b.email_id ? -1 : 1;\n});\n\nreturn rows.map((row) => ({\n  json: {\n    email_id: String(row.email_id),\n    from_email: String(row.from_email || '').toLowerCase(),\n    from_name: String(row.from_name || ''),\n    subject: String(row.subject || ''),\n    body: String(row.body || ''),\n    received_at: String(row.received_at || ''),\n    // Test switches travel with the email but outside the six contract fields.\n    inject_tool_fault: toolFault.includes(row.email_id),\n    inject_model_fault: modelFault.includes(row.email_id),\n  },\n}));"
+      }
+    },
+    {
+      "id": "0b3e8244-d962-511a-ad9e-28be9547a0dc",
+      "name": "Next Email",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        320
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "a794684d-1d14-5f94-a99f-98aac77a75ae",
+      "name": "Pre-check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Pre-check (docs/contract.md section 2): an empty body or a body over 4000 characters never reaches the model.\nconst body = typeof $json.body === 'string' ? $json.body : '';\nlet problem = '';\nif (body.trim() === '') {\n  problem = 'Pre-check failed: the body is empty after trimming whitespace.';\n} else if (body.length > 4000) {\n  problem = 'Pre-check failed: the body is ' + body.length + ' characters long, over the 4000-character limit.';\n}\nreturn { json: Object.assign({}, $json, { precheck_error: problem, core_started_ms: Date.now() }) };"
+      }
+    },
+    {
+      "id": "9b2ecc28-c0d2-5444-817a-490f9431f229",
+      "name": "Pre-check OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "precheck-passed",
+              "leftValue": "={{ $json.precheck_error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c73f1f22-3f98-5f07-9742-bc7d8257f0d0",
+      "name": "Agent Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Triage result from the agent's answer (docs/contract.md section 3).\n// Tool calls come from the agent's intermediate steps, never from the model's own words.\nlet email;\ntry {\n  email = $('Pre-check').item.json;\n} catch (e) {\n  email = $('Pre-check').first().json;\n}\nconst model = $('Claude Model').params.model.value;\nconst ORDER_COLUMNS = ['order_id', 'customer_name', 'customer_email', 'order_date', 'status', 'items',\n  'total_usd', 'tracking_number', 'shipped_on', 'estimated_delivery', 'delivered_on'];\n\n// A data table tool answers with a JSON list of rows, or an empty string when no row matches.\n// When the tool node fails, the agent still gets an answer: the step is marked errored and the\n// observation is a list of {error: text} objects. Any other shape is also treated as a tool error.\nconst isErrorRow = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)\n  && Object.keys(v).length === 1 && typeof v.error === 'string';\nconst calls = [];\nconst steps = Array.isArray($json.intermediateSteps) ? $json.intermediateSteps : [];\nfor (const step of steps) {\n  const action = step.action || {};\n  const call = { tool: String(action.tool), input: action.toolInput === undefined ? {} : action.toolInput };\n  const raw = step.observation;\n  let value;\n  let parsed = true;\n  try {\n    value = typeof raw === 'string' ? JSON.parse(raw) : raw;\n  } catch (e) {\n    parsed = false;\n  }\n  let errorText = null;\n  if (parsed && Array.isArray(value) && value.length > 0 && value.every(isErrorRow)) {\n    errorText = value.map((v) => v.error).join(' | ');\n  } else if (action.errored === true || !(parsed && (value === '' || Array.isArray(value)))) {\n    errorText = typeof raw === 'string' ? raw : JSON.stringify(raw);\n  }\n  if (errorText !== null) {\n    call.error = errorText;\n  } else if (value === '') {\n    call.result = [];\n  } else if (call.tool === 'lookup_order') {\n    call.result = value.map((row) => {\n      const kept = {};\n      for (const col of ORDER_COLUMNS) kept[col] = row[col];\n      return kept;\n    });\n  } else if (call.tool === 'search_faq') {\n    call.result = value.map((row) => row.faq_id);\n  } else {\n    call.result = value;\n  }\n  calls.push(call);\n}\n\nfunction outputCheck(out) {\n  const keys = ['route', 'reason', 'draft_subject', 'draft_body'];\n  if (out === null || typeof out !== 'object' || Array.isArray(out)) {\n    return 'Output check 1 failed: the agent output is not an object with the four fields.';\n  }\n  for (const key of keys) {\n    if (!Object.prototype.hasOwnProperty.call(out, key)) return 'Output check 1 failed: the field ' + key + ' is missing.';\n  }\n  for (const key of keys) {\n    if (typeof out[key] !== 'string') return 'Output check 2 failed: the field ' + key + ' is not a string.';\n  }\n  if (out.route !== 'reply' && out.route !== 'escalate') {\n    return 'Output check 3 failed: route is ' + JSON.stringify(out.route) + ', not reply or escalate.';\n  }\n  if (out.reason.trim() === '') return 'Output check 4 failed: reason is empty.';\n  if (out.route === 'reply' && (out.draft_subject.trim() === '' || out.draft_body.trim() === '')) {\n    return 'Output check 5 failed: route is reply but draft_subject or draft_body is empty.';\n  }\n  return '';\n}\n\nconst failed = calls.find((c) => c.error !== undefined);\nconst out = $json.output;\nlet result;\nif (failed) {\n  result = { route: 'escalate', reason: 'A tool failed while the agent worked on this email, so a person must handle it.',\n    status: 'error', error_message: 'Tool ' + failed.tool + ' failed: ' + failed.error };\n} else {\n  const problem = outputCheck(out);\n  if (problem) {\n    result = { route: 'escalate', reason: 'The agent output did not pass the output check, so a person must handle this email.',\n      status: 'error', error_message: problem };\n  } else {\n    result = { route: out.route, reason: out.reason, status: 'ok', error_message: '' };\n  }\n}\nconst isReply = result.route === 'reply';\nreturn {\n  json: {\n    email_id: email.email_id,\n    route: result.route,\n    reason: result.reason,\n    draft_subject: isReply ? out.draft_subject : '',\n    draft_body: isReply ? out.draft_body : '',\n    tools_used: calls.map((c) => c.tool),\n    tool_calls: calls,\n    status: result.status,\n    error_message: result.error_message,\n    model: model,\n    duration_ms: Math.max(0, Date.now() - email.core_started_ms),\n  },\n};"
+      }
+    },
+    {
+      "id": "457db258-6ce2-5230-89ba-934845c3d277",
+      "name": "Agent Error Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Triage result when the agent step itself failed (model error, unreadable model output, or a tool error that stops the agent).\nlet email;\ntry {\n  email = $('Pre-check').item.json;\n} catch (e) {\n  email = $('Pre-check').first().json;\n}\nconst err = $json.error;\nlet text = typeof err === 'string' ? err : (err && typeof err.message === 'string' ? err.message : JSON.stringify(err));\nif (!text) text = 'unknown error';\nreturn {\n  json: {\n    email_id: email.email_id,\n    route: 'escalate',\n    reason: 'The AI agent step failed on this email, so a person must handle it.',\n    draft_subject: '',\n    draft_body: '',\n    tools_used: [],\n    tool_calls: [],\n    status: 'error',\n    error_message: 'Agent step failed: ' + text,\n    model: $('Claude Model').params.model.value,\n    duration_ms: Math.max(0, Date.now() - email.core_started_ms),\n  },\n};"
+      }
+    },
+    {
+      "id": "97f87a96-ca7f-5e56-9078-a937b50a68ce",
+      "name": "Pre-check Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        800
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Triage result for an email stopped by the pre-check: no model call, no tool call.\nreturn {\n  json: {\n    email_id: $json.email_id,\n    route: 'escalate',\n    reason: 'The email did not pass the pre-check, so the model was not called and a person must handle it.',\n    draft_subject: '',\n    draft_body: '',\n    tools_used: [],\n    tool_calls: [],\n    status: 'preflight_escalated',\n    error_message: $json.precheck_error,\n    model: '',\n    duration_ms: Math.max(0, Date.now() - $json.core_started_ms),\n  },\n};"
+      }
+    },
+    {
+      "id": "d94addd3-3e44-549c-ad5b-dad729b0c39b",
+      "name": "Triage Result",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2500,
+        320
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "629508f5-e78e-5db7-8f0d-a2071ff2d83d",
+      "name": "Write Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2820,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_drafts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "draft_id": "={{ $('Start Run').first().json.run_id + '-' + $json.email_id }}",
+            "run_id": "={{ $('Start Run').first().json.run_id }}",
+            "email_id": "={{ $json.email_id }}",
+            "route": "={{ $json.route }}",
+            "status": "={{ $json.route === 'reply' ? 'pending_approval' : 'escalated' }}",
+            "draft_subject": "={{ $json.route === 'reply' ? $json.draft_subject : '' }}",
+            "draft_body": "={{ $json.route === 'reply' ? $json.draft_body : '' }}",
+            "reason": "={{ $json.reason }}",
+            "created_at": "={{ $now.toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'Z'\") }}",
+            "reviewed_at": "={{ '' }}",
+            "review_note": "={{ '' }}"
+          },
+          "schema": [
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_id",
+              "displayName": "email_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_subject",
+              "displayName": "draft_subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_body",
+              "displayName": "draft_body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "review_note",
+              "displayName": "review_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d014511c-792c-53c3-81d9-2253fff84c2c",
+      "name": "Write Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3220,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_run_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "run_id": "={{ $('Start Run').first().json.run_id }}",
+            "logged_at": "={{ $now.toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'Z'\") }}",
+            "event": "triage",
+            "email_id": "={{ $('Triage Result').item.json.email_id }}",
+            "draft_id": "={{ $('Start Run').first().json.run_id + '-' + $('Triage Result').item.json.email_id }}",
+            "route": "={{ $('Triage Result').item.json.route }}",
+            "tools_used": "={{ $('Triage Result').item.json.tools_used.join(';') }}",
+            "reason": "={{ $('Triage Result').item.json.reason }}",
+            "model": "={{ $('Triage Result').item.json.model }}",
+            "duration_ms": "={{ $('Triage Result').item.json.duration_ms }}",
+            "status": "={{ $('Triage Result').item.json.status }}",
+            "error_message": "={{ $('Triage Result').item.json.error_message }}",
+            "decision": "={{ '' }}",
+            "note": "={{ '' }}",
+            "tool_calls": "={{ JSON.stringify($('Triage Result').item.json.tool_calls) }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_id",
+              "displayName": "email_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duration_ms",
+              "displayName": "duration_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tool_calls",
+              "displayName": "tool_calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0f5db365-9917-5041-b2d7-59a2b65d3227",
+      "name": "Mark Processed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3620,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_inbox"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Triage Result').item.json.email_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "status": "processed",
+            "run_id": "={{ $('Start Run').first().json.run_id }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "0af27fe4-6864-556f-bf34-657d72afdce4",
+      "name": "Note Input 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "content": "Input segment (1 of 2): pick the emails to triage\n\nRun Triage starts a run by hand. Start Run makes the run id. Test Settings holds the test switches: only_email_ids (empty = every pending email), tool_fault_email_ids (lookup_order fails for these; the test email E-020), model_fault_email_ids (the model call fails for these). Read Pending Emails reads the demo_inbox rows with status pending. Select Emails applies Test Settings, sorts by received_at and passes each email on with the six fields of docs/contract.md section 2 (email_id, from_email, from_name, subject, body, received_at); the two test flags ride along outside those fields. Next Email sends the emails through the rest of the flow one at a time.\n\nTo read from Gmail or a ticket system instead: replace Run Triage, Read Pending Emails and Select Emails with a trigger and a step that produce the same six fields, and replace Mark Processed (Input 2 of 2). Core, Output and Log stay as they are.",
+        "width": 1260,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "2cc4f132-8b2c-551c-89c4-5261a99878fe",
+      "name": "Note Core",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        80
+      ],
+      "parameters": {
+        "content": "Core segment: pre-check, AI agent, output check\n\nPre-check stops an empty body or a body over 4000 characters before the model is called (Pre-check OK? false -> Pre-check Result). Triage Agent (model Claude Model, read-only tools lookup_order and search_faq, format Triage Output) picks the route and drafts the reply. Agent Result records every tool call from the agent's intermediate steps, turns a tool error into an escalation and runs the five output checks of docs/contract.md section 3. Agent Error Result takes the agent's error output (model error or unreadable model output). Triage Result is the Triage result of section 3: the only thing Output and Log read.\n\nNothing in this segment writes to a table or sends anything. Swapping the input or the output does not change this segment.",
+        "width": 1360,
+        "height": 900,
+        "color": 5
+      }
+    },
+    {
+      "id": "45a977aa-d5a9-5eff-975a-a547c0a78c8d",
+      "name": "Note Output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        80
+      ],
+      "parameters": {
+        "content": "Output segment: save the draft\n\nWrite Draft adds one demo_drafts row per email: status pending_approval for route reply; status escalated, with empty subject and body, for route escalate. Nothing is sent; a person approves or rejects the draft later.\n\nTo save drafts in Gmail or a ticket system instead: replace Write Draft. Input, Core and Log stay as they are.",
+        "width": 360,
+        "height": 600,
+        "color": 4
+      }
+    },
+    {
+      "id": "3f746300-939f-5af1-8133-133c4ab99cdd",
+      "name": "Note Log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        80
+      ],
+      "parameters": {
+        "content": "Log segment: one log row per email\n\nWrite Log adds one demo_run_log row per email, for success and failure alike, with the columns of docs/contract.md section 4 (route, tools used, tool calls, reason, model, duration, status, error).\n\nSwapping the input or the output for Gmail or a ticket system does not change this segment. To log somewhere else, replace Write Log.",
+        "width": 360,
+        "height": 600,
+        "color": 3
+      }
+    },
+    {
+      "id": "e8f6bbe9-8662-57b6-8493-fbef48512b9b",
+      "name": "Note Input 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3500,
+        80
+      ],
+      "parameters": {
+        "content": "Input segment (2 of 2): mark the email done\n\nMark Processed sets the email's status to processed and records the run id in demo_inbox, only after its draft row and log row are written. A second run finds nothing left to do.\n\nWith Gmail or a ticket system as the input: replace Mark Processed with a step that labels or closes the message there.",
+        "width": 360,
+        "height": 600,
+        "color": 7
+      }
+    },
+    {
+      "id": "a0b124b2-7047-5a13-8e84-6771c37fc41c",
+      "name": "All Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8702c820-5e06-5109-9c4e-e75778f20a90",
+      "name": "Start Run",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "run-id",
+              "name": "run_id",
+              "value": "=R-{{ $now.toUTC().toFormat(\"yyyyMMdd'T'HHmmss'Z'\") }}-{{ Math.floor(Math.random() * 4294967296).toString(16).padStart(8, '0') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
     }
   ],
   "connections": {
-    "Run Triage": {
-      "main": [
-        [
-          {
-            "node": "Sample Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sample Email": {
-      "main": [
-        [
-          {
-            "node": "Triage Agent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Claude Model": {
       "ai_languageModel": [
         [
@@ -250,6 +866,203 @@
           {
             "node": "Triage Agent",
             "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Pending Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Pending Emails": {
+      "main": [
+        [
+          {
+            "node": "Select Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Emails": {
+      "main": [
+        [
+          {
+            "node": "Next Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Email": {
+      "main": [
+        [
+          {
+            "node": "All Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pre-check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-check": {
+      "main": [
+        [
+          {
+            "node": "Pre-check OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-check OK?": {
+      "main": [
+        [
+          {
+            "node": "Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pre-check Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Agent": {
+      "main": [
+        [
+          {
+            "node": "Agent Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent Error Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Result": {
+      "main": [
+        [
+          {
+            "node": "Triage Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Error Result": {
+      "main": [
+        [
+          {
+            "node": "Triage Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-check Result": {
+      "main": [
+        [
+          {
+            "node": "Triage Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage Result": {
+      "main": [
+        [
+          {
+            "node": "Write Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Draft": {
+      "main": [
+        [
+          {
+            "node": "Write Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Log": {
+      "main": [
+        [
+          {
+            "node": "Mark Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Processed": {
+      "main": [
+        [
+          {
+            "node": "Next Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Triage": {
+      "main": [
+        [
+          {
+            "node": "Start Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Run": {
+      "main": [
+        [
+          {
+            "node": "Test Settings",
+            "type": "main",
             "index": 0
           }
         ]

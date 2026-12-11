@@ -1,0 +1,26 @@
+[
+  {
+    "json": {
+      "email_id": "E-901",
+      "from_email": "casey.rowan@example.com",
+      "from_name": "Casey Rowan",
+      "subject": "Question about my order",
+      "body": "   \n\n  \n",
+      "received_at": "2026-12-10T09:00:00Z",
+      "status": "pending",
+      "run_id": ""
+    }
+  },
+  {
+    "json": {
+      "email_id": "E-902",
+      "from_email": "casey.rowan@example.com",
+      "from_name": "Casey Rowan",
+      "subject": "Long message",
+      "body": "This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is filler text for the length check. This is fil",
+      "received_at": "2026-12-10T09:05:00Z",
+      "status": "pending",
+      "run_id": ""
+    }
+  }
+]

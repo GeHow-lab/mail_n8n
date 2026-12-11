@@ -1,0 +1,13 @@
+[
+  {
+    "json": {
+      "output": {
+        "route": "forward_to_sales",
+        "reason": "Constructed test output: the route is not one of the allowed values.",
+        "draft_subject": "Warranty for the Ceramic Table Lamp",
+        "draft_body": "Hello Lionel,\n\nThis is a constructed test draft for the output check.\n\nQuillmoor Goods Customer Care"
+      },
+      "intermediateSteps": []
+    }
+  }
+]

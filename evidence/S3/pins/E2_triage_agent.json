@@ -1,0 +1,12 @@
+[
+  {
+    "json": {
+      "output": {
+        "route": "reply",
+        "reason": "Constructed test output: the draft_body field is missing.",
+        "draft_subject": "Changing the shipping address for ORD-10433"
+      },
+      "intermediateSteps": []
+    }
+  }
+]

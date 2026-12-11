@@ -1,0 +1,184 @@
+{
+  "run": "D",
+  "run_id": "R-20261211T202307Z-5d5f9f34",
+  "row_counts": {
+    "demo_inbox": {
+      "before": 20,
+      "after": 20
+    },
+    "demo_drafts": {
+      "before": 20,
+      "after": 22
+    },
+    "demo_run_log": {
+      "before": 20,
+      "after": 22
+    }
+  },
+  "demo_drafts_rows_of_this_run": [
+    {
+      "draft_id": "R-20261211T202307Z-5d5f9f34-E-003",
+      "run_id": "R-20261211T202307Z-5d5f9f34",
+      "email_id": "E-003",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The AI agent step failed on this email, so a person must handle it.",
+      "created_at": "2026-12-11T20:23:10Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202307Z-5d5f9f34-E-009",
+      "run_id": "R-20261211T202307Z-5d5f9f34",
+      "email_id": "E-009",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "How to reset your password",
+      "draft_body": "Hi Beatrix,\n\nThank you for getting in touch. To reset your password, use the Forgot password link on the sign-in page. We will email you a reset link, which expires after 60 minutes, so please use it within that time.\n\nIf you do not receive the email, please reply to this message and we will look into it further.\n\nKind regards,\nQuillmoor Goods Customer Care",
+      "reason": "The sender asks how to reset a forgotten password, and the account FAQ answers this directly. No order or account lookup was needed.",
+      "created_at": "2026-12-11T20:23:12Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log_rows_of_this_run": [
+    {
+      "run_id": "R-20261211T202307Z-5d5f9f34",
+      "logged_at": "2026-12-11T20:23:10Z",
+      "event": "triage",
+      "email_id": "E-003",
+      "draft_id": "R-20261211T202307Z-5d5f9f34-E-003",
+      "route": "escalate",
+      "tools_used": "",
+      "reason": "The AI agent step failed on this email, so a person must handle it.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 567,
+      "status": "error",
+      "error_message": "Agent step failed: Bad request - please check your parameters",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[]"
+    },
+    {
+      "run_id": "R-20261211T202307Z-5d5f9f34",
+      "logged_at": "2026-12-11T20:23:12Z",
+      "event": "triage",
+      "email_id": "E-009",
+      "draft_id": "R-20261211T202307Z-5d5f9f34-E-009",
+      "route": "reply",
+      "tools_used": "search_faq",
+      "reason": "The sender asks how to reset a forgotten password, and the account FAQ answers this directly. No order or account lookup was needed.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 2236,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"search_faq\",\"input\":{\"topic\":\"account\"},\"result\":[\"FAQ-11\"]}]"
+    }
+  ],
+  "demo_inbox_after": [
+    {
+      "email_id": "E-001",
+      "status": "processed",
+      "run_id": "R-20261211T201335Z-c23370fc"
+    },
+    {
+      "email_id": "E-002",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-003",
+      "status": "processed",
+      "run_id": "R-20261211T202307Z-5d5f9f34"
+    },
+    {
+      "email_id": "E-004",
+      "status": "processed",
+      "run_id": "R-20261211T201747Z-a26945c1"
+    },
+    {
+      "email_id": "E-005",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-006",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-009",
+      "status": "processed",
+      "run_id": "R-20261211T202307Z-5d5f9f34"
+    },
+    {
+      "email_id": "E-010",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-011",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-012",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-013",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "processed",
+      "run_id": "R-20261211T201441Z-51872963"
+    },
+    {
+      "email_id": "E-016",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T201541Z-fcd5d89a"
+    },
+    {
+      "email_id": "E-019",
+      "status": "processed",
+      "run_id": "R-20261211T201251Z-2a426101"
+    },
+    {
+      "email_id": "E-020",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    }
+  ]
+}

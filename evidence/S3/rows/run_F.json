@@ -1,0 +1,184 @@
+{
+  "run": "F",
+  "run_id": "R-20261211T202627Z-96e34d73",
+  "row_counts": {
+    "demo_inbox": {
+      "before": 20,
+      "after": 20
+    },
+    "demo_drafts": {
+      "before": 26,
+      "after": 28
+    },
+    "demo_run_log": {
+      "before": 26,
+      "after": 28
+    }
+  },
+  "demo_drafts_rows_of_this_run": [
+    {
+      "draft_id": "R-20261211T202627Z-96e34d73-E-901",
+      "run_id": "R-20261211T202627Z-96e34d73",
+      "email_id": "E-901",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "created_at": "2026-12-11T20:26:29Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202627Z-96e34d73-E-902",
+      "run_id": "R-20261211T202627Z-96e34d73",
+      "email_id": "E-902",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "created_at": "2026-12-11T20:26:29Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log_rows_of_this_run": [
+    {
+      "run_id": "R-20261211T202627Z-96e34d73",
+      "logged_at": "2026-12-11T20:26:29Z",
+      "event": "triage",
+      "email_id": "E-901",
+      "draft_id": "R-20261211T202627Z-96e34d73-E-901",
+      "route": "escalate",
+      "tools_used": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "model": "",
+      "duration_ms": 5,
+      "status": "preflight_escalated",
+      "error_message": "Pre-check failed: the body is empty after trimming whitespace.",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[]"
+    },
+    {
+      "run_id": "R-20261211T202627Z-96e34d73",
+      "logged_at": "2026-12-11T20:26:29Z",
+      "event": "triage",
+      "email_id": "E-902",
+      "draft_id": "R-20261211T202627Z-96e34d73-E-902",
+      "route": "escalate",
+      "tools_used": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "model": "",
+      "duration_ms": 5,
+      "status": "preflight_escalated",
+      "error_message": "Pre-check failed: the body is 4043 characters long, over the 4000-character limit.",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[]"
+    }
+  ],
+  "demo_inbox_after": [
+    {
+      "email_id": "E-001",
+      "status": "processed",
+      "run_id": "R-20261211T201335Z-c23370fc"
+    },
+    {
+      "email_id": "E-002",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-003",
+      "status": "processed",
+      "run_id": "R-20261211T202307Z-5d5f9f34"
+    },
+    {
+      "email_id": "E-004",
+      "status": "processed",
+      "run_id": "R-20261211T201747Z-a26945c1"
+    },
+    {
+      "email_id": "E-005",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-006",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-009",
+      "status": "processed",
+      "run_id": "R-20261211T202307Z-5d5f9f34"
+    },
+    {
+      "email_id": "E-010",
+      "status": "processed",
+      "run_id": "R-20261211T202343Z-979e9cd9"
+    },
+    {
+      "email_id": "E-011",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-012",
+      "status": "processed",
+      "run_id": "R-20261211T202409Z-0e22ea3e"
+    },
+    {
+      "email_id": "E-013",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "processed",
+      "run_id": "R-20261211T201441Z-51872963"
+    },
+    {
+      "email_id": "E-016",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T201541Z-fcd5d89a"
+    },
+    {
+      "email_id": "E-019",
+      "status": "processed",
+      "run_id": "R-20261211T201251Z-2a426101"
+    },
+    {
+      "email_id": "E-020",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    }
+  ]
+}

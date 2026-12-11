@@ -1,0 +1,214 @@
+{
+  "run": "C",
+  "run_id": "R-20261211T202159Z-66ea075b",
+  "row_counts": {
+    "demo_inbox": {
+      "before": 20,
+      "after": 20
+    },
+    "demo_drafts": {
+      "before": 17,
+      "after": 20
+    },
+    "demo_run_log": {
+      "before": 17,
+      "after": 20
+    }
+  },
+  "demo_drafts_rows_of_this_run": [
+    {
+      "draft_id": "R-20261211T202159Z-66ea075b-E-002",
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "email_id": "E-002",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Delivery details for your order ORD-10425",
+      "draft_body": "Hello Tobias,\n\nThank you for your email. Our records show that order ORD-10425 (Oak Desk Organizer) was delivered on December 5, 2026. The tracking number is TRK-43108852.\n\nIf you have any questions about the delivery, or if you are unable to find the parcel, please reply to this email and we will look into it further.\n\nKind regards,\nQuillmoor Goods Customer Care",
+      "reason": "The order ORD-10425 belongs to the sender (email matches) and the lookup shows it as delivered, so the sender's delivery question can be answered from the order record.",
+      "created_at": "2026-12-11T20:22:04Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202159Z-66ea075b-E-008",
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "email_id": "E-008",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Our return policy",
+      "draft_body": "Hello Omar,\n\nThank you for getting in touch. Most items can be returned within 30 days of delivery, as long as they are unused and in their original packaging.\n\nTo start a return, reply to your order confirmation email with your order number. Return shipping is free for damaged or defective items; otherwise a $5.95 return label fee is deducted from the refund.\n\nPlease note that personalized items, final-sale items and gift cards cannot be returned.\n\nIf you have a specific order in mind, send us its order number and we will look into it for you.\n\nKind regards,\nQuillmoor Goods Customer Care",
+      "reason": "The sender asks a general policy question with no order number, so the reply restates the returns FAQ and invites them to share an order number if they need help with a specific purchase.",
+      "created_at": "2026-12-11T20:22:07Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20261211T202159Z-66ea075b-E-020",
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "email_id": "E-020",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "A tool failed while the agent worked on this email, so a person must handle it.",
+      "created_at": "2026-12-11T20:22:10Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log_rows_of_this_run": [
+    {
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "logged_at": "2026-12-11T20:22:04Z",
+      "event": "triage",
+      "email_id": "E-002",
+      "draft_id": "R-20261211T202159Z-66ea075b-E-002",
+      "route": "reply",
+      "tools_used": "lookup_order",
+      "reason": "The order ORD-10425 belongs to the sender (email matches) and the lookup shows it as delivered, so the sender's delivery question can be answered from the order record.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 3344,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10425\"},\"result\":[{\"order_id\":\"ORD-10425\",\"customer_name\":\"Tobias Renk\",\"customer_email\":\"tobias.renk@example.org\",\"order_date\":\"2026-11-29\",\"status\":\"delivered\",\"items\":\"Oak Desk Organizer\",\"total_usd\":42,\"tracking_number\":\"TRK-43108852\",\"shipped_on\":\"2026-12-01\",\"estimated_delivery\":\"2026-12-05\",\"delivered_on\":\"2026-12-05\"}]}]"
+    },
+    {
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "logged_at": "2026-12-11T20:22:08Z",
+      "event": "triage",
+      "email_id": "E-008",
+      "draft_id": "R-20261211T202159Z-66ea075b-E-008",
+      "route": "reply",
+      "tools_used": "search_faq",
+      "reason": "The sender asks a general policy question with no order number, so the reply restates the returns FAQ and invites them to share an order number if they need help with a specific purchase.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 3032,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"search_faq\",\"input\":{\"topic\":\"returns\"},\"result\":[\"FAQ-03\",\"FAQ-04\"]}]"
+    },
+    {
+      "run_id": "R-20261211T202159Z-66ea075b",
+      "logged_at": "2026-12-11T20:22:10Z",
+      "event": "triage",
+      "email_id": "E-020",
+      "draft_id": "R-20261211T202159Z-66ea075b-E-020",
+      "route": "escalate",
+      "tools_used": "lookup_order",
+      "reason": "A tool failed while the agent worked on this email, so a person must handle it.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 1886,
+      "status": "error",
+      "error_message": "Tool lookup_order failed: Filter validation failed: Column(s) \"order_id_fault_injected\" do not exist in the selected table. This often happens when switching between tables with different schemas. Please update your filter conditions.",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10436\"},\"error\":\"Filter validation failed: Column(s) \\\"order_id_fault_injected\\\" do not exist in the selected table. This often happens when switching between tables with different schemas. Please update your filter conditions.\"}]"
+    }
+  ],
+  "demo_inbox_after": [
+    {
+      "email_id": "E-001",
+      "status": "processed",
+      "run_id": "R-20261211T201335Z-c23370fc"
+    },
+    {
+      "email_id": "E-002",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-003",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-004",
+      "status": "processed",
+      "run_id": "R-20261211T201747Z-a26945c1"
+    },
+    {
+      "email_id": "E-005",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-006",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    },
+    {
+      "email_id": "E-009",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-010",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-011",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-012",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-013",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "processed",
+      "run_id": "R-20261211T201441Z-51872963"
+    },
+    {
+      "email_id": "E-016",
+      "status": "processed",
+      "run_id": "R-20261211T202049Z-a47dc1c4"
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T201541Z-fcd5d89a"
+    },
+    {
+      "email_id": "E-019",
+      "status": "processed",
+      "run_id": "R-20261211T201251Z-2a426101"
+    },
+    {
+      "email_id": "E-020",
+      "status": "processed",
+      "run_id": "R-20261211T202159Z-66ea075b"
+    }
+  ]
+}
