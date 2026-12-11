@@ -2,53 +2,46 @@
 """红线自检：机器检查 plan.md 第 4.3 节的第 1、2、4 条。
 
 用法：
-    python3 scripts/check_redlines.py [仓库根目录] [--ids .local/n8n_ids.json]
-        提交前模式（默认）。查：
-          1) 暂存区（git 索引）里每个条目的内容和路径名——这就是下一次提交会写进去的东西
+    python3 scripts/check_redlines.py [仓库根目录] [--ids .local/n8n_ids.json] [--strict-history]
+        默认模式（提交前跑）。查：
+          1) 暂存区（git 索引）里的每个文件——这就是下一次提交会写进去的东西
              （所有合并冲突阶段都查；符号链接查它记的目标路径）；
           2) 磁盘上和暂存区不同的已跟踪文件（改了还没暂存的）；
-          3) 磁盘上未跟踪、未被 .gitignore 忽略的新文件（内容和路径名）；
-          4) HEAD 能到的全部提交的说明和作者、提交者行（只查 R2）。
+          3) 磁盘上未跟踪、未被 .gitignore 忽略的新文件；
+          4) 当前分支（HEAD）能到的全部提交的提交记录。
 
-    python3 scripts/check_redlines.py [仓库根目录] --range main..HEAD
-        阶段复核模式。不按 diff 挑文件，而是查这段范围里新出现的全部 git 对象：
-          `git rev-list --objects --no-object-names <范围>` 列出从范围终点能到、从起点到不了的
-          全部提交、目录（tree）和文件内容（blob），然后
-          - 每个新 blob 读出内容逐个检查（普通文件、符号链接的目标路径都是 blob）；
-          - 每个新目录逐条检查里面的文件名和子目录名；
-          - 每个新提交检查说明和作者、提交者行（只查 R2）。
-          报错位置是包含这个 blob 的一个提交和路径（按提交从旧到新找到的第一处）。
-        这样合并提交里才出现的内容、类型变化（符号链接换成普通文件）、改名、删了又加、
-        被后来的提交盖掉的内容，只要进过这段历史的某个提交，就都在检查范围里，
-        不依赖 diff 的筛选条件。`--range HEAD` 查 HEAD 的全部历史，`--range=--all` 查所有引用。
+    python3 scripts/check_redlines.py [仓库根目录] --range main..HEAD [--strict-history]
+        范围模式（阶段复核、推送前跑）。对 `git rev-list <范围>` 列出的每个提交（合并提交也算），
+        用 `git ls-tree -r` 列出它的整棵文件树，每个文件按路径调用和默认模式同一个函数 check_file；
+        再查这些提交的提交记录。不按内容去重，不按差异筛选，不跳过范围起点已有的内容。
+        同一路径、同一内容只查一次（缓存的键是内容哈希加路径）。另外，范围里能到、却不在任何提交树里的
+        文件内容（只有标签直接指向文件内容时才有，比如 --range=--all）按内容再查一遍，没有路径。
+        `--range HEAD` 查 HEAD 的全部历史，`--range=--all` 查所有引用能到的提交。
 
-检查内容（每份内容都看几种"视图"：原文；有 NUL 字节时去掉 NUL 后的文本（抓 UTF-16 之类）；
-能解析成 JSON 时所有键和字符串值解码后的文本（抓 \\u 转义）；以上各自再做 URL 解码、
-HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本。二进制、非 UTF-8 文件也查，不跳过）：
-  R1 邮箱域名：出现的邮箱地址，域名只能正好是 example.com / example.org / example.net
-     （子域名也算违规）。路径名也查。提交说明和作者行不查 R1（见 evidence/S0/selftest.md）。
-  R2 实例信息：不能出现白名单 .local/n8n_ids.json 里的任何 ID 和实例主机名（不分大小写），
-     也不能出现任何 *.app.n8n.cloud 主机名。白名单缺失时报错（加 --allow-missing-ids 降为警告）。
-     另外，不在白名单里、但像 n8n ID 的片段也报错：单独成词的 16 位字母数字，同时含数字、大写、小写
-     （启发式，n8n 的随机 ID 约 94% 满足；拦的是线索台之类别的对象的 ID 被误贴进来）。
-     Git LFS 指针也报错（真实内容不在仓库对象里，查不到）。
-  R4（和 R2 的字段检查）工作流：workflows/ 下的 .json（扩展名不分大小写）必须是合法的工作流 JSON；
-     任何能解析成 JSON 的文件里，凡是带 nodes 列表的对象都当工作流查：
-     - 形状按允许名单查（和 sanitize_export.py 的 validate_export 是同一个函数）：顶层、节点、
-       凭证、连线、settings 只认列出的字段；数据表引用只认 {__rl: true, mode: name, value: 表名}；
-       资源定位器（带 __rl 的对象）只认 dataTableId 和 model 两个参数；
-       节点 id 必须是脱敏脚本按节点名算出的值；workflowId 等实例 ID 字段在任何位置都不许出现；
-       webhook 路径不能是 UUID；active 必须是 false，不能有发布标记；
-     - 节点类型只认允许名单 ALLOWED_NODE_TYPES（全名精确匹配）；名单外的一律报错，
-       已知能对外发消息的类型单独说明；允许的节点里操作是 send 一类的也报错；
-     - Code 节点的代码里有对外请求的常见写法（helpers、fetch、httpRequest、require、eval 等）报错
-       （按关键字抓，只能抓明显的写法）。
+每个文件（check_file，两个模式共用）查路径名本身和内容。内容看几种"视图"：原文；有 NUL 字节时去掉
+NUL 后的文本（抓 UTF-16 之类）；能解析成 JSON 时所有键和字符串值（抓 \\u 转义）；以上各自再做 URL 解码、
+HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本。二进制、非 UTF-8 文件也查：
+  R1 邮箱域名：域名只能正好是 example.com / example.org / example.net（子域名也算违规）。
+  R2 实例信息：不能出现白名单 .local/n8n_ids.json 里的任何 ID 和实例主机名（不分大小写），也不能出现
+     任何 *.app.n8n.cloud 主机名。白名单缺失时报错（加 --allow-missing-ids 降为警告）。Git LFS 指针也报错。
+  R4（和 R2 的字段检查）工作流：
+     - 是不是工作流文件只看路径：workflows/ 下的 .json（扩展名不分大小写）必须是合法 JSON、顶层是工作流对象；
+       这些文件里键名是 id 或以 Id 结尾的字段，值里出现像 n8n ID 的 16 位字母数字（同时含数字、大写、小写，
+       不在白名单里）报 R2。这条启发式别处一律不用（CSV、Markdown、提示词、Code 里的字符串、别的字段）。
+     - 任何能解析成 JSON 的文件里，凡是带 nodes 列表的对象都按工作流规则查：形状按允许名单
+       （和 sanitize_export.py 的 validate_export 是同一个函数）；节点类型只认 ALLOWED_NODE_TYPES；
+       发送类操作报错；Code 节点去掉字符串字面量和注释之后，代码里有对外请求的常见写法报错（按关键字）。
+
+提交记录（check_commit）：作者、提交者等头部行（不含 tree、parent 两行哈希）和提交说明，查 R1、R2。
+  提交说明里以 "Co-Authored-By:" 开头的行，地址正好是 Anthropic 的 noreply 地址时放行（DECISIONS D-009）。
+  HISTORY_BASELINE 和它的祖先是"历史提交"：R1 只汇总成一行警告（推送前必须处理），不影响退出码；
+  加 --strict-history（推送前用）后和新提交一样报违规。R2 对所有提交都报违规。
 
 只用 Python 标准库，兼容 Python 3.9。
 退出码：0 全部通过；1 有违规；3 运行出错（不是 git 仓库、范围写错等）。
-输出：每条违规一行  FAIL <规则> <位置>:<行号> <说明>。不打印命中的 ID 本身（位置里的路径也遮掉）。
-位置的写法：<路径>（磁盘）、index:<路径>（暂存区）、<提交>:<路径>（范围模式）、
-      commit:<提交>（说明）或 commit:<提交>（作者、提交者行）。路径名里的命中在位置后面标"（路径名）"。
+输出：每条违规一行  FAIL <规则> <位置>:<行号> <说明>。不打印命中的 ID 和邮箱本身（位置里的路径也遮掉）。
+位置的写法：<路径>（磁盘）、index:<路径>（暂存区）、<提交>:<路径>（范围模式）、commit:<提交>（提交记录）。
+路径名里的命中在位置后面标"（路径名）"。
 """
 import argparse
 import html
@@ -67,6 +60,13 @@ ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 EMAIL_RE = re.compile(r"(?<![\w.+-])([\w.%+-]+)@([\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,})")
 N8N_CLOUD_HOST_RE = re.compile(r"[a-z0-9-]+\.app\.n8n\.cloud", re.IGNORECASE)
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
+
+# 最后一个用旧身份的提交（DECISIONS D-009）。它和它的祖先算"历史提交"，其余算"新提交"。
+# 推送前改历史后要更新或删除（改成空字符串 "" 就是没有历史提交，全部按新提交查）。
+HISTORY_BASELINE = "b20f3ac8added4a7930eefdb18c93b4dcad75150"
+# 提交说明的署名行里唯一放行的地址：Anthropic 的 noreply 邮箱。拆成两段拼，免得本文件自己触发 R1。
+TRAILER_PREFIX = "Co-Authored-By:"
+TRAILER_EMAIL = "@".join(("noreply", "anthropic.com"))
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
 # 再加进来，并在该阶段的证据里写一句。
@@ -143,27 +143,6 @@ def git(root, *args, stdin=None):
     return git_bytes(root, *args, stdin=stdin).decode("utf-8", "replace")
 
 
-# ---------- 白名单 ----------
-
-def load_ids(path):
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-    ids, host = set(), data.get("instance_host")
-
-    def walk(v, key=None):
-        if isinstance(v, dict):
-            for k, x in v.items():
-                walk(x, k)
-        elif isinstance(v, list):
-            for x in v:
-                walk(x, key)
-        elif isinstance(v, str) and v and key != "instance_host":
-            ids.add(v)
-
-    walk(data)
-    return ids, host
-
-
 # ---------- 文本视图和文本规则 ----------
 
 def json_strings(v, out):
@@ -183,7 +162,7 @@ _NOT_JSON = object()
 
 
 def parse_json(text):
-    t = text.lstrip("\ufeff \t\r\n")
+    t = text.lstrip("﻿ \t\r\n")
     if not t or t[0] not in "{[":
         return _NOT_JSON
     try:
@@ -218,12 +197,12 @@ def make_views(data, parsed=_NOT_JSON):
     return views
 
 
-def check_views(loc, views, ids, host, fails, emails=True):
-    """原文里的命中逐行报；其他视图里只报原文里没有的命中（说明是被编码藏起来的）。"""
+def check_views(loc, views, ids, host, fails, trailer_ok=False):
+    """原文里的命中逐行报；其他视图里只报原文里没有的命中（说明是被编码藏起来的）。
+    trailer_ok：提交说明专用，以 TRAILER_PREFIX 开头的行里正好是 TRAILER_EMAIL 的地址放行。"""
     seen = set()
     host_l = host.lower() if host else None
     ids_l = [(i, i.lower()) for i in sorted(ids)]
-    ids_lower = {il for _, il in ids_l}
 
     def show_domain(dom):
         if (host_l and host_l in dom) or N8N_CLOUD_HOST_RE.search(dom) or any(il in dom for _, il in ids_l):
@@ -236,11 +215,11 @@ def check_views(loc, views, ids, host, fails, emails=True):
         for ln, line in enumerate(text.splitlines(), 1):
             low = line.lower()
             hits = []
-            if emails:
-                for m in EMAIL_RE.finditer(line):
-                    dom = m.group(2).lower()
-                    if dom not in ALLOWED_EMAIL_DOMAINS:
-                        hits.append((("R1", dom), "R1", "邮箱域名不是 example.com/.org/.net 本身：%s" % show_domain(dom)))
+            for m in EMAIL_RE.finditer(line):
+                dom = m.group(2).lower()
+                if dom not in ALLOWED_EMAIL_DOMAINS and not (
+                        trailer_ok and line.startswith(TRAILER_PREFIX) and m.group(0) == TRAILER_EMAIL):
+                    hits.append((("R1", dom), "R1", "邮箱域名不是 example.com/.org/.net 本身：%s" % show_domain(dom)))
             if host_l and host_l in low:
                 hits.append((("R2", "host"), "R2", "出现实例主机名"))
             else:
@@ -249,10 +228,6 @@ def check_views(loc, views, ids, host, fails, emails=True):
             for i, il in ids_l:
                 if il in low:
                     hits.append((("R2", i), "R2", "出现白名单里的 n8n ID（长度 %d）" % len(i)))
-            for tkn in rules.id_like_tokens(line):
-                if tkn.lower() not in ids_lower:
-                    hits.append((("R2", "idlike", tkn), "R2",
-                                 "出现像 n8n ID 的 16 位字母数字（同时含数字、大写、小写；不在白名单里也拦）"))
             for key, rule, msg in hits:
                 if vi == 0:
                     fails.append((rule, loc, ln, msg))
@@ -295,6 +270,46 @@ def find_workflows(v, out, depth=0):
     return out
 
 
+def code_only(src, python=False):
+    """Code 节点的代码去掉字符串字面量和注释（各换成一个空格），只留代码再按关键字查。
+    JS 模板字符串里 ${...} 的部分是代码，留着；Python 的 f 字符串整段当字符串去掉。"""
+    out, i, n = [], 0, len(src)
+    tmpl, depth, text = [], 0, False   # tmpl：每层未结束的 ${ 开始时的大括号层数；text：在模板字符串的文字部分里
+    while i < n:
+        c = src[i]
+        if text or (c == "`" and not python):
+            j = i if text else i + 1
+            while j < n and src[j] != "`" and not src.startswith("${", j):
+                j += 2 if src[j] == "\\" else 1
+            out.append(" ")
+            text = False
+            if src.startswith("${", j):
+                tmpl.append(depth)
+                j += 1
+            i = j + 1
+        elif src.startswith("#" if python else "//", i) or (not python and src.startswith("/*", i)):
+            end = "*/" if src.startswith("/*", i) else "\n"
+            j = src.find(end, i + 2 if end == "*/" else i)
+            i = n if j < 0 else j + (2 if end == "*/" else 0)
+            out.append(" ")
+        elif c in "'\"":
+            q = src[i:i + 3] if python and src[i:i + 3] in ("'''", '"""') else c
+            j = i + len(q)
+            while j < n and not src.startswith(q, j) and (len(q) == 3 or src[j] != "\n"):
+                j += 2 if src[j] == "\\" else 1
+            i = j + len(q) if src.startswith(q, j) else j
+            out.append(" ")
+        else:
+            if c == "}" and tmpl and depth == tmpl[-1]:
+                tmpl.pop()
+                text = True
+            else:
+                depth += (c == "{") - (c == "}")
+                out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def check_workflow(loc, text, wf, fails):
     for rule, anchor, msg in rules.validate_export(wf):
         fails.append((rule, loc, line_of(text, anchor), msg))
@@ -317,8 +332,9 @@ def check_workflow(loc, text, wf, fails):
         if isinstance(op, str) and op.lower() in SEND_OPERATIONS:
             fails.append(("R4", loc, ln, "节点 %s 的操作是 %s（发送类）" % (rules.show(name), op.lower())))
         if t in CODE_NODE_TYPES:
+            python = str(params.get("language", "")).startswith("python")
             for s in json_strings(params, []):
-                m = OUTBOUND_CODE_RE.search(s)
+                m = OUTBOUND_CODE_RE.search(code_only(s, python))
                 if m:
                     fails.append(("R4", loc, ln, "Code 节点 %s 的代码里有对外请求的写法：%s" % (rules.show(name), rules.show(m.group(0).strip()))))
                     break
@@ -328,16 +344,22 @@ def is_workflow_path(path):
     return bool(re.match(r"(?i)^workflows/.*\.json$", path))
 
 
-def check_content(loc, path, data, ids, host, fails, wf_path=None):
-    """查一份文件内容。wf_path：这份内容是否位于 workflows/*.json（None 时按 path 判断）。"""
-    if wf_path is None:
-        wf_path = is_workflow_path(path)
+# ---------- 一个文件（两个模式共用）----------
+
+def check_file(loc, path, data, ids, host, fails):
+    """查一个文件的路径名和内容（data 为 None 时只查路径名，比如子模块）。返回内容里有没有工作流。"""
+    d = decoded_variant(path)
+    check_views(loc + "（路径名）", [("", path, True)] + ([("解码和 Unicode 规范化后", d, True)] if d != path else []),
+                ids, host, fails)
+    if data is None:
+        return False
+    wf_path = is_workflow_path(path)
     # 能不能解析成 JSON：先按 UTF-8；有 UTF-16 的字节序标记就按 UTF-16；有 NUL 字节再去掉 NUL 试一次
     candidates = [data.decode("utf-8", "replace")]
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
         candidates.append(data.decode("utf-16", "replace"))
     if b"\0" in data:
-        candidates.append(data.replace(b"\0", b"").decode("utf-8", "replace").lstrip("\ufffd"))
+        candidates.append(data.replace(b"\0", b"").decode("utf-8", "replace").lstrip("�"))
     text, parsed = candidates[0], _NOT_JSON
     for c in candidates:
         parsed = parse_json(c)
@@ -347,40 +369,56 @@ def check_content(loc, path, data, ids, host, fails, wf_path=None):
     check_views(loc, make_views(data, parsed), ids, host, fails)
     if data.startswith(LFS_POINTER):
         fails.append(("R2", loc, 1, "是 Git LFS 指针：真实内容不在仓库对象里，查不到"))
-    is_wf = False
     if parsed is _NOT_JSON:
         if wf_path:
             fails.append(("R4", loc, 1, "workflows/ 下的 .json 不是合法 JSON"))
         return False
     if isinstance(parsed, dict) and isinstance(parsed.get("workflow"), dict):
         fails.append(("R2", loc, 1, "是连接器原始返回（外面包着 workflow），不是脱敏后的导出"))
+    if wf_path:
+        if not (isinstance(parsed, dict) and isinstance(parsed.get("nodes"), list)):
+            fails.append(("R4", loc, 1, "workflows/ 下的 .json 顶层不是工作流对象（要有 nodes 列表）"))
+        ids_lower = {i.lower() for i in ids}
+        for tkn in sorted(set(rules.id_field_tokens(parsed))):
+            if tkn.lower() not in ids_lower:
+                fails.append(("R2", loc, line_of(text, tkn), "键名是 id 或以 Id 结尾的字段，值像 n8n ID"
+                              "（16 位字母数字，同时含数字、大写、小写；不在白名单里也拦）"))
     found = find_workflows(parsed, [])
-    if wf_path and not (isinstance(parsed, dict) and isinstance(parsed.get("nodes"), list)):
-        fails.append(("R4", loc, 1, "workflows/ 下的 .json 顶层不是工作流对象（要有 nodes 列表）"))
     for wf in found:
-        is_wf = True
         check_workflow(loc, text, wf, fails)
-    return is_wf
+    return bool(found)
 
 
-def check_path(loc, path, ids, host, fails):
-    views = [("", path, True)]
-    d = decoded_variant(path)
-    if d != path:
-        views.append(("解码和 Unicode 规范化后", d, True))
-    check_views(loc + "（路径名）", views, ids, host, fails)
+# ---------- 提交记录（两个模式共用）----------
 
-
-def check_commit(root, sha, ids, host, fails):
-    """提交对象：作者、提交者等头部行（不含 tree、parent 两行哈希）和说明，只查 R2。"""
+def check_commit(root, sha, historical, strict, ids, host, fails):
+    """作者、提交者等头部行（不含 tree、parent 两行哈希）和说明。
+    历史提交不开 strict 时，R1 不进 fails，只返回 True 给警告计数。"""
     raw = git_bytes(root, "cat-file", "commit", sha)
     head, _, msg = raw.partition(b"\n\n")
     keep = [l for l in head.split(b"\n") if not (l.startswith(b"tree ") or l.startswith(b"parent "))]
-    check_views("commit:%s（作者、提交者行）" % sha[:7], make_views(b"\n".join(keep)), ids, host, fails, emails=False)
-    check_views("commit:%s（说明）" % sha[:7], make_views(msg), ids, host, fails, emails=False)
+    sub = []
+    check_views("commit:%s（作者、提交者行）" % sha[:7], make_views(b"\n".join(keep)), ids, host, sub)
+    check_views("commit:%s（说明）" % sha[:7], make_views(msg), ids, host, sub, trailer_ok=True)
+    soft = historical and not strict
+    fails.extend(f for f in sub if not (soft and f[0] == "R1"))
+    return soft and any(f[0] == "R1" for f in sub)
 
 
-# ---------- 提交前模式 ----------
+def check_commits(root, commits, strict, ids, host, fails, warns):
+    history = set()
+    if HISTORY_BASELINE:
+        try:
+            history = set(git(root, "rev-list", HISTORY_BASELINE).split())
+        except GitError:
+            pass  # 基线不在这个仓库里：没有历史提交，全部按新提交查
+    n_old = sum(check_commit(root, c, c in history, strict, ids, host, fails) for c in commits)
+    if n_old:
+        warns.append("%d 个历史提交（%s 及之前）的提交记录里有非示例邮箱：推送前必须处理（DECISIONS D-009）；"
+                     "加 --strict-history 会把它们算作违规" % (n_old, HISTORY_BASELINE[:7]))
+
+
+# ---------- 两个模式 ----------
 
 def read_disk(root, path):
     full = os.path.join(root, path)
@@ -393,120 +431,65 @@ def read_disk(root, path):
 
 
 def run_precommit(root, ids, host, fails):
-    n_files = n_wf = n_paths = 0
-    paths = set()
+    n_files = n_wf = 0
     for entry in git(root, "ls-files", "-s", "-z").split("\0"):
         if not entry:
             continue
         meta, path = entry.split("\t", 1)
         mode, sha, stage = meta.split()
-        paths.add(path)
-        if mode == "160000":  # 子模块：只是一个提交哈希
-            continue
         loc = "index:" + path + ("（冲突阶段 %s）" % stage if stage != "0" else "")
+        data = None if mode == "160000" else git_bytes(root, "cat-file", "blob", sha)  # 子模块只是一个提交哈希
         n_files += 1
-        n_wf += check_content(loc, path, git_bytes(root, "cat-file", "blob", sha), ids, host, fails)
+        n_wf += check_file(loc, path, data, ids, host, fails)
     for path in git(root, "diff", "--name-only", "-z").split("\0"):
-        if path:
-            data = read_disk(root, path)
-            if data is not None:
-                n_files += 1
-                n_wf += check_content(path, path, data, ids, host, fails)
+        data = read_disk(root, path) if path else None
+        if data is not None:  # 磁盘上删掉了的不查
+            n_files += 1
+            n_wf += check_file(path, path, data, ids, host, fails)
     for path in git(root, "ls-files", "-o", "--exclude-standard", "-z").split("\0"):
         if path:
-            paths.add(path)
-            data = read_disk(root, path)
-            if data is not None:
-                n_files += 1
-                n_wf += check_content(path, path, data, ids, host, fails)
-    for path in sorted(paths):
-        n_paths += 1
-        check_path(path, path, ids, host, fails)
+            n_files += 1
+            n_wf += check_file(path, path, read_disk(root, path), ids, host, fails)
     try:
-        commits = [c for c in git(root, "rev-list", "HEAD").split() if c]
+        commits = git(root, "rev-list", "HEAD").split()
     except GitError:
         commits = []  # 还没有任何提交
+    return commits, "默认（暂存区 + 未暂存改动 + 未跟踪新文件 + HEAD 全部提交的提交记录）", n_files, n_wf
+
+
+def run_range(root, rng, ids, host, fails):
+    commits = git(root, "rev-list", "--reverse", rng).split()
+    done = set()  # (内容哈希, 路径)：同一路径同一内容只查一次
+    n_entries = n_wf = 0
     for c in commits:
-        check_commit(root, c, ids, host, fails)
-    return "提交前（暂存区 + 未暂存改动 + 未跟踪新文件 + HEAD 全部提交的说明和作者行）", n_files, n_wf, n_paths, len(commits)
-
-
-# ---------- 范围模式 ----------
-
-def ls_tree(root, tree):
-    out = []
-    for entry in git_bytes(root, "ls-tree", "-z", tree).split(b"\0"):
-        if not entry:
-            continue
-        meta, name = entry.split(b"\t", 1)
-        mode, typ, sha = meta.decode().split()
-        out.append((mode, typ, sha, name.decode("utf-8", "replace")))
-    return out
-
-
-def run_range(root, rng, ids, host, fails, warns):
-    commits = [c for c in git(root, "rev-list", "--reverse", rng).split() if c]
-    objs = [o for o in git(root, "rev-list", "--objects", "--no-object-names", rng).split() if o]
-    types = {}
-    if objs:
-        for line in git(root, "cat-file", "--batch-check", stdin=("\n".join(objs) + "\n").encode()).splitlines():
-            parts = line.split()
-            if len(parts) >= 2:
-                types[parts[0]] = parts[1]
-    new_blobs = {o for o in objs if types.get(o) == "blob"}
-    new_trees = {o for o in objs if types.get(o) == "tree"}
-    if not commits:
-        warns.append("范围 %s 里没有提交（方向写反了？）" % rng)
-
-    # 按提交从旧到新走一遍目录树，给每个新 blob 找到第一处"提交:路径"，顺便查新目录里的名字
-    where = {}   # blob -> [(提交, 路径), ...]
-    seen_trees = set()
-    n_paths = 0
-    for c in commits:
-        tree = git(root, "rev-parse", c + "^{tree}").strip()
-        stack = [(tree, "")]
-        while stack:
-            t, prefix = stack.pop()
-            if t in seen_trees:
+        for entry in git_bytes(root, "ls-tree", "-r", "-z", "--full-tree", c).split(b"\0"):
+            if not entry:
                 continue
-            seen_trees.add(t)
-            for mode, typ, sha, name in ls_tree(root, t):
-                path = prefix + name
-                if t in new_trees:
-                    n_paths += 1
-                    check_path("%s:%s" % (c[:7], path), path, ids, host, fails)
-                if typ == "tree":
-                    stack.append((sha, path + "/"))
-                elif typ == "blob" and sha in new_blobs:
-                    where.setdefault(sha, []).append((c, path))
-
-    n_files = n_wf = 0
-    order = {c: i for i, c in enumerate(commits)}
-
-    def first_seen(b):
-        c, p = (where.get(b) or [(None, "")])[0]
-        return (order.get(c, len(commits)), p, b)
-
-    for b in sorted(new_blobs, key=first_seen):
-        locs = where.get(b) or [(None, None)]
-        c, path = locs[0]
-        loc = "%s:%s" % (c[:7], path) if c else "blob:%s" % b[:7]
-        sub = []
-        n_files += 1
-        wf_path = any(p and is_workflow_path(p) for _, p in locs)
-        n_wf += check_content(loc, path or "", git_bytes(root, "cat-file", "blob", b), ids, host, sub, wf_path)
-        more = len(locs) - 1
-        for rule, l, ln, msg in sub:
-            fails.append((rule, l, ln, msg + ("（同一内容另有 %d 处）" % more if more else "")))
-    for c in commits:
-        check_commit(root, c, ids, host, fails)
-    return "提交范围 %s（%d 个提交，新对象 %d 个）" % (rng, len(commits), len(objs)), n_files, n_wf, n_paths, len(commits)
+            meta, path = entry.split(b"\t", 1)
+            mode, typ, sha = meta.decode().split()
+            path = path.decode("utf-8", "replace")
+            n_entries += 1
+            if (sha, path) not in done:
+                done.add((sha, path))
+                data = git_bytes(root, "cat-file", "blob", sha) if typ == "blob" else None  # 子模块只查路径名
+                n_wf += check_file("%s:%s" % (c[:7], path), path, data, ids, host, fails)
+    # 旧做法（扫描范围里的全部新对象）只留这一段：范围里有直接指向文件内容的标签时（比如 --range=--all），
+    # 那份内容不在任何提交的树里，上面查不到。它没有路径，只按内容查（selftest.md 第 7 节 T 样本）。
+    seen = {sha for sha, _ in done} | set(commits)
+    rest = [o for o in git(root, "rev-list", "--objects", "--no-object-names", rng).split() if o not in seen]
+    loose = [l.split()[0] for l in git(root, "cat-file", "--batch-check", stdin="\n".join(rest).encode()).splitlines()
+             if l.split()[1:2] == ["blob"]] if rest else []
+    for sha in loose:
+        n_wf += check_file("blob:%s" % sha[:7], "", git_bytes(root, "cat-file", "blob", sha), ids, host, fails)
+    mode = "提交范围 %s（%d 个提交，整棵树共 %d 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 %d 份）" % (
+        rng, len(commits), n_entries, len(loose))
+    return commits, mode, len(done) + len(loose), n_wf
 
 
 # ---------- 主程序 ----------
 
 def mask(s, ids, host):
-    """打印位置（路径）时，把里面的白名单 ID、主机名、*.app.n8n.cloud、像 ID 的片段遮掉。"""
+    """打印位置（路径）时，把里面的白名单 ID、主机名、*.app.n8n.cloud、像 ID 的片段、邮箱遮掉。"""
     for i in sorted(ids, key=len, reverse=True):
         s = re.sub(re.escape(i), "<白名单ID>", s, flags=re.IGNORECASE)
     if host:
@@ -514,14 +497,14 @@ def mask(s, ids, host):
     s = N8N_CLOUD_HOST_RE.sub("<*.app.n8n.cloud>", s)
     for t in set(rules.id_like_tokens(s)):
         s = s.replace(t, "<像ID>")
-    s = EMAIL_RE.sub("<邮箱>", s)
-    return s
+    return EMAIL_RE.sub("<邮箱>", s)
 
-def run(root, ids_path, allow_missing_ids, rng=None, out=sys.stdout):
+
+def run(root, ids_path, allow_missing_ids, rng=None, strict=False, out=sys.stdout):
     fails, warns = [], []
     ids, host = set(), None
     if os.path.exists(ids_path):
-        ids, host = load_ids(ids_path)
+        ids, _, host = rules.load_ids(ids_path)
     elif allow_missing_ids:
         warns.append("没有白名单 %s，R2 只查通用主机名和 JSON 字段" % ids_path)
     else:
@@ -529,17 +512,20 @@ def run(root, ids_path, allow_missing_ids, rng=None, out=sys.stdout):
 
     git(root, "rev-parse", "--git-dir")  # 不是 git 仓库就报运行出错
     if rng:
-        mode, n_files, n_wf, n_paths, n_commits = run_range(root, rng, ids, host, fails, warns)
+        commits, mode, n_files, n_wf = run_range(root, rng, ids, host, fails)
+        if not commits:
+            warns.append("范围 %s 里没有提交（方向写反了？）" % rng)
     else:
-        mode, n_files, n_wf, n_paths, n_commits = run_precommit(root, ids, host, fails)
+        commits, mode, n_files, n_wf = run_precommit(root, ids, host, fails)
+    check_commits(root, commits, strict, ids, host, fails, warns)
 
     for w in warns:
         print("WARN %s" % w, file=out)
     for rule, loc, ln, msg in fails:
         print("FAIL %s %s:%d %s" % (rule, mask(loc, ids, host), ln, msg), file=out)
-    print("模式：%s" % mode, file=out)
-    print("检查了 %d 份文件内容（其中含工作流的 %d 份）、%d 个路径名、%d 个提交的说明和作者行，白名单 ID %d 个，违规 %d 条"
-          % (n_files, n_wf, n_paths, n_commits, len(ids), len(fails)), file=out)
+    print("模式：%s%s" % (mode, "，--strict-history" if strict else ""), file=out)
+    print("检查了 %d 份文件（其中含工作流的 %d 份）、%d 个提交的提交记录，白名单 ID %d 个，违规 %d 条"
+          % (n_files, n_wf, len(commits), len(ids), len(fails)), file=out)
     print("结论：%s" % ("通过" if not fails else "不通过"), file=out)
     return 0 if not fails else 1
 
@@ -549,12 +535,13 @@ def main(argv=None):
     ap.add_argument("root", nargs="?", default=".")
     ap.add_argument("--ids", default=None, help="白名单路径，默认 <root>/.local/n8n_ids.json")
     ap.add_argument("--range", dest="rng", default=None, help="阶段复核：提交范围，如 main..HEAD")
+    ap.add_argument("--strict-history", action="store_true", help="推送前用：历史提交的非示例邮箱也算违规")
     ap.add_argument("--allow-missing-ids", action="store_true")
     a = ap.parse_args(argv)
     root = os.path.abspath(a.root)
     ids_path = a.ids or os.path.join(root, ".local", "n8n_ids.json")
     try:
-        return run(root, ids_path, a.allow_missing_ids, a.rng)
+        return run(root, ids_path, a.allow_missing_ids, a.rng, a.strict_history)
     except GitError as e:
         print("运行出错（%s 是 git 仓库吗？范围写对了吗？）：%s" % (root, e), file=sys.stderr)
         return 3

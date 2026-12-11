@@ -30,8 +30,9 @@
   1) 形状检查 validate_export()：输出必须完全符合上面的形状（顶层、节点、凭证、表引用、连线、
      settings 都按允许名单查，不认识的字段一律报错）。红线自检对 workflows/*.json 用的是同一个函数。
   2) 残留检查：输出里如果还出现白名单里的任何 ID、主机名或 *.app.n8n.cloud（不分大小写，
-     也查 Unicode 规范化之后的文本），或者出现像 n8n ID 的 16 位字母数字（同时含数字、大写、小写，
-     不在白名单里也算），不写文件。
+     也查 Unicode 规范化之后的文本），或者键名是 id 或以 Id 结尾的字段的值里出现像 n8n ID 的
+     16 位字母数字（同时含数字、大写、小写，不在白名单里也算），不写文件。提示词、Code、数据等
+     别的地方的 16 位字母数字（比如假订单号）不算残留。
 
 退出码：0 成功；1 参数或文件错误；2 有无法脱敏的引用、形状不对，或脱敏后仍有残留（都不写文件）。
 输出里不打印命中的 ID 本身。
@@ -122,6 +123,17 @@ def id_like_tokens(text):
     n8n 的随机 ID 约 94% 满足这条；驼峰写法的英文标识符一般不含数字，不会命中。"""
     return [t for t in ID_TOKEN_RE.findall(text)
             if any(c.isdigit() for c in t) and any(c.isupper() for c in t) and any(c.islower() for c in t)]
+
+
+def id_field_tokens(v, in_id=False):
+    """工作流 JSON 里键名是 id 或以 Id 结尾的字段，它的值（含里面嵌的字符串）中像 n8n ID 的片段。
+    "像 ID"的启发式只用在这里：提示词、Code、数据和别的字段里的 16 位假订单号不算（第 3 轮审查第 3 条）。"""
+    if isinstance(v, dict):
+        return [t for k, x in v.items()
+                for t in id_field_tokens(x, in_id or k == "id" or (isinstance(k, str) and k.endswith("Id")))]
+    if isinstance(v, list):
+        return [t for x in v for t in id_field_tokens(x, in_id)]
+    return id_like_tokens(v) + id_like_tokens(normalize(v)) if in_id and isinstance(v, str) else []
 
 
 def show(s):
@@ -502,10 +514,10 @@ def sanitize(raw, tables, host):
     return scrub_value(out, tables, host)
 
 
-def residue(text, ids, host):
+def residue(text, out, ids, host):
     """输出文本里还剩多少处白名单 ID / 主机名 / *.app.n8n.cloud（不分大小写，也查 Unicode 规范化之后的文本），
-    以及多少个不在白名单里、但像 n8n ID 的 16 位字母数字。返回 (前者, 后者)。"""
-    found, idlike = 0, set()
+    以及 id 字段（键名是 id 或以 Id 结尾）里有多少个不在白名单里、但像 n8n ID 的 16 位字母数字。返回 (前者, 后者)。"""
+    found = 0
     ids_l = {i.lower() for i in ids}
     for view in {text, normalize(text)}:
         low = view.lower()
@@ -514,8 +526,7 @@ def residue(text, ids, host):
         found += sum(1 for i in ids_l if i in low)
         if re.search(r"[a-z0-9-]+\.app\.n8n\.cloud", low):
             found += 1
-        idlike |= {t for t in id_like_tokens(view) if t.lower() not in ids_l}
-    return found, len(idlike)
+    return found, len({t for t in id_field_tokens(out) if t.lower() not in ids_l})
 
 
 def main(argv=None):
@@ -552,9 +563,9 @@ def main(argv=None):
         return 2
 
     text = json.dumps(out, ensure_ascii=False, indent=2) + "\n"
-    left, idlike = residue(text, ids, host)
+    left, idlike = residue(text, out, ids, host)
     if left or idlike:
-        print("脱敏后仍有残留，未写文件：白名单 ID 或主机名 %d 处，像 n8n ID 的 16 位字母数字 %d 个（内容不打印）"
+        print("脱敏后仍有残留，未写文件：白名单 ID 或主机名 %d 处，id 字段里像 n8n ID 的 16 位字母数字 %d 个（内容不打印）"
               % (left, idlike), file=sys.stderr)
         return 2
 
