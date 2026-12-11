@@ -1,0 +1,31 @@
+order_id,customer_name,customer_email,order_date,status,items,total_usd,tracking_number,shipped_on,estimated_delivery,delivered_on
+ORD-10401,Ines Calloway,ines.calloway@example.com,2026-09-02,refunded,Stoneware Dinner Plates (set of 4),72.00,TRK-30418825,2026-09-03,2026-09-08,2026-09-07
+ORD-10405,Rupert Ashgrove,rupert.ashgrove@example.net,2026-09-12,delivered,Oak Side Table,249.00,TRK-31207764,2026-09-14,2026-09-19,2026-09-18
+ORD-10409,Delia Fontaine-Rusk,delia.fr@example.org,2026-10-20,delivered,Cotton Bath Towel Set (Slate),64.50,TRK-35512908,2026-10-21,2026-10-25,2026-10-24
+ORD-10410,Kofi Strand,kofi.strand@example.com,2026-11-02,cancelled,Walnut Serving Board,45.00,,,,
+ORD-10412,Mara Velloway,mara.velloway@example.com,2026-12-06,shipped,Linen Throw Blanket (Sage),89.00,TRK-48213097,2026-12-08,2026-12-12,
+ORD-10414,Elsie Marrow,elsie.marrow@example.org,2026-11-15,delivered,Ceramic Table Lamp,118.00,TRK-40027731,2026-11-17,2026-11-21,2026-11-20
+ORD-10416,Benedikt Lorn,benedikt.lorn@example.net,2026-11-20,refunded,Glass Storage Jars (set of 6),38.00,TRK-41150286,2026-11-21,2026-11-26,2026-11-25
+ORD-10418,Callum Rydings,callum.rydings@example.com,2026-11-26,delivered,Wool Area Rug 4x6,189.00,TRK-42288613,2026-11-27,2026-12-02,2026-12-01
+ORD-10419,Noor Elsworth,noor.elsworth@example.org,2026-11-28,shipped,Bamboo Bath Mat,29.00,TRK-42501174,2026-12-07,2026-12-11,
+ORD-10421,Sofia Marchetti-Lund,sofia.ml@example.com,2026-11-27,delivered,Ceramic Pour-Over Set,54.00,TRK-42719930,2026-11-29,2026-12-04,2026-12-03
+ORD-10423,Harlan Quist,harlan.quist@example.net,2026-11-30,cancelled,Enamel Dutch Oven (5 qt),139.00,,,,
+ORD-10425,Tobias Renk,tobias.renk@example.org,2026-11-29,delivered,Oak Desk Organizer,42.00,TRK-43108852,2026-12-01,2026-12-05,2026-12-05
+ORD-10427,Hollis Brandt-Yee,hollis.by@example.net,2026-12-02,shipped,Velvet Cushion Covers (pair),36.00,TRK-43390217,2026-12-04,2026-12-10,
+ORD-10429,Gemma Strathorne,gemma.strathorne@example.com,2026-11-30,delivered,Stoneware Mug Set (set of 4),48.00,TRK-43562290,2026-12-02,2026-12-06,2026-12-06
+ORD-10431,Priya Wendell,priya.wendell@example.org,2026-12-09,processing,Linen Napkins (set of 6),32.00,,,2026-12-16,
+ORD-10433,Marcus Ellery,marcus.ellery@example.com,2026-12-09,processing,Rattan Laundry Basket,58.00,,,2026-12-16,
+ORD-10434,Yara Penhallow,yara.penhallow@example.net,2026-12-08,processing,Cast Iron Skillet (10 in),44.00,,,2026-12-15,
+ORD-10436,Dorian Vasko,dorian.vasko@example.com,2026-12-05,shipped,Wool Throw Pillow,34.00,TRK-44173045,2026-12-07,2026-12-11,
+ORD-10438,Lena Whitcombe,lena.whitcombe@example.org,2026-12-03,shipped,Ceramic Planter Trio,134.50,TRK-43877126,2026-12-05,2026-12-10,
+ORD-10440,Gideon Farrow,gideon.farrow@example.net,2026-11-18,shipped,Oak Bookshelf (5 tier),329.00,TRK-41933580,2026-11-20,2026-11-26,
+ORD-10442,Ines Calloway,ines.calloway@example.com,2026-12-04,delivered,Linen Bed Sheet Set (Queen),129.00,TRK-43744019,2026-12-05,2026-12-09,2026-12-09
+ORD-10443,Theo Brannigan-Sole,theo.bs@example.com,2026-12-07,shipped,Bamboo Cutting Board,27.50,TRK-44260871,2026-12-09,2026-12-13,
+ORD-10445,Ada Merriwether,ada.merriwether@example.net,2026-12-08,cancelled,Copper Watering Can,46.00,,,,
+ORD-10446,Rosalind Thane,rosalind.thane@example.org,2026-12-01,refunded,Woven Wall Hanging,76.00,TRK-43020558,2026-12-02,2026-12-06,2026-12-05
+ORD-10448,Felix Amberly,felix.amberly@example.com,2026-12-10,processing,Soy Wax Candle Trio,39.00,,,2026-12-17,
+ORD-10449,Mara Velloway,mara.velloway@example.com,2026-10-30,delivered,Linen Throw Blanket (Oat),89.00,TRK-38804412,2026-11-01,2026-11-05,2026-11-04
+ORD-10451,Jun Halloway,jun.halloway@example.net,2026-11-10,delivered,Marble Coaster Set,31.00,TRK-39915026,2026-11-11,2026-11-15,2026-11-14
+ORD-10452,Wren Castellane,wren.castellane@example.org,2026-12-06,shipped,Seagrass Storage Basket (large),52.00,TRK-44011983,2026-12-08,2026-12-12,
+ORD-10454,Oskar Pellham,oskar.pellham@example.com,2026-12-09,processing,Oak Picture Frame (8x10),24.00,,,2026-12-16,
+ORD-10455,Beatrix Coyle,beatrix.coyle@example.net,2026-11-05,cancelled,Ceramic Vase (tall),58.00,,,,
