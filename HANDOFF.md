@@ -1,14 +1,14 @@
 # HANDOFF：第二个作品（2nd_n8n）
 
 > 新会话先读本文件，再读 plan.md（制作计划）。需要细节再读 DECISIONS.md 和 research/。接手监工的会话还要读 SUPERVISOR.md（每一步怎么操作、踩过的坑）。每次结束会话前更新本文件并提交。
-> 最后更新：2026-12-11 04:03 UTC（第五次会话，第二任监工：S1 第 1 次返工已交，监工抽查对得上，第 2 轮审查 04:02 UTC 派出，等报告。）
+> 最后更新：2026-12-11 04:16 UTC（第五次会话，第二任监工：S1 第 2 轮审查不通过，第 2 次返工 04:15 UTC 派出，等执行者报告。**S1-2、S1-6 已连续两轮没过，第 3 轮再不过就熔断。**）
 > 本文件里的日期都按 UTC。
 
 ## 目标
 做一个 n8n 里带 AI agent 步骤的自动化，作为 Upwork 作品集的第二项。只做一个，限时 3 天，和投标并行，不作为投标的前提（来源：1st_n8n 的 DECISIONS D-013）。做出来的东西要通用、能用假数据演示，不照抄任何一个岗位的需求。
 
 ## 当前状态
-- **阶段：S0 已合并到 main（2026-12-11）。S1（假数据和格式约定）在 `s1` 分支上，执行者交了，Codex 第 1 轮审查不通过（P0 1，P1 6，P2 6，P3 1，`reviews/S1_r1.md`），第 1 次返工 2026-12-11 03:14 UTC 派出（Opus 5.5 / xhigh，新起的执行者），说明在 `evidence/S1/brief_rework1.md`；03:59 UTC 交（执行者的记录在 `evidence/S1/rework_r1.md`），监工抽查对得上（`evidence/S1/supervisor_check.md` 最后一节），第 2 轮审查（Codex，新起）04:02 UTC 派出。** S1 于 2026-12-11 02:27 UTC 开工，时间盒 2 小时，超过 3 小时（05:27 UTC）要报你。
+- **阶段：S0 已合并到 main（2026-12-11）。S1（假数据和格式约定）在 `s1` 分支上，执行者交了，Codex 第 1 轮审查不通过（P0 1，P1 6，P2 6，P3 1，`reviews/S1_r1.md`），第 1 次返工 2026-12-11 03:14 UTC 派出（Opus 5.5 / xhigh，新起的执行者），说明在 `evidence/S1/brief_rework1.md`；03:59 UTC 交（执行者的记录在 `evidence/S1/rework_r1.md`），监工抽查对得上（`evidence/S1/supervisor_check.md` 最后一节），第 2 轮审查（Codex，新起）04:11 UTC 交，不通过（P0 0，P1 5，P2 4，P3 1，`reviews/S1_r2.md`）：S1-2 四条（判定规则还有明确目标没被夹具证明）、S1-6 一条（脚本核对的是预期自己标的日期列）。第 2 次返工 04:15 UTC 派出（Opus 5.5 / max，新起），说明在 `evidence/S1/brief_rework2.md`：目标写成数据（`scripts/case_spec.json`）并配成对夹具；单号、日期、金额改成"只许出现列出的"；E-018 去掉打印系统提示。交了以后抽查，再新起审查者送第 3 轮。第 3 轮 S1-2 或 S1-6 再不过就熔断，暂停找你。** S1 于 2026-12-11 02:27 UTC 开工，时间盒 2 小时，超过 3 小时（05:27 UTC）要报你。
 - **S1 已经有的**：`data/` 四份 CSV（邮件 20、预期 20、订单 30、常见问题 12）；`docs/contract.md`（英文）；`scripts/check_data.py`；n8n 里 7 张 `demo_` 表，前四张灌了数据，后三张空着，ID 都在本机白名单里；`evidence/S1/`。`99 Spike` 因为界面自动保存重新导出过一次（`evidence/S1/spike_reexport.md`），脱敏脚本的设置项名单加了 `binaryMode` 一项。S1 没调模型。
 - **第 1 次返工后新增的**：`scripts/scoring.js`（评分的唯一实现，S4 原样放进 Code 节点）、`scripts/scoring_fixtures.json`（81 个夹具）、`scripts/compare_readback.py`（读回和 CSV 逐格比对）；`demo_expected` 多了一列 `order_fact_columns`；n8n 里 `demo_expected`、`demo_inbox`、`demo_faq` 是新建的表，新 ID 在本机白名单里。
 - **已知风险（执行者自己报的，监工没逐条验证）**：预期里的正则很长，没列到的写法两个方向都会判错。S4 跑出真实草稿后如果正确的回复被判不过，改预期要记理由，累计超过 2 条要报你（S1-4）。
