@@ -3,25 +3,17 @@
   "description": "S0 spike: manual trigger -> AI Agent with a Claude model and a read-only data table lookup on demo_spike. Fake data only.",
   "nodes": [
     {
+      "parameters": {},
       "id": "3f45e80b-4f8a-576f-99ef-e90a25541a6f",
       "name": "Start Spike",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         240,
-        300
-      ],
-      "parameters": {}
+        304
+      ]
     },
     {
-      "id": "dbbc8d03-dd61-523d-9051-c2134f34f905",
-      "name": "Spike Agent",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        520,
-        300
-      ],
       "parameters": {
         "promptType": "define",
         "text": "What is the current status and estimated delivery date of order SP-1002?",
@@ -30,17 +22,17 @@
           "maxIterations": 3,
           "returnIntermediateSteps": true
         }
-      }
+      },
+      "id": "dbbc8d03-dd61-523d-9051-c2134f34f905",
+      "name": "Spike Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        528,
+        304
+      ]
     },
     {
-      "id": "922c5cb8-df8c-5db6-ada3-9a5019b2cd78",
-      "name": "Claude Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.6,
-      "position": [
-        420,
-        520
-      ],
       "parameters": {
         "model": {
           "__rl": true,
@@ -50,21 +42,20 @@
         "options": {
           "maxTokensToSample": 1024
         }
-      }
+      },
+      "id": "922c5cb8-df8c-5db6-ada3-9a5019b2cd78",
+      "name": "Claude Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        416,
+        528
+      ]
     },
     {
-      "id": "f9f1e15f-501c-559d-9b34-4e6a796c881c",
-      "name": "Look Up Order",
-      "type": "n8n-nodes-base.dataTableTool",
-      "typeVersion": 1.1,
-      "position": [
-        640,
-        520
-      ],
       "parameters": {
         "descriptionType": "manual",
         "toolDescription": "Look up one order in the demo_spike table by its order ID (format SP-1234). Returns status and eta.",
-        "resource": "row",
         "operation": "get",
         "dataTableId": {
           "__rl": true,
@@ -76,29 +67,33 @@
           "conditions": [
             {
               "keyName": "order_id",
-              "condition": "eq",
               "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_id', 'The order ID to look up, e.g. SP-1001') }}"
             }
           ]
         },
-        "returnAll": false,
         "limit": 5
-      }
+      },
+      "id": "f9f1e15f-501c-559d-9b34-4e6a796c881c",
+      "name": "Look Up Order",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        528
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "const out = {};\nconst first = $input.first().json;\nout.agentOutputKeys = Object.keys(first);\nout.answer = first.output;\nout.toolsUsed = (first.intermediateSteps || []).map(s => s.action && s.action.tool);\nout.toolInputs = (first.intermediateSteps || []).map(s => s.action && s.action.toolInput);\ntry { out.modelItems = $('Claude Model').all().map(i => i.json); } catch (e) { out.modelAllError = String(e && e.message); }\ntry { out.modelFirst = $('Claude Model').first().json; } catch (e) { out.modelFirstError = String(e && e.message); }\ntry { out.toolItems = $('Look Up Order').all().map(i => i.json); } catch (e) { out.toolAllError = String(e && e.message); }\nreturn [{ json: out }];"
+      },
       "id": "06ac5302-9e61-51e2-b9c0-61b84430eef7",
       "name": "Probe Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         800,
-        300
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const out = {};\nconst first = $input.first().json;\nout.agentOutputKeys = Object.keys(first);\nout.answer = first.output;\nout.toolsUsed = (first.intermediateSteps || []).map(s => s.action && s.action.tool);\nout.toolInputs = (first.intermediateSteps || []).map(s => s.action && s.action.toolInput);\ntry { out.modelItems = $('Claude Model').all().map(i => i.json); } catch (e) { out.modelAllError = String(e && e.message); }\ntry { out.modelFirst = $('Claude Model').first().json; } catch (e) { out.modelFirstError = String(e && e.message); }\ntry { out.toolItems = $('Look Up Order').all().map(i => i.json); } catch (e) { out.toolAllError = String(e && e.message); }\nreturn [{ json: out }];"
-      }
+        304
+      ]
     }
   ],
   "connections": {
@@ -148,7 +143,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
   "active": false,
   "pinData": {}

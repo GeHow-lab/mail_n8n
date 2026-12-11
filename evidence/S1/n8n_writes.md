@@ -40,6 +40,7 @@
 | `get_data_table_rows` | 四张有数据的表，limit 100，按编号排序 | 4 | 20、20、30、12 行 |
 | `get_data_table_rows` | 三张空表，limit 5 | 3 | 都是 0 行 |
 | `get_data_table_rows` | `demo_faq` topic = refunds；`demo_orders` order_id = ORD-10999 | 2 | 2 行；0 行（`tables.md` 第 4 节） |
+| `get_workflow_details`（补充任务） | `99 Spike` 的 ID，detailLevel = full | 1 | 原样存进本机 `.local/raw/`，重新导出 `workflows/99_spike.json`（`spike_reexport.md`） |
 
 所有查询都带白名单里的 ID 或 `demo_` 名字条件，结果里没有出现不属于本作品的东西。
 

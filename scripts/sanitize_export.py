@@ -65,6 +65,7 @@ NODE_KEYS = {
 SETTINGS_KEYS = {
     "executionOrder", "saveManualExecutions", "saveDataErrorExecution", "saveDataSuccessExecution",
     "saveExecutionProgress", "executionTimeout", "timezone", "callerPolicy", "availableInMCP",
+    "binaryMode",  # 2026-12-11 S1 加：界面保存时写入的二进制数据存放方式，是工作流自己的设置，原样保留
 }
 SETTINGS_ID_KEYS = {"errorWorkflow", "callerIds"}  # 指向别的工作流的 ID
 TABLE_REF_KEYS = {"dataTableId"}
