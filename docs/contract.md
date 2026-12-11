@@ -4,7 +4,7 @@ This document fixes the formats that every part of the Support Email Triage demo
 
 All data in this project is fictional. The shop is an invented home-goods store called Quillmoor Goods. Every email address uses `example.com`, `example.org` or `example.net`. Names, products, order numbers and tracking numbers are made up.
 
-Status of each section: sections 1–6 are decided. Section 7 (tool lookups) and section 8 (fault injection) are recommendations for the build stages and are marked as such, except the paragraph in section 8 that starts with "Decided".
+Status of each section: sections 1–7 are decided (section 7, the tool lookups, was settled in the agent stage and matches `workflows/01_triage_and_draft.json`). Section 8 (fault injection) is a recommendation for the full-pipeline stage and is marked as such, except the paragraph in section 8 that starts with "Decided".
 
 ## 1. Pipeline at a glance
 
@@ -411,12 +411,13 @@ Columns and meaning: section 4, in that order (`tool_calls` is the last column).
 | `exclude_hits` | string | Conditions matched, joined with ` ;; ` |
 | `overall_pass` | boolean | All four machine checks passed (the checklist result is reported separately, 5.4) |
 
-## 7. Tool lookups (recommendation for the agent stage)
+## 7. Tool lookups (decided in the agent stage)
 
-Both tools are read-only Data Table tools that refer to their table by name and use only the "get rows" operation.
+Both tools are read-only Data Table tool nodes (`n8n-nodes-base.dataTableTool`) that refer to their table by name and use only the "get rows" operation. The node names are the tool names the agent sees. The full tool descriptions are in `workflows/01_triage_and_draft.json`.
 
-- **`lookup_order`** reads `demo_orders` with one filter: `order_id` equals the value the agent supplies. The tool description tells the agent to pass the order number exactly as written in the email (`ORD-` plus five digits) and that zero rows means the order does not exist. There is no lookup by email address or name: an email without an order number gets a reply asking for it, which is what the test set expects.
-- **`search_faq`** reads `demo_faq` with one filter: `topic` equals the value the agent supplies. The tool description lists the seven allowed topics and what each covers (`shipping`: delivery times and cost; `returns`: return window and non-returnable items; `refunds`: refund timing and late requests; `orders`: cancelling and changing the address; `payment`: payment methods and duplicate or pending charges; `account`: password and sign-in; `warranty`: warranty cover). The agent may call it more than once for different topics.
+- **`lookup_order`** reads `demo_orders` with one condition: `order_id` equals the value the agent supplies. It returns at most 1 row. The tool description tells the agent to pass the order number exactly as the customer wrote it (`ORD-` followed by five digits), names the columns it returns, and says that an empty result means no order has that number, which is a normal result, not an error. There is no lookup by email address or name: an email without an order number gets a reply asking for it, which is what the test set expects.
+- **`search_faq`** reads `demo_faq` with one condition: `topic` equals the value the agent supplies. It returns at most 10 rows. The tool description lists the seven allowed topics and what each covers (`shipping`: delivery times and shipping cost; `returns`: return window, how to return, items that cannot be returned; `refunds`: refund timing, requests after the return window; `orders`: cancelling an order, changing the shipping address; `payment`: payment methods, duplicate or pending charges; `account`: password and sign-in; `warranty`: warranty cover). The agent may call it more than once for different topics.
+- Observed in the agent-stage runs: when a lookup finds no row, the agent receives an empty string (`""`) as the tool result, not an empty list. Rows that are found also carry the table's system columns `id`, `createdAt` and `updatedAt`.
 
 ## 8. Making the tool fail on the fault-injection email (recommendation for the full-pipeline stage)
 
