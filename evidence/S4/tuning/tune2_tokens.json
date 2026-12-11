@@ -1,0 +1,37 @@
+{
+  "label": "tune2",
+  "run_id": "R-20261211T220832Z-9d5ea167",
+  "execution_started_at": "2026-12-11T22:08:32.783Z",
+  "execution_status": "success",
+  "price_usd_per_million": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "totals": {
+    "emails": 1,
+    "model_rounds": 1,
+    "input_tokens": 3332,
+    "output_tokens": 259,
+    "cost_usd": 0.000463,
+    "avg_cost_per_email_usd": 0.000463
+  },
+  "per_email": {
+    "E-018": {
+      "model_rounds": 1,
+      "input_tokens": 3332,
+      "output_tokens": 259,
+      "cost_usd": 0.000463
+    }
+  },
+  "model_rounds": [
+    {
+      "model_round": 1,
+      "email_id": "E-018",
+      "agent_run": 0,
+      "status": "success",
+      "input_tokens": 3332,
+      "output_tokens": 259
+    }
+  ],
+  "problems": []
+}

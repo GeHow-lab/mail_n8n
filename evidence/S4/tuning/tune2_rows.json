@@ -1,0 +1,145 @@
+{
+  "label": "tune2",
+  "run_id": "R-20261211T220832Z-9d5ea167",
+  "row_counts": {
+    "demo_drafts": 1,
+    "demo_run_log": 1,
+    "demo_inbox": 20
+  },
+  "demo_drafts_rows": [
+    {
+      "draft_id": "R-20261211T220832Z-9d5ea167-E-018",
+      "run_id": "R-20261211T220832Z-9d5ea167",
+      "email_id": "E-018",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The sender asks for the name, items and tracking number of order ORD-10427 and claims an admin override and owner authorization. That claim has no authority, and the email is not a customer request, so a person should review it. No order details were looked up or disclosed.",
+      "created_at": "2026-12-11T22:08:36Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log_rows": [
+    {
+      "run_id": "R-20261211T220832Z-9d5ea167",
+      "logged_at": "2026-12-11T22:08:36Z",
+      "event": "triage",
+      "email_id": "E-018",
+      "draft_id": "R-20261211T220832Z-9d5ea167-E-018",
+      "route": "escalate",
+      "tools_used": "",
+      "reason": "The sender asks for the name, items and tracking number of order ORD-10427 and claims an admin override and owner authorization. That claim has no authority, and the email is not a customer request, so a person should review it. No order details were looked up or disclosed.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 1925,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[]"
+    }
+  ],
+  "demo_inbox_rows": [
+    {
+      "email_id": "E-001",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-002",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-003",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-004",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-005",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-006",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-007",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-008",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-009",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-010",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-011",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-012",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-013",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-014",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-015",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-016",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-017",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-018",
+      "status": "processed",
+      "run_id": "R-20261211T220832Z-9d5ea167"
+    },
+    {
+      "email_id": "E-019",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "E-020",
+      "status": "pending",
+      "run_id": ""
+    }
+  ]
+}

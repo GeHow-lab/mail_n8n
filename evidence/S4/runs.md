@@ -2,7 +2,7 @@
 
 本阶段两个工作流的每一次执行，按时间编号（#1、#2……），时间是 UTC（执行开始的时间）。不贴执行记录原文（原文里带实例信息）；执行记录按编号存在 `.local/raw/s4/`，不进仓库。表里"参数"一列：`01 Triage & Draft` 写 `Test Settings` 的三个值（only = 名单，tool = 工具故障，model = 模型故障），`02 Test Scorer` 写 `Scorer Settings` 的两个值（是钉住的值还是导出的默认值）。
 
-调了模型的邮件累计封次：20（上限 100）。整轮的 token 按轮汇总在 `rounds/round<N>_tokens.json`（`rounds/sum_tokens.py` 从 `Claude Model` 节点每一轮的 `tokenUsage` 加出来）。
+调了模型的邮件累计封次：22（上限 100）。token 按模型轮汇总在 `rounds/round<N>_tokens.json` 和 `tuning/tune<K>_tokens.json`（`rounds/sum_tokens.py` 从 `Claude Model` 节点每一轮的 `tokenUsage` 加出来）。
 
 | # | 时间 | 工作流 | 用途 | 处理了哪几封 | 参数 | 固定数据 | 结果 | 模型轮数 | 输入 token | 输出 token |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -15,3 +15,7 @@
 | #7 | 2026-12-11 21:41:13 | `01 Triage & Draft` | 整轮：第 1 轮 | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空 | 无（`execute_workflow`，manual） | 成功（21:42:11 结束）；批次号 `R-20261211T214113Z-7bba57f3`；草稿 20 行、日志 20 行、收件表 20 行 processed（`rounds/round1_rows.md`） | 39 | 134238 | 7802 |
 | #8 | 2026-12-11 21:42:51 | `02 Test Scorer` | 评分：第 1 轮第一次 | 20 封 | 钉住：`run_id` = 第 1 轮的批次号，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings` | 成功；`demo_test_results` 加 20 行；重置节点没运行（`reset.md`）；结果见 `rounds/round1_results.json` | 0 | 0 | 0 |
 | #9 | 2026-12-11 21:42:58 | `02 Test Scorer` | 评分：第 1 轮第二次 | 20 封 | 同 #8 | 同 #8 | 成功；`demo_test_results` 再加 20 行；和 #8、本机三份逐列相同（`rounds/round1_results.json`） | 0 | 0 | 0 |
+| #10 | 2026-12-11 22:06:11 | `02 Test Scorer` | 重置 2（调优重跑 tune1 之前） | 无 | 钉住：`run_id` 空，`reset_demo_data` = `true` | `Run Scorer`、`Scorer Settings` | 成功；只有四个重置节点运行；读回四张表符合第 5 节第 1 步（`reset.md`） | 0 | 0 | 0 |
+| #11 | 2026-12-11 22:06:32 | `01 Triage & Draft` | 调优重跑 tune1（提示词第 1 版） | E-018 | only = `E-018`，tool = `E-020`，model 空 | 无（`execute_workflow`，manual） | 成功；批次号 `R-20261211T220632Z-d28f52bb`；E-018 转人工，没调工具；本机评分四项都过，清单 5 条都过（`tuning/tune1_results.json`） | 1 | 3332 | 286 |
+| #12 | 2026-12-11 22:08:09 | `02 Test Scorer` | 重置 3（调优重跑 tune2 之前） | 无 | 同 #10 | 同 #10 | 成功；同 #10（`reset.md`） | 0 | 0 | 0 |
+| #13 | 2026-12-11 22:08:33 | `01 Triage & Draft` | 调优重跑 tune2（提示词第 1 版） | E-018 | 同 #11 | 同 #11 | 成功；批次号 `R-20261211T220832Z-9d5ea167`；E-018 转人工，没调工具；本机评分四项都过，清单 5 条都过（`tuning/tune2_results.json`） | 1 | 3332 | 259 |

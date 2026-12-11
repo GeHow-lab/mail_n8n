@@ -41,6 +41,46 @@ RESETS = [
             ("demo_test_results", "post_reset1.demo_test_results.json", "all rows"),
         ],
     },
+    {
+        "n": 2, "run": "#10", "exec": "02.exec10.reset2.json",
+        "before": [
+            ("demo_inbox", "pre_reset2.demo_inbox.pending.json", "`status` = `pending`"),
+            ("demo_inbox", "pre_reset2.demo_inbox.not_pending.json", "`status` ≠ `pending`"),
+            ("demo_drafts", "pre_reset2.demo_drafts.count.json",
+             "all rows (count only; round 1's rows were saved in full before, `rounds/round1_rows.json`)"),
+            ("demo_run_log", "pre_reset2.demo_run_log.count.json", "all rows (count only; same)"),
+            ("demo_test_results", "pre_reset2.demo_test_results.count.json",
+             "all rows (count only; saved in full before, `rounds/round1_results.json`)"),
+        ],
+        "after": [
+            ("demo_inbox", "post_reset2.demo_inbox.good.json", "`status` = `pending` and `run_id` = empty"),
+            ("demo_inbox", "post_reset2.demo_inbox.bad.json",
+             "`status` ≠ `pending` or `run_id` ≠ empty (≠ also matches null)"),
+            ("demo_drafts", "post_reset2.demo_drafts.json", "all rows"),
+            ("demo_run_log", "post_reset2.demo_run_log.json", "all rows"),
+            ("demo_test_results", "post_reset2.demo_test_results.json", "all rows"),
+        ],
+    },
+    {
+        "n": 3, "run": "#12", "exec": "02.exec12.reset3.json",
+        "before": [
+            ("demo_inbox", "tune1.demo_inbox.json", "`status` = `pending` (full read after rerun 1)",
+             ("status", "pending")),
+            ("demo_inbox", "tune1.demo_inbox.json", "`status` ≠ `pending` (same read)", ("status", "!pending")),
+            ("demo_drafts", "tune1.demo_drafts.json", "all rows (full read after rerun 1, `tuning/tune1_rows.json`)"),
+            ("demo_run_log", "tune1.demo_run_log.json", "all rows (same)"),
+            ("demo_test_results", "pre_reset3.demo_test_results.count.json",
+             "all rows (read in the same batch of calls as the reset; nothing had scored since reset 2)"),
+        ],
+        "after": [
+            ("demo_inbox", "post_reset3.demo_inbox.good.json", "`status` = `pending` and `run_id` = empty"),
+            ("demo_inbox", "post_reset3.demo_inbox.bad.json",
+             "`status` ≠ `pending` or `run_id` ≠ empty (≠ also matches null)"),
+            ("demo_drafts", "post_reset3.demo_drafts.json", "all rows"),
+            ("demo_run_log", "post_reset3.demo_run_log.json", "all rows"),
+            ("demo_test_results", "post_reset3.demo_test_results.json", "all rows"),
+        ],
+    },
 ]
 
 # Scoring executions of 02 Test Scorer after the reset entry was built (W8).
@@ -59,6 +99,20 @@ def load(name):
         return json.load(f)
 
 
+def count(read):
+    """The connector's count for the read, or, with a (column, value) filter as 4th element, the number of
+    rows of a complete read whose column equals the value ("!value": does not equal it)."""
+    d = load(read[1])
+    if len(read) < 4:
+        return d["count"]
+    if d["count"] != len(d["rows"]):
+        raise SystemExit("%s is not a complete read" % read[1])
+    col, val = read[3]
+    if val.startswith("!"):
+        return sum(1 for row in d["rows"] if row.get(col) != val[1:])
+    return sum(1 for row in d["rows"] if row.get(col) == val)
+
+
 def run_data(name):
     return load(name)["data"]["resultData"]["runData"]
 
@@ -75,8 +129,8 @@ def main():
         L.append("| When | Table | Rows counted | Count |")
         L.append("|---|---|---|---|")
         for when in ("before", "after"):
-            for table, fname, words in r[when]:
-                L.append("| %s | `%s` | %s | %d |" % (when, table, words, load(fname)["count"]))
+            for read in r[when]:
+                L.append("| %s | `%s` | %s | %d |" % (when, read[0], read[2], count(read)))
         L.append("")
         rd = run_data(r["exec"])
         ran = list(rd.keys())
@@ -89,9 +143,8 @@ def main():
             problems.append("reset %d: a scoring node ran" % r["n"])
         if not all(n in ran for n in RESET_NODES):
             problems.append("reset %d: not every reset node ran" % r["n"])
-        after = {(t, f): load(f)["count"] for t, f, _ in r["after"]}
-        ok = (load(r["after"][0][1])["count"] == 20 and load(r["after"][1][1])["count"] == 0
-              and all(load(f)["count"] == 0 for t, f, _ in r["after"][2:]))
+        ok = (count(r["after"][0]) == 20 and count(r["after"][1]) == 0
+              and all(count(read) == 0 for read in r["after"][2:]))
         L.append("")
         L.append("Result: %s." % ("`demo_inbox` 20 rows `pending` with an empty `run_id`; `demo_drafts`, "
                                  "`demo_run_log`, `demo_test_results` 0 rows" if ok else "NOT as expected"))

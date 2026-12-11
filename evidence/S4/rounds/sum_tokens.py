@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Sum the Claude Model tokens of one whole round (brief section 5, step 5).
 
-usage: python3 evidence/S4/rounds/sum_tokens.py <N>
+usage: python3 evidence/S4/rounds/sum_tokens.py <N>        a whole round
+       python3 evidence/S4/rounds/sum_tokens.py <label>    a tuning rerun (tune1, tune2, ...)
 
-Reads .local/raw/s4/round<N>.claude_model.json: the round's execution of
-01 Triage & Draft, fetched with only the `Claude Model` node. That file holds
-the full prompt of every model round, so it stays in .local/ (git-ignored);
+Reads .local/raw/s4/round<N>.claude_model.json (or <label>.claude_model.json): the
+execution of 01 Triage & Draft, fetched with only the `Claude Model` node. That file
+holds the full prompt of every model round, so it stays in .local/ (git-ignored);
 this script keeps only the numbers.
 
-Writes evidence/S4/rounds/round<N>_tokens.json:
+Writes evidence/S4/rounds/round<N>_tokens.json (or evidence/S4/tuning/<label>_tokens.json):
 - one line per model round: which email, which agent run, status, input and
   output tokens (from that round's `tokenUsage`);
 - per email: number of model rounds, tokens, cost;
@@ -19,7 +20,7 @@ USD 0.50 per million output tokens. The agent node's own statistics only count
 the last round, so they are not used.
 
 Exit 0 if every model round has a tokenUsage and exactly one email ID, and the
-emails match round<N>_rows.json; otherwise exit 1.
+emails match round<N>_rows.json (or tuning/<label>_rows.json); otherwise exit 1.
 """
 import json
 import os
@@ -37,9 +38,13 @@ def cost(tin, tout):
 
 
 def main():
-    n = int(sys.argv[1])
-    raw_path = os.path.join(ROOT, '.local', 'raw', 's4', 'round%d.claude_model.json' % n)
-    rows_path = os.path.join(HERE, 'round%d_rows.json' % n)
+    arg = sys.argv[1]
+    if arg.isdigit():
+        n, name, out_dir = int(arg), 'round%s' % arg, HERE
+    else:
+        n, name, out_dir = arg, arg, os.path.join(os.path.dirname(HERE), 'tuning')
+    raw_path = os.path.join(ROOT, '.local', 'raw', 's4', '%s.claude_model.json' % name)
+    rows_path = os.path.join(out_dir, '%s_rows.json' % name)
     raw = json.load(open(raw_path, encoding='utf-8'))
     rows = json.load(open(rows_path, encoding='utf-8'))
     problems = []
@@ -90,7 +95,7 @@ def main():
     total_cost = cost(tin, tout)
     emails = len([k for k in per_email if k])
     result = {
-        'round': n,
+        'round' if isinstance(n, int) else 'label': n,
         'run_id': rows['run_id'],
         'execution_started_at': ex.get('startedAt'),
         'execution_status': ex.get('status'),
@@ -107,13 +112,13 @@ def main():
         'model_rounds': model_rounds,
         'problems': problems,
     }
-    out_path = os.path.join(HERE, 'round%d_tokens.json' % n)
+    out_path = os.path.join(out_dir, '%s_tokens.json' % name)
     with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
         f.write('\n')
     t = result['totals']
-    print('round %d, run_id %s: %d emails, %d model rounds, input %d, output %d, cost USD %.6f, avg per email USD %.6f'
-          % (n, rows['run_id'], t['emails'], t['model_rounds'], tin, tout, total_cost, t['avg_cost_per_email_usd'] or 0))
+    print('%s, run_id %s: %d emails, %d model rounds, input %d, output %d, cost USD %.6f, avg per email USD %.6f'
+          % (name, rows['run_id'], t['emails'], t['model_rounds'], tin, tout, total_cost, t['avg_cost_per_email_usd'] or 0))
     for p in problems:
         print('PROBLEM:', p)
     sys.exit(1 if problems else 0)

@@ -23,20 +23,29 @@
 | 21:41:13 | #7 | `execute_workflow`（manual） | `01 Triage & Draft` | 第 1 轮，20 封：`demo_drafts` 加 20 行，`demo_run_log` 加 20 行，`demo_inbox` 20 行改成 `processed` |
 | 21:42:51 | #8 | `test_workflow` | `02 Test Scorer` | 第 1 轮第一次评分。`demo_test_results` 加 20 行 |
 | 21:42:58 | #9 | `test_workflow` | `02 Test Scorer` | 第 1 轮第二次评分。`demo_test_results` 加 20 行 |
+| 22:05:33 | W9 | `update_workflow` | `01 Triage & Draft` | 调优第 1 版：2 个 `setNodeParameter`。`Triage Agent` 的 `options.systemMessage` 换成改过第 34 行的提示词（`failures.md` 1.4）；`Test Settings` 的 `only_email_ids` 改成 `E-018`。取回核对：`check_prompt.py` 退出 0，和提交过的导出比只差这两处 |
+| 22:06:11 | #10 | `test_workflow` | `02 Test Scorer` | 重置 2：`demo_inbox` 20 行改成 `pending`、`run_id` 空；删掉 `demo_drafts` 20 行、`demo_run_log` 20 行、`demo_test_results` 40 行 |
+| 22:06:32 | #11 | `execute_workflow`（manual） | `01 Triage & Draft` | 调优重跑 tune1，只有 E-018：`demo_drafts`、`demo_run_log` 各加 1 行，`demo_inbox` 1 行改成 `processed` |
+| 22:08:09 | #12 | `test_workflow` | `02 Test Scorer` | 重置 3：`demo_inbox` 1 行改回 `pending`（20 行都写一遍）；删掉 `demo_drafts` 1 行、`demo_run_log` 1 行 |
+| 22:08:33 | #13 | `execute_workflow`（manual） | `01 Triage & Draft` | 调优重跑 tune2，只有 E-018：同 #11 |
+| 22:09:31 | W10 | `update_workflow` | `01 Triage & Draft` | 1 个 `setNodeParameter`：`Test Settings` 的 `only_email_ids` 改回空（默认值）。取回、脱敏、重新导出 `workflows/01_triage_and_draft.json`：和第 0 步的导出比只差系统提示词，`check_prompt.py`、`check_segments.py` 退出 0 |
 
 ## 2. 只读调用
 
 | 工具 | 次数 | 对象 | 用途 |
 |---|---|---|---|
 | `get_user_preferences` | 1 | 本作品的项目 | 动手前看偏好：返回空（没有保存的偏好） |
-| `get_workflow_details` | 3 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次；第 1 轮执行前取快照一次 |
+| `get_workflow_details` | 6 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次；第 1 轮执行前取快照一次；W9 之前看一次状态（只取执行所需的信息），W9、W10 之后各取一次核对 |
 | `search_data_tables` | 1 | `demo_test_results`（按名字查） | 只读核对列名和类型（`design.md`） |
 | `get_workflow_sdk_reference` | 1 | 无 | 建 `02 Test Scorer` 骨架前读 SDK 写法 |
 | `get_node_types` | 3 | 数据表节点（读、加、改、删行）、Code、Set、If 节点 | 核对节点参数的写法 |
 | `validate_workflow` | 1 | 骨架代码（未保存） | 建之前先校验 |
 | `get_workflow_details` | 5 | `02 Test Scorer` | W4、W5、W6、W7、W8 之后各取一次核对 |
-| `get_workflow_execution` | 10 | `02 Test Scorer` 的 #1 到 #6、#8、#9 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
-| `get_workflow_execution` | 2 | `01 Triage & Draft` 的 #7 | 一次只看状态；一次只取 `Claude Model` 节点算 token（存文件，用脚本汇总） |
+| `get_workflow_execution` | 12 | `02 Test Scorer` 的 #1 到 #6、#8、#9、#10、#12 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
+| `get_workflow_execution` | 6 | `01 Triage & Draft` 的 #7、#11、#13 | 每次执行各两次：一次只看状态；一次只取 `Claude Model` 节点算 token（存文件，用脚本汇总） |
 | `get_data_table_rows` | 7 | `demo_inbox`、`demo_drafts`、`demo_run_log`、`demo_test_results` | 重置 1 之前读回并存下（`reset.md`） |
 | `get_data_table_rows` | 5 | 同上四张表 | 重置 1 之后核对（`reset.md`） |
 | `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 1 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |
+| `get_data_table_rows` | 10 | `demo_inbox`、`demo_drafts`、`demo_run_log`、`demo_test_results` | 重置 2 之前数行数、之后核对（`reset.md`） |
+| `get_data_table_rows` | 6 | `demo_drafts`、`demo_run_log`、`demo_inbox` | tune1、tune2 之后各读回三张表（`tuning/`） |
+| `get_data_table_rows` | 6 | 同上四张表 | 重置 3 之前数 `demo_test_results`，之后核对四张表（`reset.md`） |

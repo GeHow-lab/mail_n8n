@@ -3,9 +3,8 @@
 
 usage: python3 evidence/S4/make_cost.py   (Python 3.9, standard library only)
 
-Reads evidence/S4/rounds/round<N>_tokens.json for every whole round that exists, and
-evidence/S4/rounds/tuning_tokens.json if it exists (tuning reruns; same shape: a list of
-{"run": "#k", "emails": n, "model_rounds": n, "input_tokens": n, "output_tokens": n}).
+Reads evidence/S4/rounds/round<N>_tokens.json for every whole round and
+evidence/S4/tuning/tune<K>_tokens.json for every tuning rerun (both written by rounds/sum_tokens.py).
 Price: Haiku 5.5 public price (D-008), USD 0.10 / 0.50 per million input / output tokens.
 """
 import glob
@@ -29,14 +28,20 @@ def main():
                     key=lambda x: int(re.search(r"round(\d+)_tokens", x).group(1))):
         d = json.load(open(p, encoding="utf-8"))
         rounds.append(d)
-    tuning_path = os.path.join(ROUNDS, "tuning_tokens.json")
-    tuning = json.load(open(tuning_path, encoding="utf-8")) if os.path.exists(tuning_path) else []
+    tuning = []
+    for p in sorted(glob.glob(os.path.join(HERE, "tuning", "tune*_tokens.json")),
+                    key=lambda x: int(re.search(r"tune(\d+)_tokens", x).group(1))):
+        d = json.load(open(p, encoding="utf-8"))
+        t = d["totals"]
+        tuning.append({"run": "调优重跑 %s（`runs.md`）" % d["label"], "emails": t["emails"],
+                       "model_rounds": t["model_rounds"], "input_tokens": t["input_tokens"],
+                       "output_tokens": t["output_tokens"]})
 
     L = ["# S4 的花费", "",
          "由 `evidence/S4/make_cost.py` 从 `rounds/round<N>_tokens.json`%s 生成。token 数取自 `Claude Model` "
          "节点每一轮的 `tokenUsage`（agent 节点自己的统计只算最后一轮，不用）。单价按 Haiku 5.5 公开价："
          "每百万 token 输入 0.10、输出 0.50 美元（D-008）。开发评分工作流、探针、重置、评分都不调模型。"
-         % ("和 `rounds/tuning_tokens.json`" if tuning else ""), ""]
+         % ("和 `tuning/tune<K>_tokens.json`" if tuning else ""), ""]
     L.append("## 1. 每一次调了模型的执行")
     L.append("")
     L.append("| 执行 | 用途 | 封数 | 模型轮数 | 输入 token | 输出 token | 花费（美元） | 每封平均（美元） |")
