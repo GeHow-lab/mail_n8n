@@ -92,6 +92,15 @@ exit=1
 
 ## 3. 每张便签的文字全文
 
+下面的摘录和导出逐字一致，不改。第 1 轮审查指出，有几句没有提到 Output、Log 段还要直接读 Input 段 `Start Run` 的批次号（`Write Draft`、`Write Log` 的 `run_id`、`draft_id` 都取自 `Start Run`），以及 `Write Log`（还有 Input 段的 `Mark Processed`）要经关联项读 `Triage Result`：
+
+- `Note Input 1` 的 `To read from Gmail or a ticket system instead: replace Run Triage, Read Pending Emails and Select Emails ... Core, Output and Log stay as they are.`：没写出 `Start Run` 要保留并接在新的触发节点后面，否则 Output、Log 拿不到批次号。
+- `Note Core` 的 `Triage Result is the Triage result of section 3: the only thing Output and Log read.`：不准确，Output、Log 还直接读 `Start Run`。（同一张便签的 `Swapping the input or the output does not change this segment.` 是对的，Core 段不读 `Start Run`。）
+- `Note Output` 的 `To save drafts in Gmail or a ticket system instead: replace Write Draft. Input, Core and Log stay as they are.`：没写出新的写草稿节点要保持和 `Triage Result` 的项关联（`Write Log`、`Mark Processed` 靠它取这一封的结果），也没写 `Write Log` 的 `run_id`、`draft_id` 来自 `Start Run`。
+- `Note Log` 的 `Swapping the input or the output for Gmail or a ticket system does not change this segment.`：同样省掉了上面两个前提。
+
+准确的说法已写进 contract 第 1 节。便签在 n8n 里，这一轮不改：改了，导出就和验收跑的那一版不一样了。留给 S4 第 0 步，和别的改动一起改。
+
 ### Note Input 1（位置 [0, 80]，宽 1260，高 600）
 
 ```text

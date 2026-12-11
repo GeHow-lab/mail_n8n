@@ -35,9 +35,9 @@
 
 ## 6. 输出校验、预检、出错后的整理用什么节点；写进 reason 的固定句子
 
-- 预检：Code 节点 `Pre-check` 算出 `precheck_error`（空字符串表示通过），If 节点 `Pre-check OK?` 分路。正文去掉首尾空白后是空的，或长度（不去空白）超过 4000 个字符，就不调模型（contract 第 2 节）。
+- 预检：Code 节点 `Pre-check` 算出 `precheck_error`（空字符串表示通过），If 节点 `Pre-check OK?` 分路。正文去掉首尾空白后是空的，或长度（不去空白）超过 4000 个字符，就不调模型（contract 第 2 节）。长度按 JavaScript 字符串的 `length` 数，也就是 UTF-16 编码单元，所以基本多文种平面以外的字符（多数表情符号）一个算两个；这是第 1 轮审查指出的，代码不改，contract 第 2 节已写明数法。
 - 输出校验：放在 Code 节点 `Agent Result` 里，和抽取 `tool_calls` 一起做；按 contract 第 3 节的五条依次查，第一条没过就停，`error_message` 写 `Output check <几> failed: <哪里不对>`。只在没有工具出错时才查。
-- 出错后的整理：`Agent Error Result`（agent 节点的错误出口）、`Pre-check Result`（预检没过）。三个结果节点都输出 contract 第 3 节的 Triage result，汇到 No-op 节点 `Triage Result`，Output 和 Log 只读它。
+- 出错后的整理：`Agent Error Result`（agent 节点的错误出口）、`Pre-check Result`（预检没过）。三个结果节点都输出 contract 第 3 节的 Triage result，汇到 No-op 节点 `Triage Result`。Output 和 Log 从它取每封邮件的结果：`Write Draft` 直接拿它的输出作输入，`Write Log` 通过 n8n 的关联项（paired item）读它；两者的 `run_id`、`draft_id` 另外直接读 Input 段 `Start Run` 的批次号（`Mark Processed` 也读 `Start Run` 和 `Triage Result`，它本来就在 Input 段）。
 - 写进 `reason` 的固定句子（英文，出错和预检时不保留模型的文字）：
 
   | 情况 | `status` | `reason` | `error_message` |
@@ -61,7 +61,7 @@
 
 ## 9. 便签怎么摆、怎么写
 
-- 做法：画布从左到右：Input（1/2）、Core、Output、Log、Input（2/2）五张便签，互不重叠，每个节点只落在一张里。每张第一行写段名（`Input segment (1 of 2): ...`、`Core segment: ...` 等），正文写这一段做什么、换成 Gmail 或工单系统时换哪几个节点（写节点名），并写明别的段不用动。全文在 `segments.md` 第 3 节。
+- 做法：画布从左到右：Input（1/2）、Core、Output、Log、Input（2/2）五张便签，互不重叠，每个节点只落在一张里。每张第一行写段名（`Input segment (1 of 2): ...`、`Core segment: ...` 等），正文写这一段做什么、换成 Gmail 或工单系统时换哪几个节点（写节点名），并写明别的段不用动。"别的段不用动"省掉了两个前提：换输入时要保留 `Start Run` 并接在新的触发节点后面；换写草稿的节点时要保持和 `Triage Result` 的项关联（日志节点靠它取这一封的结果）。哪几张便签的哪几句、为什么这一轮不改便签，见 `segments.md` 第 3 节开头的说明；contract 第 1 节已写准。全文在 `segments.md` 第 3 节。
 - 理由："标成已处理"按 contract 第 1 节属于输入段，但它在流程的最后；放在最后一张 Input 便签里，画布上的顺序和执行顺序一致，也符合"一段可以有不止一张便签"。
 
 ## 10. `scripts/check_segments.py` 怎么写
@@ -75,7 +75,7 @@
 
 ## 12. contract 改了哪几处
 
-只改了简报第 7 节第 12 点允许的几处，外加监工抽查后让改的一处（表的最后一行），改完 `python3 scripts/check_data.py ; echo "exit=$?"` 退出 0（结果：通过）。
+只改了简报第 7 节第 12 点允许的几处，外加监工抽查后让改的一处、第 1 轮审查后改的两处（表的最后三行），改完 `python3 scripts/check_data.py ; echo "exit=$?"` 退出 0（结果：通过）。
 
 | 位置 | 改了什么 | 为什么 |
 |---|---|---|
@@ -85,6 +85,8 @@
 | 第 4 节 `model` 列 | 写明走到 agent 那一步的都写模型节点的型号，模型调用失败的也写；预检拦下的写空 | 第 7 点 |
 | 第 8 节 | 标题和内容改成已定的事实：`Test Settings` 的三个名单；表名不做成表达式，改用不存在的筛选列让工具真的报错；工具出错时 agent 不停、结果的形状、工作流怎么认出来、怎么写；模型故障用 -1（0 不行的原因）；agent 错误出口怎么处理 | 原来的"把表名做成表达式"和导出、红线脚本只认写死表名的规则冲突（简报第 6 节第 3 点），换了做法 |
 | 第 4 节 `run_id` 格式那一段（监工抽查后让改的） | "the UTC start time of the execution to the second" 改成：触发后第一个节点（`Start Run`）运行的时刻（UTC，到秒），通常和执行开始在同一秒，可能晚 1 秒左右；格式、例子和别的句子没动 | 工作流里拿不到 n8n 记的执行开始时间，E1 的批次号比执行开始晚 1 秒（第 13 节第 1 条） |
+| 第 1 节说明那一段（第 1 轮审查后又改） | 写清批次号由 Input 段的 `Start Run` 每次执行生成一次，Output、Log 段直接读它；每封的结果从 `Triage Result` 来（写草稿的节点拿它作输入，日志节点经关联项读）；换输入时要保留并接通 `Start Run`，换写草稿的节点时要保持和 `Triage Result` 的项关联。原来的"Swapping the output only has to consume the Triage result"改成这两个前提 | 第 1 轮审查 P0：原来的说法和导出对不上（`Write Draft`、`Write Log` 直接读 `Start Run`） |
+| 第 2 节预检那一条（第 1 轮审查后改） | 加一句：长度按 JavaScript 字符串的 `length` 数（UTF-16 编码单元，不去空白），基本多文种平面以外的字符（多数表情符号）一个算两个 | 第 1 轮审查 P2：原来没写"字符"按什么数；代码不改，写明现在的数法 |
 
 第 2 节预检、第 3 节校验和取值、第 3.1、3.2 节、第 5 节、第 6 节的列都没动。
 
