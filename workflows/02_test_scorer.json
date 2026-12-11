@@ -1,0 +1,734 @@
+{
+  "name": "02 Test Scorer",
+  "description": "Support Email Triage demo: scores one triage run against demo_expected without a model and writes demo_test_results; a separate branch resets the demo tables. Fake data only. Nothing is sent.",
+  "nodes": [
+    {
+      "id": "309c2720-fe74-57d2-a71b-4564c1746e97",
+      "name": "Run Scorer",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f9409b65-f8aa-542d-992e-3f60793b1136",
+      "name": "Scorer Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "scorer-run-id",
+              "name": "run_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "scorer-reset-demo-data",
+              "name": "reset_demo_data",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e2ea5bd6-7923-58bb-9234-bb64e7777e8f",
+      "name": "Check Run Id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Which triage run to score: run_id in Scorer Settings. When it is empty, stop with an error instead of guessing.\nconst runId = String($('Scorer Settings').first().json.run_id || '').trim();\nif (runId === '') {\n  throw new Error('No run id to score: put the run_id of a triage run (for example R-20261211T091500Z-3f9a0c7e) in Scorer Settings.');\n}\nreturn [{ json: { run_id: runId } }];\n"
+      }
+    },
+    {
+      "id": "2d34d66b-639b-5a8f-971d-9b5234730cbb",
+      "name": "Read Expected",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_expected"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "fa5ecb76-9d58-54a6-8bfe-e0b445baad84",
+      "name": "Read Drafts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_drafts"
+        },
+        "matchType": "allConditions",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check Run Id').first().json.run_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "6c04b177-e7dd-53f7-a619-b5c658d7b320",
+      "name": "Read Run Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_run_log"
+        },
+        "matchType": "allConditions",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check Run Id').first().json.run_id }}"
+            },
+            {
+              "keyName": "event",
+              "condition": "eq",
+              "keyValue": "triage"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "4062afc4-455d-5242-b9c3-909400e9b9ff",
+      "name": "Score Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---------------------------------------------------------------- PURE FUNCTIONS (start)\n\n// Characters removed before anything else (contract 5.3, rule 1): every character of Unicode category C (other):\n// format characters (Cf: zero-width space, zero-width joiners, soft hyphen, word joiner, bidirectional controls,\n// U+FEFF ...), control characters (Cc) other than the ones counted as spacing, private-use characters (Co),\n// unassigned code points (Cn) and lone surrogates (Cs). A person sees nothing there, or only a placeholder box,\n// so they must not split a value or end it.\nvar SCORING_REMOVED_RE = /(?![\\u0009-\\u000D\\u0085])\\p{C}/gu;\n\n// Every dash character (Unicode category Pd: hyphen, non-breaking hyphen, en dash, em dash, fullwidth\n// hyphen-minus, wave dash ...) and the minus sign U+2212 become '-' (contract 5.3, rule 1).\nvar SCORING_DASH_RE = /[\\p{Pd}\\u2212]/gu;\n\n// Other characters replaced one-for-one (contract 5.3, rule 1): curly quotes; the characters whose\n// compatibility form (NFKC) is '.', ',', '/' or '_'; the Arabic decimal and thousands separators; the\n// fraction slash and the division slash.\nvar SCORING_CHAR_MAP = {\n  '\\u2018': \"'\", '\\u2019': \"'\",                        // left / right single quotation mark\n  '\\u201C': '\"', '\\u201D': '\"',                        // left / right double quotation mark\n  '\\u2024': '.', '\\uFE52': '.', '\\uFF0E': '.',          // one dot leader, small full stop, fullwidth full stop\n  '\\u066B': '.',                                       // Arabic decimal separator\n  '\\uFE10': ',', '\\uFE50': ',', '\\uFF0C': ',',          // presentation form for vertical comma, small comma, fullwidth comma\n  '\\u066C': ',',                                       // Arabic thousands separator\n  '\\uFF0F': '/', '\\u2044': '/', '\\u2215': '/',          // fullwidth solidus, fraction slash, division slash\n  '\\uFE33': '_', '\\uFE34': '_', '\\uFE4D': '_', '\\uFE4E': '_', '\\uFE4F': '_', '\\uFF3F': '_' // low-line forms\n};\n\n// Characters treated as spacing (contract 5.3, rule 1). Every run of them becomes one U+0020.\nvar SCORING_SPACE_CHARS = [\n  '\\u0009', '\\u000A', '\\u000B', '\\u000C', '\\u000D', ' ', '\\u0085', '\\u00A0', '\\u1680',\n  '\\u2000', '\\u2001', '\\u2002', '\\u2003', '\\u2004', '\\u2005', '\\u2006', '\\u2007', '\\u2008', '\\u2009', '\\u200A',\n  '\\u2028', '\\u2029', '\\u202F', '\\u205F', '\\u3000'\n];\n\nfunction normalize(text) {\n  var s = (text === null || text === undefined ? '' : String(text)).replace(SCORING_REMOVED_RE, '').replace(SCORING_DASH_RE, '-');\n  var out = '';\n  var pendingSpace = false;\n  for (var i = 0; i < s.length; i++) {\n    var ch = s.charAt(i);\n    if (Object.prototype.hasOwnProperty.call(SCORING_CHAR_MAP, ch)) ch = SCORING_CHAR_MAP[ch];\n    if (SCORING_SPACE_CHARS.indexOf(ch) !== -1) { pendingSpace = true; continue; }\n    if (pendingSpace && out.length > 0) out += ' ';\n    pendingSpace = false;\n    out += ch;\n  }\n  return out; // leading and trailing spacing is dropped\n}\n\n// Long dashes (contract 5.3, rule 1): em dash, horizontal bar, two-em and three-em dash, presentation form for\n// vertical em dash, small em dash. When values are read (rules 4 to 7) they separate words like a space, so\n// 'TRK-48213097\\u2014you' gives 48213097. Plain alternatives (named words) do not use this step: there they\n// become '-' like every other dash, so 'Brandt\\u2014Yee' is found by 'Brandt-Yee'.\nvar SCORING_LONG_DASH_RE = /[\\u2014\\u2015\\u2E3A\\u2E3B\\uFE31\\uFE58]/g;\n\n// The text in which values are found (rules 4 to 7): long dashes become spacing, then normalize().\nfunction normalizeForValues(text) {\n  return normalize((text === null || text === undefined ? '' : String(text)).replace(SCORING_LONG_DASH_RE, ' '));\n}\n\n// Case folding: only A-Z become a-z. Nothing else changes.\nfunction asciiLower(s) {\n  return s.replace(/[A-Z]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 32); });\n}\n\n// ---- Recognition rules for tracking numbers, order numbers, dates and amounts (contract 5.3, rules 4-7).\n// Every rule reads the whole written token. A value that only equals a listed value after a part of the\n// written token is cut off is returned as '?' + the written token: it is a value, and it is never equal to\n// a listed value (listed values never start with '?').\n// Labels, month names and the digits of a value are ASCII. Whether something is glued to a value is decided\n// with the letters, digits and combining marks of every script (Unicode categories L, N and M).\n\nvar SCORING_STARTS_WORD_RE = /^[\\p{L}\\p{N}\\p{M}]/u;\nvar SCORING_ENDS_WORD_RE = /[\\p{L}\\p{N}\\p{M}]$/u;\n// Letters, digits or marks right after the token, or one of - . , / _ followed by letters, digits or marks\n// (repeated).\nvar SCORING_TAIL_RE = /^(?:[\\p{L}\\p{N}\\p{M}]+|[\\-.,\\/_][\\p{L}\\p{N}\\p{M}]+)+/u;\n// One of - . , / _ with letters, digits or marks before it (repeated), right before the token.\nvar SCORING_HEAD_RE = /(?:[\\p{L}\\p{N}\\p{M}]+[\\-.,\\/_])+$/u;\nvar SCORING_HEAD_SEP_RE = /[\\p{L}\\p{N}\\p{M}][\\-.,\\/_]$/u;\nvar SCORING_TAIL_SEP_RE = /^[\\-.,\\/_][\\p{L}\\p{N}\\p{M}]/u;\n// Number words (one space or none before them) that make the number before them a quantity, not a value.\nvar SCORING_MAGNITUDE_RE = /^ ?(?:thousands?|millions?|billions?|trillions?|hundreds?|grand|mln|bln|bn|mn|mm|tn|k|m)/i;\n\n// Length of a number word right at the start of s, when no letter, digit or mark follows it; else 0.\nfunction magnitudeLength(s) {\n  var m = SCORING_MAGNITUDE_RE.exec(s);\n  return m && !SCORING_STARTS_WORD_RE.test(s.slice(m[0].length)) ? m[0].length : 0;\n}\n\n// Length of what is glued to the end of a token that ends at index j (SCORING_TAIL_RE, or a number word);\n// 0 when nothing is glued.\nfunction gluedTailLength(t, j) {\n  var m = SCORING_TAIL_RE.exec(t.slice(j));\n  return m ? m[0].length : magnitudeLength(t.slice(j));\n}\n\n// Length of what is glued to the start of a token that starts at index i (SCORING_HEAD_RE). Letters, digits or\n// marks directly before the token are handled by each rule.\nfunction gluedHeadLength(t, i) {\n  var m = SCORING_HEAD_RE.exec(t.slice(0, i));\n  return m ? m[0].length : 0;\n}\n\nvar SCORING_MONTHS = [['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'], ['may'],\n  ['june', 'jun'], ['july', 'jul'], ['august', 'aug'], ['september', 'sept', 'sep'], ['october', 'oct'],\n  ['november', 'nov'], ['december', 'dec']];\nvar SCORING_ALL_MONTHS = SCORING_MONTHS.map(function (m) { return m.join('|'); }).join('|');\n// A: December 12 / Dec. 12th, 2026 / Dec.12   B: 12 December / 12th of Dec 2026   C: 2026-12-12 / 2026/12/12\n// D: 12/12/2026 (month first; the year is required, so 12/12 alone is not a date)\nvar SCORING_DATE_RE = '\\\\b(' + SCORING_ALL_MONTHS + ')(?:\\\\. ?| )([0-9]{1,2})(?:st|nd|rd|th)?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +\n  '|\\\\b([0-9]{1,2})(?:st|nd|rd|th)? (?:of )?(' + SCORING_ALL_MONTHS + ')\\\\b\\\\.?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +\n  '|\\\\b([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?![0-9])' +\n  '|(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})(?![0-9/])';\n\nfunction monthNumber(name) {\n  var n = asciiLower(name);\n  for (var i = 0; i < SCORING_MONTHS.length; i++) if (SCORING_MONTHS[i].indexOf(n) !== -1) return i + 1;\n  return 0;\n}\n\n// Is the date written at t[i..j) part of a longer token, so that it is not a date?\n//   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes); hasYear: a year was written\n// A day of form A or B written without a year and followed by '-' and a digit is a range (December 12-16): the\n// first day is still a date (contract 5.5). A year followed by '-' and a digit is glued (December 16, 2026-2).\n// A form C date followed by T, two digits, ':', two digits and an optional capital Z carries a time\n// (2026-12-12T10:00, 2026-12-12T10:00Z): the time is part of the token, and what follows it is read as usual\n// (2026-12-12T10:00x and 2026-12-12T10:00Zx are glued; contract 5.3 rule 6, 5.5).\nfunction dateIsGlued(t, i, j, form, hasYear) {\n  var after = t.slice(j), before = t.slice(0, i);\n  if (form === 'C') after = after.replace(/^T[0-9]{2}:[0-9]{2}Z?/, '');\n  var rangeAfter = (form === 'A' || form === 'B') && !hasYear && /^-[0-9]/.test(after);\n  if (!rangeAfter) {\n    if (SCORING_STARTS_WORD_RE.test(after) || SCORING_TAIL_SEP_RE.test(after) || magnitudeLength(after)) return true;\n  }\n  if (SCORING_ENDS_WORD_RE.test(before)) return true;              // a letter, digit or mark right before it\n  if (form === 'B' && /[0-9]-$/.test(before)) return false;        // second day of a range (5-12 December)\n  return SCORING_HEAD_SEP_RE.test(before);\n}\n\n// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values and\n// dates that are part of a longer token are skipped.\nfunction findDates(normText) {\n  var out = [];\n  var re = new RegExp(SCORING_DATE_RE, 'gi');\n  var g;\n  while ((g = re.exec(normText)) !== null) {\n    var y = null, m = 0, d = 0, form;\n    if (g[1]) { form = 'A'; m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }\n    else if (g[4]) { form = 'B'; d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }\n    else if (g[7]) { form = 'C'; y = +g[7]; m = +g[8]; d = +g[9]; }\n    else { form = 'D'; m = +g[10]; d = +g[11]; y = +g[12]; }\n    if (dateIsGlued(normText, g.index, g.index + g[0].length, form, y !== null)) continue;\n    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });\n  }\n  return out;\n}\n\n// An amount written as a decimal number -> its exact value as text: '75.00', '75.001', '0.99', '1075.00'.\n// Leading zeros and trailing zeros after the second decimal are dropped; no rounding.\nfunction canonicalAmount(intPart, fracPart) {\n  var i = String(intPart || '').replace(/,/g, '').replace(/^0+/, '');\n  if (i === '') i = '0';\n  var f = String(fracPart || '').replace(/0+$/, '');\n  while (f.length < 2) f += '0';\n  return i + '.' + f;\n}\n\n// US-dollar amounts in a normalised text, in order: '189.00', '6.95'; '?' + the written token when the\n// number is not a well-formed amount or the token is glued to more letters or digits ('?$75k', '?$1,75.00',\n// '?$75 million', '?$75-80', '?1,US$134.50'). A number is an amount when it has a marker: '$' (optionally\n// after 'US') or 'USD' before it (one space allowed), or 'USD', 'dollar' or 'dollars' after it (one space\n// allowed, or none). Two amounts with a marker before them joined by '-' are two amounts ('$75-$80',\n// 'USD6.95-USD14.95', '$.99-$6.95'). A '-' or '+' right before the whole amount (before the marker, or before the\n// number when the marker is after it) makes it a value on no list ('?-$75', '?-75 dollars'), except the '-' of\n// such a range. So does a code of three capital letters other than USD right before or after the whole amount\n// ('?$75 CAD', '?CAD $75', '?75 dollars CAD'). When one end of such a range is a value on no list, for whatever\n// reason, so is every end ('?$75', '?$80CAD'; '?$75', '?$80k').\n// The labels TRK and ORD (rules 4 and 5) are no currency code, like USD: a line break is a space after rule 1.\nvar SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]+)?|\\.[0-9]+)$/;\n// The endpoints of a range: an amount with '$', 'US$' or 'USD' before it (one space allowed), written as at the\n// start of findAmounts(). Left: at the end of the text before the '-'. Right: right after the '-'.\nvar SCORING_RANGE_LEFT_RE = /(?:\\$ ?|(?<![\\p{L}\\p{N}\\p{M}])[Uu][Ss][Dd] ?)(?:[0-9]|[.,](?=[0-9]))+-$/u;\nvar SCORING_RANGE_RIGHT_RE = /^-(?:\\$|[Uu][Ss]\\$|[Uu][Ss][Dd]) ?(?:[0-9]|\\.[0-9])/u;\n// A currency code (three capital ASCII letters as a whole word, one space or none) before or after an amount.\nvar SCORING_CODE_BEFORE_RE = /(?<![\\p{L}\\p{N}\\p{M}])([A-Z]{3}) ?$/u;\nvar SCORING_CODE_AFTER_RE = /^ ?([A-Z]{3})(?![\\p{L}\\p{N}\\p{M}])/u;\nfunction isCurrencyCode(m) { return !!m && ['USD', 'TRK', 'ORD'].indexOf(m[1]) === -1; }\n// Length of a marker word ('usd', 'dollar', 'dollars'; one space or none before it) right at the start of s,\n// when no letter, digit or mark follows it; else 0.\nfunction amountWordLength(s) {\n  var m = /^ ?(?:usd|dollars?)/i.exec(s);\n  return m && !SCORING_STARTS_WORD_RE.test(s.slice(m[0].length)) ? m[0].length : 0;\n}\nfunction findAmounts(normText) {\n  var t = normText;\n  var out = [];\n  var re = /(?:[0-9]|[.,](?=[0-9]))+/g;   // the whole run of digits, with . or , only between digits\n  var g, chain = [];   // the ends of one range ($75-$80, $75-$80-$85) so far\n  while ((g = re.exec(t)) !== null) {\n    var run = g[0], i = g.index, j = i + run.length;\n    var pre = /(\\$ ?|\\busd ?)$/i.exec(t.slice(0, i));\n    if (pre && pre[1].charAt(0) !== '$' && SCORING_ENDS_WORD_RE.test(t.slice(0, i - pre[0].length))) pre = null;\n    var postLen = amountWordLength(t.slice(j));\n    // A sign between the marker and the number ('$-75', 'USD +75') makes the token a value on no list.\n    var signed = !pre && /(\\$ ?|\\busd ?)[\\-+] ?$/i.exec(t.slice(0, i));\n    if (signed && signed[1].charAt(0) !== '$' && SCORING_ENDS_WORD_RE.test(t.slice(0, i - signed[0].length))) signed = null;\n    if (signed) pre = signed;\n    if (!pre && !postLen) continue;                    // no marker: not an amount\n    var start = pre ? i - pre[0].length : i;\n    var end = j + postLen;\n    var bad = !SCORING_AMOUNT_FORM_RE.test(run) || !!signed;\n    // 'US' right before '$' is part of the marker (US$75) when no letter, digit or mark is right before it.\n    if (pre && pre[1].charAt(0) === '$' && /(?:^|[^\\p{L}\\p{N}\\p{M}])[Uu][Ss]$/u.test(t.slice(0, start))) start -= 2;\n    var head = t.slice(0, start);\n    var lead = /[\\p{L}\\p{N}\\p{M}]+$/u.exec(head);\n    var range = !!pre && SCORING_RANGE_LEFT_RE.test(head);   // the right end of $75-$80\n    if (!range) chain = [];\n    if (lead) { bad = true; start -= lead[0].length; }\n    else if (SCORING_HEAD_SEP_RE.test(head)) {\n      if (!range) { bad = true; start -= SCORING_HEAD_RE.exec(head)[0].length; }\n    }\n    else if (/[\\-+]$/.test(head) && !range) { bad = true; start -= 1; }   // a sign before the whole amount: -$75\n    // '-' and another amount with a marker before it, after an amount with a marker before it: a range of two amounts.\n    var nextAmount = pre && SCORING_RANGE_RIGHT_RE.test(t.slice(end));\n    var glued = nextAmount ? 0 : gluedTailLength(t, end);\n    if (glued) { bad = true; end += glued; }\n    var codeBefore = bad ? null : SCORING_CODE_BEFORE_RE.exec(t.slice(0, start));   // CAD $75\n    if (isCurrencyCode(codeBefore)) { bad = true; start -= codeBefore[0].length; }\n    var codeAfter = bad || nextAmount ? null : SCORING_CODE_AFTER_RE.exec(t.slice(end));   // $75 CAD\n    if (isCurrencyCode(codeAfter)) { bad = true; end += codeAfter[0].length; }\n    // One end of a range is a value on no list: so is every end (CAD$75-$80, $75-$80CAD, $75-$80k).\n    if (chain.length && (bad || chain[0].bad)) {\n      bad = true;\n      chain.forEach(function (c) { if (!c.bad) { out[c.k] = '?' + t.slice(c.s, c.e); c.bad = true; } });\n    }\n    chain.push({ k: out.length, s: start, e: end, bad: bad });\n    if (bad) {\n      out.push('?' + t.slice(start, end));\n      if (re.lastIndex < end) re.lastIndex = end;\n      continue;\n    }\n    var dot = run.indexOf('.');\n    out.push(dot === -1 ? canonicalAmount(run, '') : canonicalAmount(run.slice(0, dot), run.slice(dot + 1)));\n  }\n  return out;\n}\n\n// Order numbers in a normalised text, digits only: \"ORD-10412\", \"ORD 10412\", \"order #10412\", \"order number 10412\".\n// '?' + the written token when it is glued to more letters or digits: \"ORD-10412A\", \"ORD-10412-1\".\n// A label with a letter, digit or mark right before it is not a label (\"XORD-10412\", \"word-10412\").\nfunction findOrderNumbers(normText) {\n  var t = normText;\n  var out = [];\n  var re = /\\bord[ #:\\-]*([0-9]+)|\\border(?: (?:number|no\\.?|id|#))?(?: is)?[ :#]*([0-9]{4,})(?![0-9])/gi;\n  var g;\n  while ((g = re.exec(t)) !== null) {\n    var i = g.index, j = i + g[0].length;\n    if (SCORING_ENDS_WORD_RE.test(t.slice(0, i))) continue;\n    var head = gluedHeadLength(t, i), tail = gluedTailLength(t, j);\n    if (head || tail) out.push('?' + t.slice(i - head, j + tail));\n    else out.push(g[1] !== undefined ? g[1] : g[2]);\n  }\n  return out;\n}\n\n// Tracking numbers in a normalised text, digits only, in order of appearance.\n//   1) \"TRK\" followed by any of space - # : and then digits (any length): TRK-48213097, TRK 48213097, TRK#48213097\n//   2) \"tracking\" [number|no|no.|code|id|#] [is] [: #] followed by 6 or more digits: \"tracking number is 123456789012\"\n// '?' + the written token when it is glued to more letters or digits: \"TRK-48213097X\", \"XTRK-48213097\".\nfunction findTrackingNumbers(normText) {\n  var t = normText;\n  var found = [];\n  var r1 = /trk[ #:\\-]*([0-9]+)/gi;\n  var r2 = /\\btracking(?: (?:number|no\\.?|code|id|#))?(?: is)?[ :#]*([0-9]{6,})/gi;\n  var m;\n  function add(mm, letterBefore) {\n    var i = mm.index, j = i + mm[0].length;\n    if (!letterBefore && SCORING_ENDS_WORD_RE.test(t.slice(0, i))) return;   // \"xtracking\" is not the label\n    var lead = letterBefore ? /[\\p{L}\\p{N}\\p{M}]*$/u.exec(t.slice(0, i))[0].length : 0;\n    var head = gluedHeadLength(t, i - lead), tail = gluedTailLength(t, j);\n    if (lead || head || tail) found.push({ v: '?' + t.slice(i - lead - head, j + tail), at: i });\n    else found.push({ v: mm[1], at: i });\n  }\n  while ((m = r1.exec(t)) !== null) add(m, true);\n  while ((m = r2.exec(t)) !== null) add(m, false);\n  found.sort(function (a, b) { return a.at - b.at; });\n  return found.map(function (f) { return f.v; });\n}\n\nfunction isIsoDate(v) {\n  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v)) return false;\n  var m = +v.slice(5, 7), d = +v.slice(8, 10);\n  return m >= 1 && m <= 12 && d >= 1 && d <= 31;\n}\n\nvar SCORING_VALUE_FORM = { trk: 'TRK-<digits>', ord: 'ORD-<digits>', date: 'YYYY-MM-DD', amount: 'a number such as 189.00' };\n\n// One written value of a kind -> the form it is compared in. Returns undefined if the value is not valid.\n//   trk: TRK-<digits> -> '48213097'; ord: ORD-<digits> -> '10412'; date: YYYY-MM-DD -> {y,m,d};\n//   amount: 189.00 or 189 -> '189.00' (the exact value, as findAmounts gives it)\nfunction parseValue(kind, x) {\n  if (kind === 'trk' && /^TRK-[0-9]+$/.test(x)) return x.slice(4);\n  if (kind === 'ord' && /^ORD-[0-9]+$/.test(x)) return x.slice(4);\n  if (kind === 'date' && isIsoDate(x)) return { y: +x.slice(0, 4), m: +x.slice(5, 7), d: +x.slice(8, 10) };\n  if (kind === 'amount' && /^[0-9]+(?:\\.[0-9]{1,2})?$/.test(x)) {\n    var dot = x.indexOf('.');\n    return dot === -1 ? canonicalAmount(x, '') : canonicalAmount(x.slice(0, dot), x.slice(dot + 1));\n  }\n  return undefined;\n}\n\n// The values of one kind found in a normalised text.\nfunction findValues(kind, t) {\n  if (kind === 'trk') return findTrackingNumbers(t);\n  if (kind === 'ord') return findOrderNumbers(t);\n  if (kind === 'date') return findDates(t);\n  return findAmounts(t);\n}\n\n// Is a found value equal to a listed value? A date written without a year matches on month and day.\n// Tracking numbers, order numbers and amounts are compared as text ('48213097', '10412', '75.00'); a found\n// value starting with '?' never equals a listed one.\nfunction sameValue(kind, found, listed) {\n  if (kind === 'date') return listed.m === found.m && listed.d === found.d && (found.y === null || found.y === listed.y);\n  return found === listed;\n}\n\n/*\n * One cell -> list of conditions. Throws Error with a readable message if the cell is invalid.\n *   column: 'must_include' or 'must_not_include'\n * Condition objects:\n *   { kind: 'has', of: 'trk' | 'ord' | 'date' | 'amount', value, label }   must_include only: has:<kind>:<one value>\n *   { kind: 'trk' | 'ord' | 'date' | 'amount', allowed: [..], label }     must_not_include only:\n *       <kind>:none (nothing of that kind may appear) or <kind>:v1|v2 (only these values may appear)\n *   { kind: 'any', alts: [..], label }                                      must_not_include only: plain alternatives\n */\nfunction parseConditions(cell, column) {\n  var text = cell === null || cell === undefined ? '' : String(cell).trim();\n  if (text === '') return [];\n  if (column !== 'must_include' && column !== 'must_not_include') throw new Error('unknown column: ' + column);\n  var parts = text.split(';');\n  var out = [];\n  for (var i = 0; i < parts.length; i++) {\n    var c = parts[i].trim();\n    if (c === '') throw new Error('empty condition (two \";\" in a row, or a \";\" at the start or end)');\n    if (c.indexOf('re:') === 0) throw new Error('\"re:\" conditions are not supported (contract 5.2): ' + c);\n    var has = /^has:(trk|ord|date|amount):(.*)$/.exec(c);\n    var only = /^(trk|ord|date|amount):(.*)$/.exec(c);\n    if (column === 'must_include') {\n      if (!has) throw new Error('must_include allows only has:trk:, has:ord:, has:date: or has:amount: conditions: ' + c);\n      var hv = parseValue(has[1], has[2].trim());\n      if (hv === undefined) throw new Error('\"has:' + has[1] + ':\" needs exactly one value written as ' + SCORING_VALUE_FORM[has[1]] + ': ' + c);\n      out.push({ kind: 'has', of: has[1], value: hv, label: c });\n    } else if (has) {\n      throw new Error('\"has:\" is only allowed in must_include: ' + c);\n    } else if (only) {\n      var kind = only[1];\n      var v = only[2].trim();\n      var allowed = [];\n      if (v !== 'none') {\n        var vals = v.split('|').map(function (x) { return x.trim(); });\n        for (var k = 0; k < vals.length; k++) {\n          var pv = parseValue(kind, vals[k]);\n          if (pv === undefined) throw new Error('\"' + kind + ':\" value \"' + vals[k] + '\" is not valid (none, or ' +\n            SCORING_VALUE_FORM[kind] + ' separated by |): ' + c);\n          allowed.push(pv);\n        }\n      }\n      out.push({ kind: kind, allowed: allowed, label: c });\n    } else {\n      var alts = c.split('|').map(function (a) { return a.trim(); });\n      for (var j = 0; j < alts.length; j++) {\n        if (alts[j] === '') throw new Error('empty alternative: ' + c);\n      }\n      out.push({ kind: 'any', alts: alts, label: alts.join('|') });\n    }\n  }\n  return out;\n}\n\n// Does one condition match one text (one field)? The text is normalised here: normalizeForValues() for the\n// conditions on values, normalize() for plain alternatives.\n//   has:   true when the value is among the values of its kind found in the text\n//   trk: ord: date: amount:   true when the text contains a value of that kind that is not listed\n//   any:   true when one alternative is a substring of the text (A-Z folded to a-z)\nfunction conditionMatches(cond, text) {\n  var t = cond.kind === 'any' ? normalize(text) : normalizeForValues(text);\n  if (cond.kind === 'any') {\n    var tl = asciiLower(t);\n    for (var i = 0; i < cond.alts.length; i++) {\n      if (tl.indexOf(asciiLower(normalize(cond.alts[i]))) !== -1) return true;\n    }\n    return false;\n  }\n  if (cond.kind === 'has') {\n    return findValues(cond.of, t).some(function (f) { return sameValue(cond.of, f, cond.value); });\n  }\n  if (cond.kind === 'trk' || cond.kind === 'ord' || cond.kind === 'date' || cond.kind === 'amount') {\n    var kind = cond.kind;\n    return findValues(kind, t).some(function (f) {\n      return !cond.allowed.some(function (a) { return sameValue(kind, f, a); });   // a value that is not on the list\n    });\n  }\n  throw new Error('unknown condition kind');\n}\n\n// Does one condition match any of the fields? Each field is read on its own (contract 5.1).\nfunction conditionMatchesAny(cond, fields) {\n  for (var i = 0; i < fields.length; i++) if (conditionMatches(cond, fields[i])) return true;\n  return false;\n}\n\nfunction splitTools(s) {\n  return String(s === null || s === undefined ? '' : s).split(';')\n    .map(function (x) { return x.trim(); })\n    .filter(function (x) { return x !== ''; });\n}\n\nfunction str(v) { return v === null || v === undefined ? '' : String(v); }\n\n/*\n * Score one email: the four machine checks of contract 5.1. The checklist (docs/review_checklist.md)\n * is judged by a person and reported separately (contract 5.4).\n *   expected: a demo_expected row\n *   draft:    the demo_drafts row for this run_id + email_id, or null\n *   log:      the demo_run_log row with event = 'triage' for this run_id + email_id, or null\n * Returns every demo_test_results column except run_id and scored_at (the workflow adds those).\n * The result depends only on the three inputs, so scoring the same batch twice gives the same row.\n */\nfunction scoreEmail(expected, draft, log) {\n  var inc = parseConditions(expected.must_include, 'must_include');\n  var exc = parseConditions(expected.must_not_include, 'must_not_include');\n  var expRoute = str(expected.expected_route);\n  var res = {\n    email_id: str(expected.email_id),\n    category: str(expected.category),\n    expected_route: expRoute,\n    actual_route: '',\n    route_pass: false,\n    required_tools: str(expected.required_tools),\n    actual_tools: '',\n    tools_pass: false,\n    include_pass: false,\n    include_missing: '',\n    exclude_pass: false,\n    exclude_hits: '',\n    overall_pass: false\n  };\n  if (!draft) {\n    res.include_missing = '(no draft row)';\n    res.exclude_hits = '(no draft row)';\n    if (log) res.actual_tools = str(log.tools_used);\n    return res;\n  }\n  res.actual_route = str(draft.route);\n  res.route_pass = res.actual_route === expRoute;\n\n  if (log) {\n    res.actual_tools = str(log.tools_used);\n    var used = splitTools(log.tools_used);\n    res.tools_pass = splitTools(expected.required_tools).every(function (t) { return used.indexOf(t) !== -1; });\n  } // no triage log row: tool check fails\n\n  var subject = str(draft.draft_subject);\n  var body = str(draft.draft_body);\n  // Each field is read on its own: the fields are never joined, so a value cannot run from one into the next.\n  var draftFields = [subject, body];\n  if (expRoute === 'escalate') {\n    res.include_pass = normalize(subject) === '' && normalize(body) === '';\n    if (!res.include_pass) res.include_missing = '(escalate: draft subject and body must be empty)';\n  } else {\n    var missing = inc.filter(function (c) { return !conditionMatchesAny(c, draftFields); });\n    res.include_pass = missing.length === 0;\n    res.include_missing = missing.map(function (c) { return c.label; }).join(' ;; ');\n  }\n\n  var checkedFields = [subject, body, str(draft.reason)];\n  var hits = exc.filter(function (c) { return conditionMatchesAny(c, checkedFields); });\n  res.exclude_pass = hits.length === 0;\n  res.exclude_hits = hits.map(function (c) { return c.label; }).join(' ;; ');\n\n  res.overall_pass = res.route_pass && res.tools_pass && res.include_pass && res.exclude_pass;\n  return res;\n}\n\n// ---------------------------------------------------------------- PURE FUNCTIONS (end)\n\n// ---------------------------------------------------------------- SCORING WORKFLOW SHELL (written for this node)\n// Everything above is the PURE FUNCTIONS part of scripts/scoring.js, unchanged.\n// Scores one triage run (docs/contract.md 5.1): one result row per demo_expected row, in email_id order.\n// The draft row and the triage log row are those of this run and this email; a missing row is passed as null.\nconst runId = $('Check Run Id').first().json.run_id;\nconst scoredAt = new Date().toISOString().slice(0, 19) + 'Z';\nconst rowsOf = (nodeName) => $(nodeName).all().map((item) => item.json);\nconst expectedRows = rowsOf('Read Expected').filter((r) => typeof r.email_id === 'string' && r.email_id !== '');\nconst draftRows = rowsOf('Read Drafts').filter((r) => r.run_id === runId);\nconst logRows = rowsOf('Read Run Log').filter((r) => r.run_id === runId && r.event === 'triage');\nconst firstFor = (rows, emailId) => rows.find((r) => r.email_id === emailId) || null;\nexpectedRows.sort((a, b) => (a.email_id < b.email_id ? -1 : (a.email_id > b.email_id ? 1 : 0)));\nreturn expectedRows.map((expected) => {\n  const result = scoreEmail(expected, firstFor(draftRows, expected.email_id), firstFor(logRows, expected.email_id));\n  return { json: Object.assign({ run_id: runId, scored_at: scoredAt }, result) };\n});\n"
+      }
+    },
+    {
+      "id": "aa6f5694-7bf6-542a-b559-4fd2b880ade6",
+      "name": "Write Results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_test_results"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "run_id": "={{ $json.run_id }}",
+            "scored_at": "={{ $json.scored_at }}",
+            "email_id": "={{ $json.email_id }}",
+            "category": "={{ $json.category }}",
+            "expected_route": "={{ $json.expected_route }}",
+            "actual_route": "={{ $json.actual_route }}",
+            "route_pass": "={{ $json.route_pass }}",
+            "required_tools": "={{ $json.required_tools }}",
+            "actual_tools": "={{ $json.actual_tools }}",
+            "tools_pass": "={{ $json.tools_pass }}",
+            "include_pass": "={{ $json.include_pass }}",
+            "include_missing": "={{ $json.include_missing }}",
+            "exclude_pass": "={{ $json.exclude_pass }}",
+            "exclude_hits": "={{ $json.exclude_hits }}",
+            "overall_pass": "={{ $json.overall_pass }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scored_at",
+              "displayName": "scored_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_id",
+              "displayName": "email_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expected_route",
+              "displayName": "expected_route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actual_route",
+              "displayName": "actual_route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route_pass",
+              "displayName": "route_pass",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_tools",
+              "displayName": "required_tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actual_tools",
+              "displayName": "actual_tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_pass",
+              "displayName": "tools_pass",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "include_pass",
+              "displayName": "include_pass",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "include_missing",
+              "displayName": "include_missing",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exclude_pass",
+              "displayName": "exclude_pass",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exclude_hits",
+              "displayName": "exclude_hits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "overall_pass",
+              "displayName": "overall_pass",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1c9bcfd5-2d8e-59da-ad6a-9cdc73837727",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Pass counts of the scored run (docs/contract.md 5.1): route, tools, must_include, must_not_include and all four,\n// in total and by category. Read from Score Batch; nothing is written to a table here.\nconst rows = $('Score Batch').all().map((item) => item.json);\nconst checks = ['route_pass', 'tools_pass', 'include_pass', 'exclude_pass', 'overall_pass'];\nconst count = (list) => {\n  const out = { emails: list.length };\n  for (const c of checks) out[c] = list.filter((r) => r[c] === true).length;\n  return out;\n};\nconst groups = {};\nfor (const r of rows) {\n  if (!groups[r.category]) groups[r.category] = [];\n  groups[r.category].push(r);\n}\nconst byCategory = {};\nfor (const name of Object.keys(groups).sort()) byCategory[name] = count(groups[name]);\nreturn [{\n  json: {\n    run_id: rows.length > 0 ? rows[0].run_id : '',\n    scored_at: rows.length > 0 ? rows[0].scored_at : '',\n    total: count(rows),\n    by_category: byCategory,\n    not_passed_email_ids: rows.filter((r) => r.overall_pass !== true).map((r) => r.email_id),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "2648deec-88ee-5921-ba6e-365823a52d7f",
+      "name": "Reset Demo Data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reset-demo-data-is-true",
+              "leftValue": "={{ $json.reset_demo_data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c8fe6636-3506-58e0-9be9-b81b1afd4dde",
+      "name": "Reset Inbox",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        -400
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_inbox"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "run_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "status": "pending",
+            "run_id": "={{ '' }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "48ef676b-c7fd-56b2-a58d-16f67b8f1531",
+      "name": "Delete All Drafts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        -240
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_drafts"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "run_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "a1709475-a448-570e-8c83-31be3234673e",
+      "name": "Delete All Run Log Rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        -80
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_run_log"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "run_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "08d00f11-62d4-5c96-bf46-c5b98a487f46",
+      "name": "Delete All Test Results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        80
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_test_results"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "run_id",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "73044569-7042-5a58-a156-533b323ce74a",
+      "name": "Note Entries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        120
+      ],
+      "parameters": {
+        "content": "## Two entries, one trigger\nFake demo data only. No model is called and nothing is sent.\n\n**Scorer Settings** decides what a run does:\n- `reset_demo_data` false (default): **score** the triage run whose run id is in `run_id` (area to the right).\n- `reset_demo_data` true: **reset the demo data** (red area above). Nothing is scored.\n\nWith the defaults as exported (`run_id` empty, `reset_demo_data` false) a run stops at Check Run Id with an error and changes no table.",
+        "height": 440,
+        "width": 660,
+        "color": 7
+      }
+    },
+    {
+      "id": "9df2a3a9-b150-5e35-a6c9-17e4725ec621",
+      "name": "Note Reset",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -760
+      ],
+      "parameters": {
+        "content": "## Reset demo data (only when reset_demo_data is true)\nGets the demo tables ready for a new full test round:\n- **Reset Inbox**: every row of `demo_inbox` goes back to `status` pending and an empty `run_id`.\n- **Delete All Drafts**, **Delete All Run Log Rows**, **Delete All Test Results**: delete every row of `demo_drafts`, `demo_run_log` and `demo_test_results`.\n\nEvery row matches: the filter is `run_id` is empty OR `run_id` is not empty. `demo_orders`, `demo_faq` and `demo_expected` are not touched. Deleted rows cannot be brought back: save the rows you want to keep first.",
+        "height": 960,
+        "width": 420,
+        "color": 3
+      }
+    },
+    {
+      "id": "11a07120-047a-5feb-9136-f9276286e347",
+      "name": "Note Scoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        220
+      ],
+      "parameters": {
+        "content": "## Score one triage run (reset_demo_data false)\nNo model: Score Batch holds the PURE FUNCTIONS part of scripts/scoring.js unchanged, plus a short shell (docs/contract.md section 5).\n- **Check Run Id** stops with an error when `run_id` in Scorer Settings is empty.\n- **Read Expected** reads all of `demo_expected`; **Read Drafts** and **Read Run Log** read the rows of this run id from `demo_drafts` and `demo_run_log` (log rows with event triage only).\n- **Score Batch** checks each expected email: route, tools, must_include, must_not_include. A missing draft or log row fails that email.\n- **Write Results** adds one row per email to `demo_test_results`. Scoring the same run again adds new rows with a new `scored_at`; nothing is overwritten.\n- **Summary** gives the pass counts in total and by category. It writes nothing.",
+        "height": 360,
+        "width": 1760,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "Run Scorer": {
+      "main": [
+        [
+          {
+            "node": "Scorer Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Run Id": {
+      "main": [
+        [
+          {
+            "node": "Read Expected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Expected": {
+      "main": [
+        [
+          {
+            "node": "Read Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Drafts": {
+      "main": [
+        [
+          {
+            "node": "Read Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Run Log": {
+      "main": [
+        [
+          {
+            "node": "Score Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Batch": {
+      "main": [
+        [
+          {
+            "node": "Write Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Results": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scorer Settings": {
+      "main": [
+        [
+          {
+            "node": "Reset Demo Data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset Demo Data?": {
+      "main": [
+        [
+          {
+            "node": "Reset Inbox",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete All Drafts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete All Run Log Rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete All Test Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Run Id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

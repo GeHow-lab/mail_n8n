@@ -1,0 +1,13 @@
+# S4 的执行
+
+本阶段两个工作流的每一次执行，按时间编号（#1、#2……），时间是 UTC（执行开始的时间）。不贴执行记录原文（原文里带实例信息）；执行记录按编号存在 `.local/raw/s4/`，不进仓库。表里"参数"一列：`01 Triage & Draft` 写 `Test Settings` 的三个值（only = 名单，tool = 工具故障，model = 模型故障），`02 Test Scorer` 写 `Scorer Settings` 的两个值（是钉住的值还是导出的默认值）。
+
+调了模型的邮件累计封次：0（上限 100）。
+
+| # | 时间 | 工作流 | 用途 | 处理了哪几封 | 参数 | 固定数据 | 结果 | 模型轮数 | 输入 token | 输出 token |
+|---|---|---|---|---|---|---|---|---|---|---|
+| #1 | 2026-12-11 21:31:14 | `02 Test Scorer` | 开发：拿 S3 的 A 批试评 | 评 20 行预期；A 批有草稿的 5 封：E-005、E-006、E-011、E-013、E-016 | 钉住：`run_id` = A 批的批次号（`evidence/S3/rows/run_A.json`），`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings` | 成功；5 封四项全过，另 15 封无草稿行；和本机 `scoring.js` 逐列比 0 处不同；读进来的行和 `run_A.json` 相同 | 0 | 0 | 0 |
+| #2 | 2026-12-11 21:31:55 | `02 Test Scorer` | 开发：拿 S3 的 C 批试评 | 有草稿的 3 封：E-002、E-008、E-020 | 钉住：`run_id` = C 批，`reset_demo_data` = `false` | 同上 | 成功；3 封四项全过；和本机 0 处不同；读进来的行和 `run_C.json` 相同 | 0 | 0 | 0 |
+| #3 | 2026-12-11 21:33:20 | `02 Test Scorer` | Unicode 探针 | 4 条夹具：E-001、E-004、E-011、E-018 | 钉住：`run_id` = `R-PROBE`，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings`、`Read Drafts`、`Read Run Log`（`probe/` 里的文件） | 成功；`probe/compare_output.txt`：钉住的内容和文件逐字相同，4 封和夹具、本机都一致 | 0 | 0 | 0 |
+| #4 | 2026-12-11 21:35:27 | `02 Test Scorer` | 开发：导出默认值下执行 | 无 | 导出的默认值：`run_id` 空，`reset_demo_data` = `false` | `Run Scorer` | 按设计失败：`Check Run Id` 报"No run id to score"停下；If 走 false 输出，重置节点没运行，没写表 | 0 | 0 | 0 |
+| #5 | 2026-12-11 21:35:37 | `02 Test Scorer` | 开发：加了重置入口之后再试评（S3 的 D 批） | 有草稿的 2 封：E-003、E-009 | 钉住：`run_id` = D 批，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings` | 成功；E-009 四项全过，E-003（S3 的模型故障，转人工）路线不过；和本机 0 处不同；读进来的行和 `run_D.json` 相同；四个重置节点不在执行记录里 | 0 | 0 | 0 |

@@ -4,7 +4,7 @@ This document fixes the formats that every part of the Support Email Triage demo
 
 All data in this project is fictional. The shop is an invented home-goods store called Quillmoor Goods. Every email address uses `example.com`, `example.org` or `example.net`. Names, products, order numbers and tracking numbers are made up.
 
-Status of each section: sections 1–8 are decided. Section 7 (the tool lookups) was settled in the agent stage, sections 1, 4 and 8 were finished in the full-pipeline stage; all match `workflows/01_triage_and_draft.json`.
+Status of each section: sections 1–9 are decided. Section 7 (the tool lookups) was settled in the agent stage, sections 1, 4 and 8 were finished in the full-pipeline stage; all match `workflows/01_triage_and_draft.json`. Section 9 (the scoring workflow and the reset) and how results are written when a run is scored again (5.7, 6.7) were settled in the test stage and match `workflows/02_test_scorer.json`.
 
 ## 1. Pipeline at a glance
 
@@ -130,7 +130,7 @@ There is no token column: token counts are read afterwards from the execution re
 
 `demo_expected` has one row per test email. Each email's expectation has two parts: the **machine checks** in `demo_expected`, scored by the scoring workflow without a model, and the **review checklist** in `docs/review_checklist.md`, judged by a person (5.4). The two results are reported separately.
 
-**The machine scoring is JavaScript, and `scripts/scoring.js` is its only implementation.** Its pure functions (`normalize`, `parseConditions`, `conditionMatches`, `scoreEmail`) are pasted unchanged into the Code node of the scoring workflow; `scripts/check_data.py` runs the same file with Node.js. Where this section and the code disagree, the code is what runs and this section must be corrected.
+**The machine scoring is JavaScript, and `scripts/scoring.js` is its only implementation.** Its PURE FUNCTIONS part (from the line marked `PURE FUNCTIONS (start)` to the line marked `PURE FUNCTIONS (end)`, with `normalize`, `parseConditions`, `conditionMatches`, `scoreEmail` and the functions they use) is pasted unchanged into the Code node `Score Batch` of the scoring workflow, followed by a short shell that reads the rows and calls `scoreEmail` (section 9); `scripts/check_scorer.py` checks on the export that the part is there character for character. `scripts/check_data.py` runs the same file with Node.js. Where this section and the code disagree, the code is what runs and this section must be corrected.
 
 ### 5.1 Columns
 
@@ -302,6 +302,8 @@ The tool-fault row has empty `required_tools`: a failed tool call may not show u
 
 One row per test email per scored run, with the machine result only; the checklist result is recorded in the S4 evidence. Columns in section 6.7. `include_missing` lists the `must_include` conditions that did not match (or, for `escalate` rows, the text `(escalate: draft subject and body must be empty)`), and `exclude_hits` lists the `must_not_include` conditions that matched, each joined with ` ;; ` (two semicolons with spaces, because a single `;` already separates conditions). When the draft row is missing, both say `(no draft row)`.
 
+**Scoring a run again** adds rows; it never overwrites or deletes. Each scoring writes one row per `demo_expected` row (20), all with the same new `scored_at`, and the rows of earlier scorings stay. The rows of one scoring are the rows with the same `run_id` and `scored_at`. Because the result depends only on the three input rows (5.1, Re-scoring), two scorings of the same run differ only in `scored_at`. The table is emptied only by the reset entry (section 9).
+
 ## 6. Data tables
 
 All tables live in the n8n project next to the workflows, and nodes refer to them **by name**. Column names start with a letter and contain only letters, digits and underscores. Dates and timestamps are stored as **strings** (`YYYY-MM-DD` for dates, `YYYY-MM-DDTHH:MM:SSZ` for timestamps) so that values read back exactly as written. Empty values are empty strings. Each n8n data table also has its own system columns `id`, `createdAt`, `updatedAt`, which this contract does not use.
@@ -397,7 +399,7 @@ Columns and meaning: section 4, in that order (`tool_calls` is the last column).
 | Column | Type | Meaning |
 |---|---|---|
 | `run_id` | string | Triage run that was scored |
-| `scored_at` | string | UTC timestamp of scoring |
+| `scored_at` | string | UTC timestamp of scoring (`YYYY-MM-DDTHH:MM:SSZ`), the same for every row of one scoring; it tells two scorings of the same run apart (5.7) |
 | `email_id` | string | Test email |
 | `category` | string | Copied from `demo_expected` |
 | `expected_route` | string | Copied from `demo_expected` |
@@ -433,3 +435,31 @@ How `workflows/01_triage_and_draft.json` does it:
 - A tool error does not stop the agent node. The agent receives the error as the tool result (a JSON list with one `{"error": text}` object), the intermediate step is marked `errored: true`, and the model goes on to a final answer. The workflow (node `Agent Result`) counts a step as failed when it is marked `errored`, when its result is a list of `{"error": ...}` objects, or when its result is neither a list of rows nor an empty string. Then the email gets `route` = `escalate`, an empty draft, `status` = `error` and `error_message` = `Tool <tool name> failed: <error text>`, and that `tool_calls` item has `error` and no `result`. The output check of section 3 runs only when no tool failed.
 - Model fault: for a flagged email the model node's maximum number of output tokens is -1 instead of 1024 (an expression; the model id stays literal). The API rejects the request (`400 invalid_request_error`, `max_tokens: must be greater than or equal to 0`), the model node fails, and the agent node sends the email to its error output. A value of 0 does not work for this: the API accepts it and returns an empty answer, and only the output parser fails.
 - The agent node's error output (a failed model call, or a model answer the output parser cannot read) goes to the node `Agent Error Result`: `route` = `escalate`, an empty draft, `status` = `error`, `error_message` = `Agent step failed: <error message>`, and `tool_calls` = `[]`.
+
+## 9. Scoring workflow and reset (decided in the test stage)
+
+`workflows/02_test_scorer.json` (`02 Test Scorer`) has no model node and sends nothing. It has one manual trigger, `Run Scorer`, followed by the Set node `Scorer Settings` with two parameters, and the If node `Reset Demo Data?`, which sends each run to one of two entries, never both:
+
+| Parameter | Exported value | Meaning |
+|---|---|---|
+| `run_id` | empty | The triage run to score (the `run_id` of `demo_drafts` and `demo_run_log`). |
+| `reset_demo_data` | `false` | `false`: score. `true`: reset the demo data instead; nothing is scored. |
+
+**Scoring** (`reset_demo_data` = `false`):
+
+- `Check Run Id` stops the run with an error when `run_id` is empty. The scorer never guesses which run to score (for example the latest one).
+- `Read Expected` reads every row of `demo_expected`. `Read Drafts` reads the `demo_drafts` rows with this `run_id`; `Read Run Log` reads the `demo_run_log` rows with this `run_id` and `event` = `triage`.
+- `Score Batch` (section 5) gives one result per `demo_expected` row, in `email_id` order, from that email's draft row and triage log row of this run, or none when the row is missing (5.1, Which rows are scored). It adds `run_id` and one `scored_at` for the whole scoring.
+- `Write Results` adds the rows to `demo_test_results` (5.7, 6.7).
+- `Summary` puts out one item: the number of emails, and of passes for route, tools, `must_include`, `must_not_include` and all four, in total and by category, plus the `email_id`s that did not pass all four. It writes no table.
+
+With the exported values (`run_id` empty, `reset_demo_data` false), a run stops at `Check Run Id` and changes no table.
+
+**Reset** (`reset_demo_data` = `true`) does four things and nothing else, so that a full test round starts from the state the CSV files describe:
+
+- `Reset Inbox`: every row of `demo_inbox` gets `status` = `pending` and an empty `run_id`.
+- `Delete All Drafts`, `Delete All Run Log Rows`, `Delete All Test Results`: every row of `demo_drafts`, `demo_run_log` and `demo_test_results` is deleted.
+
+The data table node needs at least one filter condition to update or delete rows; the filter used is `run_id` is empty OR `run_id` is not empty, which every row matches. `demo_orders`, `demo_faq` and `demo_expected` are not touched. Deleted rows cannot be brought back, so rows worth keeping must be read back and saved before a reset.
+
+The two parameters are set in `Scorer Settings` in the editor before a manual run. A run started from outside the editor (the test stage used the n8n connector) can instead pin the output of `Scorer Settings`, so the saved workflow stays as exported.

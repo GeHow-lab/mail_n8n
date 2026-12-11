@@ -1,0 +1,12 @@
+1. pinned input actually used vs the files in evidence/S4/probe/
+   Scorer Settings  1 item(s) used, 1 in scorer_settings.json: identical
+   Read Drafts      4 item(s) used, 4 in read_drafts.json: identical
+   Read Run Log     4 item(s) used, 4 in read_run_log.json: identical
+2. and 3. the four probe emails
+   E-001-boundary-long-dash   n8n include_pass=True exclude_pass=True, fixture expects True/True: same; include_missing='' exclude_hits=''; all 13 result columns equal to local scoring.js: yes
+   E-004.T1-v-normalised      n8n include_pass=True exclude_pass=False, fixture expects True/False: same; include_missing='' exclude_hits='trk:none'; all 13 result columns equal to local scoring.js: yes
+   E-011-pass-1               n8n include_pass=True exclude_pass=True, fixture expects True/True: same; include_missing='' exclude_hits=''; all 13 result columns equal to local scoring.js: yes
+   E-018.T2-v-zero-width      n8n include_pass=True exclude_pass=False, fixture expects True/False: same; include_missing='' exclude_hits='Hollis|Brandt-Yee'; all 13 result columns equal to local scoring.js: yes
+   other rows: 16, all with '(no draft row)': True; run_id of every row R-PROBE: True
+result: OK
+exit=0

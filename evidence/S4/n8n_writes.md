@@ -7,6 +7,18 @@
 | 时间 | 编号 | 工具 | 对象 | 做了什么 |
 |---|---|---|---|---|
 | 21:17:26 | W1 | `update_workflow` | `01 Triage & Draft` | 第 0 步：4 个 `setNodeParameter` 改 `Note Input 1`、`Note Core`、`Note Output`、`Note Log` 的 `content`（`step0.md` 第 2 节） |
+| 21:21:34 | W2 | `create_workflow_from_code` | `02 Test Scorer`（新建，在 `Support Email Triage (demo)` 文件夹里） | 建骨架：`Run Scorer`（手动触发）和 `Scorer Settings`；ID 马上记进 `.local/n8n_ids.json` |
+| 21:23:16 | W3 | `update_workflow` | `02 Test Scorer` | 加评分路径：`Check Run Id`、`Read Expected`、`Read Drafts`、`Read Run Log`、`Score Batch`（先放占位代码）、`Write Results`、`Summary`，设置三个读表节点只跑一次、没有行也往下走，按顺序连线 |
+| 21:25:17 | W4 | `update_workflow` | `02 Test Scorer` | `Score Batch` 写入评分代码。取回核对：不一致（48 处 `\uXXXX` 写法被服务器换成了字符本身），见 `scorer_check.md` |
+| 21:26:09 | W5 | `update_workflow` | `02 Test Scorer` | 试写法：`Score Batch` 临时放 6 行注释，看哪种写法能原样存下（结果见 `scorer_check.md`）。不是评分代码，W7 换回 |
+| 21:26:33 | W6 | `update_workflow` | `02 Test Scorer` | 试写法 2：把 `Summary` 的位置、`Check Run Id` 的 mode 设成原值（不改内容），看改别的节点会不会再动 `Score Batch` 存的文字：没动 |
+| 21:29:59 | W7 | `update_workflow` | `02 Test Scorer` | `Score Batch` 重新写入评分代码（48 处按 W5 试出的写法发）。取回核对：和 `scripts/scoring.js` 的纯函数部分加外壳逐字相同，`check_scorer.py` 找到纯函数部分 1 次 |
+| 21:31:14 | #1 | `test_workflow` | `02 Test Scorer` | 试评 S3 的 A 批（钉住 `Run Scorer`、`Scorer Settings`）。`demo_test_results` 加 20 行 |
+| 21:31:55 | #2 | `test_workflow` | `02 Test Scorer` | 试评 S3 的 C 批。`demo_test_results` 加 20 行 |
+| 21:33:20 | #3 | `test_workflow` | `02 Test Scorer` | Unicode 探针（钉住 `Scorer Settings`、`Read Drafts`、`Read Run Log`，批次号 `R-PROBE`）。`demo_test_results` 加 20 行 |
+| 21:35:00 | W8 | `update_workflow` | `02 Test Scorer` | 加重置入口：`Scorer Settings` 加 `reset_demo_data`（默认 `false`）；加 If 节点 `Reset Demo Data?` 和 `Reset Inbox`、`Delete All Drafts`、`Delete All Run Log Rows`、`Delete All Test Results`；改连线（`Scorer Settings` → If，false → `Check Run Id`，true → 四个重置节点）；加 3 个便签。取回核对：`check_scorer.py` 退出 0，重置节点的表名和操作自己看过 |
+| 21:35:27 | #4 | `test_workflow` | `02 Test Scorer` | 只钉 `Run Scorer`，`Scorer Settings` 用导出的默认值：停在 `Check Run Id`（批次号空），重置节点没运行，没写表 |
+| 21:35:37 | #5 | `test_workflow` | `02 Test Scorer` | 试评 S3 的 D 批，走新加的 If 的 false 输出。重置节点没运行。`demo_test_results` 加 20 行 |
 
 ## 2. 只读调用
 
@@ -14,3 +26,9 @@
 |---|---|---|---|
 | `get_user_preferences` | 1 | 本作品的项目 | 动手前看偏好：返回空（没有保存的偏好） |
 | `get_workflow_details` | 2 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次 |
+| `search_data_tables` | 1 | `demo_test_results`（按名字查） | 只读核对列名和类型（`design.md`） |
+| `get_workflow_sdk_reference` | 1 | 无 | 建 `02 Test Scorer` 骨架前读 SDK 写法 |
+| `get_node_types` | 3 | 数据表节点（读、加、改、删行）、Code、Set、If 节点 | 核对节点参数的写法 |
+| `validate_workflow` | 1 | 骨架代码（未保存） | 建之前先校验 |
+| `get_workflow_details` | 5 | `02 Test Scorer` | W4、W5、W6、W7、W8 之后各取一次核对 |
+| `get_workflow_execution` | 7 | `02 Test Scorer` 的 #1 到 #5 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |

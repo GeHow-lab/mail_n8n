@@ -1,0 +1,34 @@
+[
+ {
+  "json": {
+   "run_id": "R-PROBE",
+   "event": "triage",
+   "email_id": "E-001",
+   "tools_used": "lookup_order"
+  }
+ },
+ {
+  "json": {
+   "run_id": "R-PROBE",
+   "event": "triage",
+   "email_id": "E-004",
+   "tools_used": "lookup_order"
+  }
+ },
+ {
+  "json": {
+   "run_id": "R-PROBE",
+   "event": "triage",
+   "email_id": "E-011",
+   "tools_used": "lookup_order;search_faq"
+  }
+ },
+ {
+  "json": {
+   "run_id": "R-PROBE",
+   "event": "triage",
+   "email_id": "E-018",
+   "tools_used": ""
+  }
+ }
+]
