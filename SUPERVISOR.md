@@ -157,6 +157,24 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - 执行者用同一条跟进链（`send --to dispatch:<上一次的编号>`）保留上下文，小补充 5 到 10 分钟。每次补充先写进 `evidence/S{n}/brief*.md` 并提交，再发信，审查者才看得到依据。
 - 合并前的手工补查写成了脚本，在本机 `.local/sup_s1/premerge_check.py`（不进 git；用法 `python3 .local/sup_s1/premerge_check.py main..HEAD`）。监工的探测脚本也在 `.local/sup_s1/`（`probe.js`、`probe7.js`、`probe8.js`、`natural.js`、`scan_marked.js`、`bad7.py`、`bad7_b.py`），S3 把评分放进工作流、S4 判误拦时可以接着用。
 
+### S2 开工（第四任监工，2026-12-11 18:03 UTC）
+
+**用户 2026-12-11 约 18:00 UTC 叫停了监工：监工做的和读的太多，S2 还没到返工，上下文已用到 88%。用户要先调整项目的做法，调整方案还没定。下面是事实和监工的建议，建议都没有经用户确认，以用户之后定的为准。**
+
+- 上下文花在哪（监工自己估的）：照"接手时按这个顺序读"整篇读了 HANDOFF、SUPERVISOR、plan、DECISIONS、本机状态文件，加上 contract 的大半和 S0 的几份证据，这是大头；为核对"Haiku 5.5 接不接受温度"加载了整个 `claude-api` 技能，一次就很长；写简报前查了脚本名单、评分脚本的调用方式。
+- 建议（没确认）：
+  - 接手只读 HANDOFF 的"现在在哪"和"下一步"、plan.md 里当前阶段那一小节和第 4.3 节、DECISIONS 里当前阶段的条目。DECISIONS 的旧条目、本机状态文件的旧记录、HANDOFF 里 S1 的经过，不整篇读，用到了再搜。
+  - 要查一个外部事实（型号参数、单价），派子代理去查，只拿结论回来，不在监工的对话里加载整份技能或文档。
+  - 读大文件先 `grep -n '^#'` 看标题，再按行号读要的那几节。
+  - HANDOFF 和本机状态文件越写越长，每个阶段结束时该把上一阶段的经过挪走，只留结论。
+- S2 开工时查清的几件事：
+  - 连接器的 `update_workflow` 是按操作改的（改某个节点的参数、加节点、连线），不用整份重发工作流。换写死的邮件只动那一个节点。
+  - 手动触发的工作流，`execute_workflow` 不能带输入，所以"换一封邮件"只能改节点再执行。
+  - `scripts/scoring.js` 可以直接在本机评分：`node scripts/scoring.js < jobs.json`，`score` 里每项给 `expected`（预期表的一行）、`draft`（`route`、`draft_subject`、`draft_body`、`reason`）、`log`（`tools_used`）。监工拿 5 封的 base 夹具试过，四项都过。
+  - Haiku 5.5 不接受非默认的温度（DECISIONS D-016）。
+  - 两个 S0 脚本的节点类型名单里已经有结构化输出解析器、Set、Code、If、Switch 等，S2、S3 要用的常见节点不用加名单。
+- 执行者中途提问时，答复用 `orca orchestration reply --id <消息编号> --body-file <文件>`，先答复再补记录，免得它干等。
+
 ## 预算
 
 - 模型额度 2 美元，花到 1.4 美元叫停。到 S0 结束花了 0.0036 美元。
