@@ -81,6 +81,26 @@ RESETS = [
             ("demo_test_results", "post_reset3.demo_test_results.json", "all rows"),
         ],
     },
+    {
+        "n": 4, "run": "#14", "exec": "02.exec14.reset4.json",
+        "before": [
+            ("demo_inbox", "tune2.demo_inbox.json", "`status` = `pending` (full read after rerun 2)",
+             ("status", "pending")),
+            ("demo_inbox", "tune2.demo_inbox.json", "`status` ≠ `pending` (same read)", ("status", "!pending")),
+            ("demo_drafts", "tune2.demo_drafts.json", "all rows (full read after rerun 2, `tuning/tune2_rows.json`)"),
+            ("demo_run_log", "tune2.demo_run_log.json", "all rows (same)"),
+            ("demo_test_results", "pre_reset4.demo_test_results.count.json",
+             "all rows (read before the reset, in its own turn)"),
+        ],
+        "after": [
+            ("demo_inbox", "post_reset4.demo_inbox.good.json", "`status` = `pending` and `run_id` = empty"),
+            ("demo_inbox", "post_reset4.demo_inbox.bad.json",
+             "`status` ≠ `pending` or `run_id` ≠ empty (≠ also matches null)"),
+            ("demo_drafts", "post_reset4.demo_drafts.json", "all rows"),
+            ("demo_run_log", "post_reset4.demo_run_log.json", "all rows"),
+            ("demo_test_results", "post_reset4.demo_test_results.json", "all rows"),
+        ],
+    },
 ]
 
 # Scoring executions of 02 Test Scorer after the reset entry was built (W8).
@@ -91,6 +111,8 @@ SCORINGS = [
     ("#5", "trial scoring, S3 run D", "02.exec5.summary.json", "02.exec5.score_D.nodes.json"),
     ("#8", "round 1, first scoring", "02.exec8.round1_score1.json", "02.exec8.round1_score1.json"),
     ("#9", "round 1, second scoring", "02.exec9.round1_score2.json", "02.exec9.round1_score2.json"),
+    ("#16", "round 2, first scoring", "02.exec16.round2_score1.json", "02.exec16.round2_score1.json"),
+    ("#17", "round 2, second scoring", "02.exec17.round2_score2.json", "02.exec17.round2_score2.json"),
 ]
 
 
