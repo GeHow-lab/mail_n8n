@@ -30,7 +30,8 @@
             点名的词只许出现在订单不是发件人的行里，而且是那条订单的人名或商品里的词；
             人判目标：kind 是 must_say / must_not_say，说明是一句英文，不带"四个词以内""同一句"这类规则用语，
             至少一个依据（basis）：订单依据的值等于订单表那一格，常见问题依据的引文是那条答案的逐字子串
-            （而且那条的主题在 faq_topics 里），格式约定依据指的那一节在 docs/contract.md 里存在；
+            （而且那条的主题在 faq_topics 里），格式约定依据指的那一节在 docs/contract.md 里存在、
+            引文（quote）是那一节正文的逐字子串（正文到下一个同级或更高级标题为止），没有引文报错；
             rationale 逐字等于机器目标说明用一个空格拼起来，再加一句列出人判目标编号的固定的话；
             faq_topics 在取值范围内，非空当且仅当要求 search_faq。
   fixtures  （S1-2）每个夹具都用 scoring.js 打分，两项结果和 violates（哪些机器目标不过）必须和夹具写的一样；
@@ -216,10 +217,21 @@ def run_scoring(jobs):
         raise ToolError("scoring.js 的输出不是 JSON：%s" % e)
 
 
-def contract_headings(path):
-    """docs/contract.md 里所有二到四级标题的文字（去掉 # 和空格），例如 '3.1 Route values'。"""
+def contract_sections(path):
+    """docs/contract.md 的二到四级标题（去掉 # 和空格，例如 '3.1 Route values'）-> 这一节的正文。
+    正文从标题的下一行起，到下一个同级或更高级的标题为止（含下级小节），原样保留，不做任何改写。"""
     with open(path, encoding="utf-8") as f:
-        return {m.group(1) for m in (HEADING_RE.match(line) for line in f) if m}
+        lines = f.read().split("\n")
+    heads = []
+    for i, line in enumerate(lines):
+        m = HEADING_RE.match(line)
+        if m:
+            heads.append((i, len(line) - len(line.lstrip("#")), m.group(1)))
+    out = {}
+    for k, (i, lvl, name) in enumerate(heads):
+        end = next((j for j, l2, _ in heads[k + 1:] if l2 <= lvl), len(lines))
+        out[name] = "\n".join(lines[i + 1:end])
+    return out
 
 
 def tkey(tid):
@@ -239,7 +251,7 @@ def basis_text(b):
         return "Order %s: `%s` = `%s`" % (b.get("order_id"), b.get("column"), b.get("value"))
     if b.get("type") == "faq":
         return '%s: "%s"' % (b.get("faq_id"), b.get("quote"))
-    return "docs/contract.md %s" % b.get("section")
+    return 'docs/contract.md %s: "%s"' % (b.get("section"), b.get("quote"))
 
 
 def render_checklist(expected, spec, inbox_by_id):
@@ -268,8 +280,8 @@ def render_checklist(expected, spec, inbox_by_id):
         "   - **Quote**: the words of the draft or reason that the result rests on, copied exactly. Write `none` when "
         "a `must_not_say` item passes because nothing related was written.",
         "3. **Basis** says where the statement comes from: a cell of `data/demo_orders.csv`, a passage quoted word "
-        "for word from an answer in `data/demo_faq.csv`, or a section of `docs/contract.md`. `scripts/check_data.py` "
-        "checks every basis on every run.",
+        "for word from an answer in `data/demo_faq.csv`, or a passage quoted word for word from a section of "
+        "`docs/contract.md`. `scripts/check_data.py` checks every basis on every run.",
         "4. Report the checklist results separately from the machine results (`demo_test_results`). An email passes "
         "overall only when all four machine checks pass and every item of that email passes.",
         "5. On escalate rows the draft must be empty (a machine check), so their items are about the reason.",
@@ -533,7 +545,7 @@ def main():
 
     # ---------- spec：case_spec.json 的结构（S1-2；条件归属在拿到 scoring.js 的结果后再查） ----------
     try:
-        headings = contract_headings(args.contract)
+        sections = contract_sections(args.contract)
     except OSError as ex:
         print("ERROR 读不了 %s：%s" % (args.contract, ex))
         return 2
@@ -651,10 +663,13 @@ def main():
                         else:
                             n_basis["faq"] += 1
                     elif typ == "contract":
-                        if set(b) != {"type", "section"}:
-                            rep.fail("spec", tid, "格式约定依据要写 section：%r" % b)
-                        elif b["section"] not in headings:
+                        if set(b) != {"type", "section", "quote"} or not str(b.get("quote", "")).strip():
+                            rep.fail("spec", tid, "格式约定依据要写 section 和非空的 quote（那一节里的一句或半句原文）：%r" % b)
+                        elif b["section"] not in sections:
                             rep.fail("spec", tid, "格式约定依据指的那一节 %r 在 docs/contract.md 里不存在" % b["section"])
+                        elif b["quote"] not in sections[b["section"]]:
+                            rep.fail("spec", tid, "格式约定依据的引文不是 docs/contract.md %s 正文的逐字子串：%r" % (
+                                b["section"], b["quote"]))
                         else:
                             n_basis["contract"] += 1
                     else:
@@ -1038,10 +1053,11 @@ def main():
             on_disk = f.read()
     except OSError:
         on_disk = None
+    checklist_rel = os.path.relpath(args.checklist, os.path.join(HERE, ".."))   # 输出里不带本机路径
     if on_disk is None:
-        rep.fail("checklist", args.checklist, "核对清单文件不存在：先跑 --write-checklist 生成")
+        rep.fail("checklist", checklist_rel, "核对清单文件不存在：先跑 --write-checklist 生成")
     elif on_disk != checklist:
-        rep.fail("checklist", args.checklist, "核对清单和按 case_spec.json 重新生成的不是逐字节相同（不许手改，改了 case_spec 要重新生成）")
+        rep.fail("checklist", checklist_rel, "核对清单和按 case_spec.json 重新生成的不是逐字节相同（不许手改，改了 case_spec 要重新生成）")
 
     fx_count = {eid: sum(c.values()) for eid, c in per_email.items()}
     if args.write_coverage:

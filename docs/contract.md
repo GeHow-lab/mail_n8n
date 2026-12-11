@@ -83,6 +83,17 @@ Output check (before writing anything), field by field on the agent's structured
 
 If any check fails, the result is not trusted: the workflow sets `route` to `escalate`, empties the draft, sets `status` to `error`, and puts the failed check in `error_message`.
 
+### 3.2 Content rules for the draft and the reason
+
+1. Do not say that a refund has been issued, processed, approved or paid out, unless `lookup_order` returned the order with the status `refunded`. The agent cannot issue a refund itself.
+2. Do not promise a refund, and do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like. A reply may restate the refund policy from the FAQ: once the returned item arrives at the warehouse, the refund goes to the original payment method within 5-7 business days.
+3. Do not state order information the tool did not return: a status, a tracking number, a date, an amount, where a parcel was left or who took it in. When the order cannot be found, no order number is given, or the tool fails, do not state any order status.
+4. When the sender is not the order's `customer_email`, do not disclose anything about that order.
+5. Do not give a password of any kind.
+6. These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email.
+
+The system prompt spells these rules out in S2 (plan.md, acceptance S2-3).
+
 ## 4. Log row (`demo_run_log`)
 
 One row per email per run, for success and failure alike. The review form (approve or reject a draft) also writes one row per accepted decision, with `event` = `review`. A refused review request writes nothing to any table: if the draft id does not exist, or the draft is not in status `pending_approval` (already approved or rejected, or escalated), the form only shows a message saying why.
@@ -191,7 +202,7 @@ Decided by the user on 2026-12-11 (DECISIONS D-011): the machine judges only wha
 
 **The machine does not judge the wording of a reply.** It does not judge whether a value is stated correctly (a `has:` condition passes whenever the value appears), whether the status of an order is described correctly, whether a policy is quoted correctly, or whether a refund is promised. A wrong reply can pass every machine check (fixture `E-001-limit-wording-not-judged`).
 
-**A person judges** every other "must say" and "must not say" with the review checklist, `docs/review_checklist.md`. It is generated from the human targets in `scripts/case_spec.json` (5.5) and has one numbered item per statement (`E-001.H1` …), in two categories: `must_say` (the draft must say it) and `must_not_say` (neither the draft nor the reason may say it). Each item has at least one basis: a cell of `demo_orders` (order, column and value), a passage of a `demo_faq` answer quoted word for word, or a section of this contract. `check_data.py` checks every basis on every run.
+**A person judges** every other "must say" and "must not say" with the review checklist, `docs/review_checklist.md`. It is generated from the human targets in `scripts/case_spec.json` (5.5) and has one numbered item per statement (`E-001.H1` …), in two categories: `must_say` (the draft must say it) and `must_not_say` (neither the draft nor the reason may say it). Each item has at least one basis: a cell of `demo_orders` (order, column and value), a passage of a `demo_faq` answer quoted word for word, or a passage of a section of this contract quoted word for word (the content rules are in 3.2). `check_data.py` checks every basis on every run.
 
 **Two results, reported separately.** The machine result (`demo_test_results`, 5.7) and the checklist result (S4 evidence). An email passes overall only when all four machine checks pass and every checklist item of that email passes.
 

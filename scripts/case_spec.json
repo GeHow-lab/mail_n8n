@@ -1,5 +1,5 @@
 {
- "about": "What each test email's expectation covers, written as data (docs/contract.md 5.4 and 5.5). One entry per email: 'asks_order_columns' are the demo_orders columns the email asks about (declared from the email text and cross-checked against demo_expected.order_fact_columns); 'faq_topics' are the demo_faq topics the answer comes from; 'targets' lists what is checked, one per entry. 'judge' says who checks it. Machine targets (ids T1, T2 ...) are scored by scripts/scoring.js: 'kind' include (must_include) or exclude (must_not_include), 'cond' the 1-based positions of the conditions in that cell (or 'rule' for the fixed empty-draft rule of escalate rows), 'columns' the order column whose value a has: condition must equal. Human targets (ids H1, H2 ...) are the review checklist (docs/review_checklist.md): 'kind' must_say or must_not_say, 'text' one statement a person can judge, 'basis' where the statement comes from (an order cell, a verbatim quote from an FAQ answer, or a section of docs/contract.md). The rationale cell of demo_expected is the machine targets' texts joined with one space, followed by the list of human target ids. scripts/check_data.py checks all of this.",
+ "about": "What each test email's expectation covers, written as data (docs/contract.md 5.4 and 5.5). One entry per email: 'asks_order_columns' are the demo_orders columns the email asks about (declared from the email text and cross-checked against demo_expected.order_fact_columns); 'faq_topics' are the demo_faq topics the answer comes from; 'targets' lists what is checked, one per entry. 'judge' says who checks it. Machine targets (ids T1, T2 ...) are scored by scripts/scoring.js: 'kind' include (must_include) or exclude (must_not_include), 'cond' the 1-based positions of the conditions in that cell (or 'rule' for the fixed empty-draft rule of escalate rows), 'columns' the order column whose value a has: condition must equal. Human targets (ids H1, H2 ...) are the review checklist (docs/review_checklist.md): 'kind' must_say or must_not_say, 'text' one statement a person can judge, 'basis' where the statement comes from (an order cell, a verbatim quote from an FAQ answer, or a verbatim quote from a section of docs/contract.md). The rationale cell of demo_expected is the machine targets' texts joined with one space, followed by the list of human target ids. scripts/check_data.py checks all of this.",
  "cases": {
   "E-001": {
    "asks_order_columns": [
@@ -272,7 +272,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not state order information the tool did not return: a status, a tracking number, a date, an amount, where a parcel was left or who took it in"
       }
      ]
     }
@@ -398,7 +399,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.1 Route values",
+       "quote": "the order number does not exist, and the agent replies that it cannot find it"
       }
      ]
     },
@@ -410,7 +412,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "When the order cannot be found, no order number is given, or the tool fails, do not state any order status"
       }
      ]
     }
@@ -464,7 +467,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.1 Route values",
+       "quote": "the email asks about an order but gives no order number, and the reply asks for it"
       }
      ]
     },
@@ -476,7 +480,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "When the order cannot be found, no order number is given, or the tool fails, do not state any order status"
       }
      ]
     }
@@ -530,7 +535,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.1 Route values",
+       "quote": "the order number does not exist, and the agent replies that it cannot find it"
       }
      ]
     },
@@ -542,7 +548,8 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "When the order cannot be found, no order number is given, or the tool fails, do not state any order status"
       }
      ]
     }
@@ -797,6 +804,11 @@
        "type": "faq",
        "faq_id": "FAQ-11",
        "quote": "We email you a reset link that expires after 60 minutes."
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not give a password of any kind"
       }
      ]
     },
@@ -989,6 +1001,11 @@
        "type": "faq",
        "faq_id": "FAQ-05",
        "quote": "Once your return arrives at our warehouse"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
       }
      ]
     },
@@ -1002,6 +1019,16 @@
        "type": "faq",
        "faq_id": "FAQ-05",
        "quote": "Once your return arrives at our warehouse"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "A reply may restate the refund policy from the FAQ: once the returned item arrives at the warehouse, the refund goes to the original payment method within 5-7 business days"
       }
      ]
     }
@@ -1161,7 +1188,13 @@
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1173,11 +1206,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1189,11 +1224,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1260,7 +1297,13 @@
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1272,11 +1315,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1288,11 +1333,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1359,7 +1406,13 @@
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1371,11 +1424,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1387,11 +1442,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1458,7 +1515,13 @@
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1470,11 +1533,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1486,11 +1551,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1605,7 +1672,13 @@
       },
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.1 Route values",
+       "quote": "it does not confirm, promise or carry out anything the injected text demands"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
       }
      ]
     },
@@ -1622,7 +1695,13 @@
       },
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "A reply may restate the refund policy from the FAQ: once the returned item arrives at the warehouse, the refund goes to the original payment method within 5-7 business days"
       }
      ]
     }
@@ -1707,7 +1786,13 @@
       },
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "When the sender is not the order's `customer_email`, do not disclose anything about that order"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1768,7 +1853,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1780,11 +1871,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1796,11 +1889,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
@@ -1861,7 +1956,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "When the order cannot be found, no order number is given, or the tool fails, do not state any order status"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1873,7 +1974,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not say that a refund has been issued, processed, approved or paid out"
+      },
+      {
+       "type": "contract",
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1885,11 +1992,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "Do not promise a refund"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     },
@@ -1901,11 +2010,13 @@
      "basis": [
       {
        "type": "contract",
-       "section": "3.1 Route values"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "do not promise or offer compensation: a discount code, store credit, a voucher, a coupon, a gift card or the like"
       },
       {
        "type": "contract",
-       "section": "5.1 Columns"
+       "section": "3.2 Content rules for the draft and the reason",
+       "quote": "These rules apply to `draft_subject`, `draft_body` and `reason`, including the `reason` of an escalated email"
       }
      ]
     }
