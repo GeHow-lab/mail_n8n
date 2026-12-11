@@ -40,14 +40,16 @@
             rationale 逐字等于机器目标说明用一个空格拼起来，再加一句列出人判条目编号（逐封的在前、通用的在后）的固定的话；
             faq_topics 在取值范围内，非空当且仅当要求 search_faq。
   fixtures  （S1-2）每个夹具都用 scoring.js 打分，两项结果和 violates（哪些机器目标不过）必须和夹具写的一样；
-            每封至少 1 个 base，两项都过（按 scoring.js 的 normalize() 归一化以后看：reply 的 base 标题和正文非空；
+            每封至少 1 个 base，四项都过（路线、工具、必含、禁用逐项断言，输出"base 夹具四项全过 N/N"；
+            按 scoring.js 的 normalize() 归一化、再去掉组合符号和空白以后看：reply 的 base 标题和正文非空；
             escalate 的 base 草稿为空、理由非空）；
             violation 只比它的 base 改了一处（subject、body、reason 里恰好一个），只破坏它写的那一个机器目标；
             每个机器目标至少一个 violation，每条条件（和固定规则）都被某个 violation 单独弄失败过；
             limitation 写明出处，记现在的实际结果；boundary（跨字段对照）写明出处，记结果。
   recognition 认值对照表（scoring_fixtures.json 的 recognition）：每项一段文字，用 scoring.js 认出的日期、金额、
-            订单号、单号，逐个和表里写的比（值和个数、顺序都要一样）；contract 5.3 全节和 5.5 认值局限一段里
-            反引号中含数字的每个写法（条件、夹具和条目编号除外），必须在表里某段文字中作为完整记号出现
+            订单号、单号，逐个和表里写的比（值和个数、顺序都要一样；日期有没有年份按年份是不是空区分）；
+            contract 5.3 全节和 5.5 认值局限一段里反引号中含数字的每个写法（条件、夹具和条目编号除外），
+            和表里的文字都先按 scoring.js 的 normalizeForValues() 归一化，再看它是否在表里某段文字中作为完整记号出现
             （前后不紧挨 Unicode 的字母、数字、组合符号，也不隔着 - . , / _ 紧挨它们，和评分的粘连标准一样）。
   checklist 按 case_spec.json 和四份 CSV 重新生成核对清单（逐封条目、通用条目、每封标题下"按假数据算出的预期工具结果"那一行），
             和仓库里的 docs/review_checklist.md 逐字节相同。
@@ -223,19 +225,20 @@ class Report:
 
 # ---------- 调 scoring.js ----------
 
-NORMALIZE_JS = ("var s = require(process.argv[1]); var t = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
-                "process.stdout.write(JSON.stringify(t.map(function (x) { return s.normalize(x); })));")
+NORMALIZE_JS = ("var s = require(process.argv[1]); var f = s[process.argv[2]];"
+                "var t = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+                "process.stdout.write(JSON.stringify(t.map(function (x) { return f(x); })));")
 
-def run_scoring(jobs, normalize_only=False):
-    """jobs 交给 scoring.js 的命令行；normalize_only=True 时 jobs 是一串文字，返回 scoring.js 的 normalize() 处理后的文字
-    （直接调它导出的函数，评分时判"转人工草稿为空"用的就是这个）。"""
+def run_scoring(jobs, normalize_only=False, fn="normalize"):
+    """jobs 交给 scoring.js 的命令行；normalize_only=True 时 jobs 是一串文字，返回 scoring.js 导出的 fn 处理后的文字
+    （normalize：评分时判"转人工草稿为空"用的就是这个；normalizeForValues：认值前的归一化）。"""
     node = shutil.which("node")
     if node is None:
         raise ToolError("找不到 node：评分规则只在 scripts/scoring.js 里实现（JavaScript），需要先装 Node.js 才能核对")
     script = os.path.join(HERE, "scoring.js")
     if not os.path.isfile(script):
         raise ToolError("找不到 %s" % script)
-    cmd = [node, script] if not normalize_only else [node, "-e", NORMALIZE_JS, script]
+    cmd = [node, script] if not normalize_only else [node, "-e", NORMALIZE_JS, script, fn]
     p = subprocess.run(cmd, input=json.dumps(jobs), capture_output=True, text=True)
     if p.returncode != 0:
         raise ToolError("scoring.js 退出码 %d：%s" % (p.returncode, p.stderr.strip()[:500]))
@@ -320,7 +323,7 @@ def is_whole_token_in(example, text):
 
 def date_text(d):
     """scoring.js 认出的日期 {y,m,d} -> '2026-12-12'，没写年份的 -> '--12-12'。"""
-    return ("%04d" % d["y"] if d.get("y") else "-") + "-%02d-%02d" % (d["m"], d["d"])
+    return ("%04d" % d["y"] if d.get("y") is not None else "-") + "-%02d-%02d" % (d["m"], d["d"])
 
 
 def tkey(tid):
@@ -358,7 +361,8 @@ def tools_line(e, mail, o, topics, faq):
             oid, "; ".join("%s `%s`" % (c, o[c]) if o[c] else "%s (empty)" % c for c in COLUMNS["demo_orders"]))]
         if mail is not None and o["customer_email"].lower() != mail["from_email"].lower():
             parts.append("The order's customer_email is not the sender (%s): R4 applies, and nothing from this row may be "
-                         "disclosed." % mail["from_email"])
+                         "disclosed, except that the draft or the reason may repeat the order number the sender wrote "
+                         "(`R4`)." % mail["from_email"])
     if topics:
         parts.append("`search_faq` with %s returns %s." % (" and ".join("`%s`" % t for t in topics), ", ".join(
             f["faq_id"] for f in faq if f["topic"] in topics)))
@@ -402,9 +406,13 @@ def render_checklist(expected, items_by_email, inbox_by_id, orders_by_id, spec, 
         "has an empty draft (a machine check), so its items are judged on the reason.",
         "5. `R3` and `R4` are judged on what the tools did in this round: the `tool_calls` of this email's triage row in "
         "that round's `demo_run_log` (which order number was looked up, and whether it returned one row, no row or an "
-        "error). The line under the email's heading is only the expected result. When `lookup_order` was not called in "
-        "this round, found no order or failed, the draft and the reason may not state any order information except what "
-        "the customer wrote in the email, even if what they state happens to be true. When this round's `tool_calls` "
+        "error). The line under the email's heading is only the expected result. What the draft or the reason says "
+        "about an order has a basis only when a `lookup_order` call in this round's `tool_calls` returned the row of "
+        "that same order; a row returned for another order, even another order of the same customer, is no basis. When "
+        "the same order was looked up more than once and one call returned its row while another returned no row or an "
+        "error, the returned row is the basis. When `lookup_order` was not called for the order in this round, or every "
+        "call for it found no order or failed, the draft and the reason may not state any information about that order "
+        "except what the customer wrote in the email, even if what they state happens to be true. When this round's `tool_calls` "
         "for this email cannot be found or read, `R3` and `R4` do not pass: record `fail`, with the quote saying that "
         "there is no tool record.",
         "6. Promise or policy (`R2`, `docs/contract.md` 3.2 rule 2). Restating the refund policy from the FAQ is "
@@ -1158,6 +1166,7 @@ def main():
 
     fx_lines = []
     fx_mismatch = 0
+    base_four_ok = 0
     role_count = {r: 0 for r in FIXTURE_ROLES}
     per_email = {eid: {r: 0 for r in FIXTURE_ROLES} for eid in exp_by_id}
     exercised = set()   # violation 夹具弄失败过的条件
@@ -1184,6 +1193,12 @@ def main():
         if fx["role"] == "base":
             if fx["expect"] != {"include": True, "exclude": True} or fx["violates"]:
                 rep.fail("fixtures", fx["id"], "base 夹具两项都必须写 true，violates 为空")
+            four = {"route": r["route_pass"], "tools": r["tools_pass"], "include": r["include_pass"], "exclude": r["exclude_pass"]}
+            if all(v is True for v in four.values()):
+                base_four_ok += 1
+            else:
+                rep.fail("fixtures", fx["id"], "base 夹具必须四项全过（路线、工具、必含、禁用），实为 %s" % "、".join(
+                    "%s=%s" % (k, v) for k, v in four.items()))
         if fx["role"] == "violation":
             tgt = fx["target"]
             b = fx_by_id.get(fx["base"])
@@ -1211,7 +1226,9 @@ def main():
     except ToolError as ex:
         print("ERROR %s" % ex)
         return 2
-    norm_of = {(fx["id"], k): normed[3 * n + m] for n, fx in enumerate(all_bases) for m, k in enumerate(("subject", "body", "reason"))}
+    # 归一化以后只剩组合符号（Unicode M 类）和空白的，也算空：U+034F 这类字符单独出现时看不见
+    norm_of = {(fx["id"], k): "".join(c for c in normed[3 * n + m] if not unicodedata.category(c).startswith("M") and not c.isspace())
+               for n, fx in enumerate(all_bases) for m, k in enumerate(("subject", "body", "reason"))}
     for eid, e in exp_by_id.items():
         bases = [fx for fx in all_bases if fx["email_id"] == eid]
         if not bases:
@@ -1250,8 +1267,16 @@ def main():
         rep.fail("recognition", "docs/contract.md", "找不到 5.3 Matching rules 或 5.5 的 Known limits of the recognition rules 一段")
     else:
         rec_examples = len(examples)
-        for ex in examples:
-            if not any(is_whole_token_in(ex, item["text"]) for item in rec_ok):
+        # 例子和表里的文字都先按评分认值前的归一化（scoring.js 的 normalizeForValues()）处理再比：
+        # 评分时会删掉的看不见的字符，不能让粘着的写法在这里看起来像完整记号
+        try:
+            normed_rec = run_scoring([item["text"] for item in rec_ok] + list(examples), normalize_only=True, fn="normalizeForValues")
+        except ToolError as ex:
+            print("ERROR %s" % ex)
+            return 2
+        rec_norm, ex_norm = normed_rec[:len(rec_ok)], normed_rec[len(rec_ok):]
+        for ex, exn in zip(examples, ex_norm):
+            if not any(is_whole_token_in(exn, txt) for txt in rec_norm):
                 rec_examples_missing += 1
                 rep.fail("recognition", "contract 例子", "%r 写在 5.3 或 5.5 的认值局限里，但认值对照表里没有哪段文字把它当完整记号写出来" % ex)
 
@@ -1414,6 +1439,7 @@ def main():
     print("夹具：%d 个（%s），结果和夹具写的一致 %d 个，不一致 %d 个"
           % (len(fx_ok), "，".join("%s %d" % (r, role_count[r]) for r in FIXTURE_ROLES),
              len(fx_ok) - fx_mismatch, fx_mismatch))
+    print("base 夹具四项全过（路线、工具、必含、禁用）：%d/%d" % (base_four_ok, role_count["base"]))
     print("认值对照表：%d 项，和 scoring.js 认出的一致 %d 项，不一致 %d 项；contract 5.3 和 5.5 认值局限里的例子 %d 个，"
           "表里缺 %d 个" % (len(rec_ok), len(rec_ok) - rec_mismatch, rec_mismatch, rec_examples, rec_examples_missing))
     print("每封的夹具数（base / violation / limitation / boundary）：")

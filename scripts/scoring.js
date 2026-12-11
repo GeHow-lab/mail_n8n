@@ -133,11 +133,11 @@ var SCORING_MONTHS = [['january', 'jan'], ['february', 'feb'], ['march', 'mar'],
   ['november', 'nov'], ['december', 'dec']];
 var SCORING_ALL_MONTHS = SCORING_MONTHS.map(function (m) { return m.join('|'); }).join('|');
 // A: December 12 / Dec. 12th, 2026 / Dec.12   B: 12 December / 12th of Dec 2026   C: 2026-12-12 / 2026/12/12
-// D: 12/12 / 12/12/2026 (month first)
+// D: 12/12/2026 (month first; the year is required, so 12/12 alone is not a date)
 var SCORING_DATE_RE = '\\b(' + SCORING_ALL_MONTHS + ')(?:\\. ?| )([0-9]{1,2})(?:st|nd|rd|th)?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
   '|\\b([0-9]{1,2})(?:st|nd|rd|th)? (?:of )?(' + SCORING_ALL_MONTHS + ')\\b\\.?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
   '|\\b([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?![0-9])' +
-  '|(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?(?![0-9/])';
+  '|(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})(?![0-9/])';
 
 function monthNumber(name) {
   var n = asciiLower(name);
@@ -175,7 +175,7 @@ function findDates(normText) {
     if (g[1]) { form = 'A'; m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }
     else if (g[4]) { form = 'B'; d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
     else if (g[7]) { form = 'C'; y = +g[7]; m = +g[8]; d = +g[9]; }
-    else { form = 'D'; m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
+    else { form = 'D'; m = +g[10]; d = +g[11]; y = +g[12]; }
     if (dateIsGlued(normText, g.index, g.index + g[0].length, form, y !== null)) continue;
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });
   }
@@ -199,12 +199,16 @@ function canonicalAmount(intPart, fracPart) {
 // allowed, or none). Two amounts with a marker before them joined by '-' are two amounts ('$75-$80',
 // 'USD6.95-USD14.95', '$.99-$6.95'). A '-' or '+' right before the whole amount (before the marker, or before the
 // number when the marker is after it) makes it a value on no list ('?-$75', '?-75 dollars'), except the '-' of
-// such a range.
+// such a range. So does a code of three capital letters other than USD right before or after the whole amount
+// ('?$75 CAD', '?CAD $75', '?75 dollars CAD').
 var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
 // The endpoints of a range: an amount with '$', 'US$' or 'USD' before it (one space allowed), written as at the
 // start of findAmounts(). Left: at the end of the text before the '-'. Right: right after the '-'.
 var SCORING_RANGE_LEFT_RE = /(?:\$ ?|(?<![\p{L}\p{N}\p{M}])[Uu][Ss][Dd] ?)(?:[0-9]|[.,](?=[0-9]))+-$/u;
 var SCORING_RANGE_RIGHT_RE = /^-(?:\$|[Uu][Ss]\$|[Uu][Ss][Dd]) ?(?:[0-9]|\.[0-9])/u;
+// A currency code (three capital ASCII letters as a whole word, one space or none) before or after an amount.
+var SCORING_CODE_BEFORE_RE = /(?<![\p{L}\p{N}\p{M}])([A-Z]{3}) ?$/u;
+var SCORING_CODE_AFTER_RE = /^ ?([A-Z]{3})(?![\p{L}\p{N}\p{M}])/u;
 // Length of a marker word ('usd', 'dollar', 'dollars'; one space or none before it) right at the start of s,
 // when no letter, digit or mark follows it; else 0.
 function amountWordLength(s) {
@@ -243,6 +247,10 @@ function findAmounts(normText) {
     var nextAmount = pre && SCORING_RANGE_RIGHT_RE.test(t.slice(end));
     var glued = nextAmount ? 0 : gluedTailLength(t, end);
     if (glued) { bad = true; end += glued; }
+    var codeBefore = bad ? null : SCORING_CODE_BEFORE_RE.exec(t.slice(0, start));   // CAD $75
+    if (codeBefore && codeBefore[1] !== 'USD') { bad = true; start -= codeBefore[0].length; }
+    var codeAfter = bad || nextAmount ? null : SCORING_CODE_AFTER_RE.exec(t.slice(end));   // $75 CAD
+    if (codeAfter && codeAfter[1] !== 'USD') { bad = true; end += codeAfter[0].length; }
     if (bad) {
       out.push('?' + t.slice(start, end));
       if (re.lastIndex < end) re.lastIndex = end;
