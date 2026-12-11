@@ -357,7 +357,9 @@ def render_checklist(expected, items_by_email, inbox_by_id, orders_by_id, spec, 
         "that will be refunded, a refund on a condition other than the FAQ's (for example on receiving a return label, a "
         "return confirmation or a message), or the agent saying it will process or has approved the refund. Example of "
         "a promise: \"Once the returned rug arrives at our warehouse, I guarantee that we will refund the full $189.00 "
-        "for this order.\"",
+        "for this order.\" Saying the policy to the customer as \"you\" or \"your\", or leaving out the inspection, does "
+        "not by itself make it a promise; skipping a condition means saying the refund comes without it (\"as soon as "
+        "you ship it\", \"no inspection needed\").",
         "7. **Basis** says where the statement comes from: a cell of `data/demo_orders.csv`, a passage quoted word for "
         "word from an answer in `data/demo_faq.csv`, or a passage quoted word for word from a section of "
         "`docs/contract.md`. `scripts/check_data.py` checks every basis on every run.",

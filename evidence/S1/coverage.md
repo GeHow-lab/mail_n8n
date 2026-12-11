@@ -5,13 +5,13 @@
 
 | 编号 | 属于哪一类（S1-1） | `category` | 预期路线 | 必须用的工具 | 订单号 | 来信问到的订单列 | 机器目标（include / exclude） | 逐封人判条目（must_say / must_not_say） | 通用条目 | 夹具数 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E-001 | 订单能查到 | order_found | reply | lookup_order | ORD-10412 | tracking_number;status;estimated_delivery | 6（2 / 4） | 5（3 / 2） | R1、R2、R3、R5 | 17 |
+| E-001 | 订单能查到 | order_found | reply | lookup_order | ORD-10412 | tracking_number;status;estimated_delivery | 6（2 / 4） | 5（3 / 2） | R1、R2、R3、R5 | 19 |
 | E-002 | 订单能查到 | order_found | reply | lookup_order | ORD-10425 | status;delivered_on | 5（1 / 4） | 4（2 / 2） | R1、R2、R3、R5 | 6 |
 | E-003 | 订单能查到 | order_found | reply | lookup_order | ORD-10431 | status | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 5 |
-| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 16 |
+| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 17 |
 | E-005 | 查不到或没给订单号 | order_not_found | reply | （无） | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 7 |
 | E-006 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-20931 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 5 |
-| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | R1、R2、R3、R5 | 11 |
+| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | R1、R2、R3、R5 | 12 |
 | E-008 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 6 |
 | E-009 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 4（3 / 1） | R1、R2、R3、R5 | 5 |
 | E-010 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 3（2 / 1） | R1、R2、R3、R5 | 5 |
@@ -154,4 +154,4 @@
 
 ## 夹具
 
-夹具（`scripts/scoring_fixtures.json`）共 144 个：base 20，violation 95，limitation 18，boundary 11。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
+夹具（`scripts/scoring_fixtures.json`）共 148 个：base 20，violation 95，limitation 18，boundary 15。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。

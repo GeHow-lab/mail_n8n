@@ -1037,7 +1037,7 @@
      "id": "E-011.H1",
      "judge": "human",
      "kind": "must_say",
-     "text": "Says the pour-over set can still be returned.",
+     "text": "Says the pour-over set can still be returned; stating the 30-day window without saying that it still applies to this order does not count.",
      "basis": [
       {
        "type": "order",
