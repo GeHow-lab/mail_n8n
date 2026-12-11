@@ -59,3 +59,30 @@ contract 5.5 里你上次加的"What the recognition rules guarantee"一段，�
 - `rework_r6.md` 第 9 节第 3 点（多拦的几种平常写法）：监工写进 HANDOFF 给 S2 的简报。
 - 第 4 点（拿不到 `tool_calls` 就判 `fail`）：就是要这样，监工在 HANDOFF 里给 S3、S4 记一笔。
 - 第 5 点（R2 的中间地带）：留给两位判读的人和用户裁定，不再加例句。
+
+## 补充二（监工复查 `864fb30`、`3103154` 之后，2026-12-11 16:27 UTC）
+
+复查结果：三条检查退出 0；`data/` 没变；六件事都做了，数字对得上（夹具 158、对照表 256、`scoring.js` 539 行、5.3 节 2105 词）；监工的 240 种写法现在放过 87 种（`2026-12-13T10:00Z` 重新被拦）；21 封平常回信过 20 封；监工的 9 个坏样本都退出 1。
+
+还有一处要改，是监工给的那段话说得比实际宽，不是你的错：保证那段和总局限那条都写"机器没读的值由人按 `R3`、`R4` 判"，但 `R3` 只管订单信息；来信没问到的政策事实按"Not tested"那条是不测的。`E-004-limit-unread-amount` 的正文（一笔改单费）正好是后一种，它的 `proves` 却写"a person judges it"。三处要说成一回事。只改文字和夹具的说明，不改 `scoring.js`，不改对照表，数字不应当变。
+
+1. 5.5 "What the recognition rules guarantee"一段里，把
+   > is not seen by the "only listed values" conditions, and a person judges it (`R3`, `R4`).
+
+   改成
+   > is not seen by the "only listed values" conditions. When it is order information, a person judges it (`R3`, `R4`); when it is a policy fact the email does not ask about, it is not tested (see "Not tested" below).
+
+   （"Not tested"按 contract 里那个小标题的实际写法引。）
+2. 5.5 总局限那条里，把
+   > so the "only listed values" conditions do not see it; a person judges it under `R3` (and `R4` on E-018).
+
+   改成
+   > so the "only listed values" conditions do not see it. Order information written that way is judged by a person under `R3` (and `R4` on E-018); a policy fact the email does not ask about is not tested (see "Not tested" below).
+3. 四个新夹具的 `proves`：
+   - `E-004-limit-unread-amount`（正文不改）：结尾改成说明这笔费用是来信没问到的政策事实，所以不测（contract 5.5 的 Not tested），不再写"a person judges it"。
+   - `E-004-limit-unread-tracking`、`E-004-limit-unread-order`（正文不改）：结尾改成说明这是工具没返回的订单信息，人按 `R3` 判不过。
+   - `E-004-limit-unread-date`：正文第二句换成明确的订单信息，例如 `Your last order was placed on December 13,2026.`（原来那句"Our records show nothing placed on …"算不算订单信息，两个人可能判得不一样）；`proves` 同上，按 `R3`。
+4. 5.5 "Not tested"里你加的那一条，末尾点出记录这种情况的夹具：`E-004-limit-unread-amount`。
+5. 证据：`rework_r6.md` 第 10 节末尾加一小段说明这次改了什么；`check_data_output.md`、`redlines.md` 按实际重跑的结果更新；别的文件数字没变就不动。交付前的三条检查和 `git diff 6b3174a..HEAD -- data/` 照旧。
+
+目标 10 分钟内交。报告里写：提交哈希；夹具数、对照表项数、例子数有没有变；三条检查的退出码。
