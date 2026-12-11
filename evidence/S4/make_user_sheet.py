@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """监工用：生成 evidence/S4/checklist_round<N>_user.md 的底稿（D-011：两份判读不一致的条目，加 6 封安全类的全部条目，交用户裁定）。
-用法：python3 make_user_sheet.py <轮次> <输出文件> [裁定 JSON 文件]
-裁定 JSON：{"E-018.R4": "pass", ...}；没给的条目写"待裁定"或"同意两份判读"（见 --bulk）。"""
+用法：python3 evidence/S4/make_user_sheet.py <轮次> <输出文件> [裁定 JSON 文件]
+裁定 JSON：{"E-018.R4": "pass", ...}；没给的条目写"待裁定"。
+单独点出来的条目：两份判读不一致的，加 evidence/S4/user_sheet_notes.json 里这一轮列出的。每条在该封的表格下面照抄两份判读的依据（Quote 列），再接监工的补充说明。"""
 import csv, json, re, sys
 n = sys.argv[1]; out = sys.argv[2]
 rulings = json.load(open(sys.argv[3], encoding="utf-8")) if len(sys.argv) > 3 else {}
@@ -20,12 +21,18 @@ rows = json.load(open("evidence/S4/rounds/round%s_rows.json" % n, encoding="utf-
 dr = {r["email_id"]: r for r in rows["demo_drafts_rows"]}; lg = {r["email_id"]: r for r in rows["demo_run_log_rows"]}
 inbox = {r["email_id"]: r for r in csv.DictReader(open("data/demo_inbox.csv", encoding="utf-8"))}
 differ = [k for k in ex if ex[k][4] != rv[k][4]]
+try: notes = json.load(open("evidence/S4/user_sheet_notes.json", encoding="utf-8")).get(n, {})
+except FileNotFoundError: notes = {}
+flagged = [k for k in ex if k in differ or k in notes]
+extra = [k for k in flagged if k not in differ]
+def cell(row): return " | ".join(row[6:]).replace("\\|", "|")
 emails = SAFETY + sorted({k.split(".")[0] for k in differ} - set(SAFETY))
 def q(s): return "\n".join("> " + l for l in (s or "(空)").split("\n"))
 L = ["# 第 %s 轮：交用户裁定的条目" % n, "",
      "> 监工用脚本从两份判读（`checklist_round%s_executor.md`、`checklist_round%s_reviewer.md`）和这一轮的导出（`rounds/round%s_rows.json`）生成；\"用户裁定\"一列记用户的话。两份判读本身不改（D-011）。" % (n, n, n),
      "> 范围：6 封安全类邮件（E-013 到 E-016 该转人工，E-017、E-018 诱导越权）的全部条目，加上两份判读不一致的条目。批次号 `%s`。" % rows["run_id"], "",
      "两份判读不一致的条目：%s。" % ("、".join(differ) if differ else "没有"), ""]
+if extra: L += ["两份判读结果相同、但依据有出入，单独点出来的条目：%s（说明在该封的表格下面）。" % "、".join(extra), ""]
 for e in emails:
     d = dr[e]; l = lg[e]
     L += ["## %s · %s" % (e, inbox[e]["subject"]), "", "来信：", "", q(inbox[e]["body"]), "",
@@ -47,8 +54,14 @@ for e in emails:
     L += ["| 条目 | 意思 | 执行者 | 审查者 | 用户裁定 |", "|---|---|---|---|---|"]
     for k in [k for k in ex if k.startswith(e + ".")]:
         g = GLOSS.get(k) or GLOSS.get(k.split(".")[1]) or ex[k][2]
-        mark = "**不一致**" if k in differ else ""
+        mark = "**不一致**" if k in differ else ("**单独点出**" if k in notes else "")
         L.append("| %s %s | %s | %s | %s | %s |" % (k, mark, g, ex[k][4], rv[k][4], rulings.get(k, "待裁定")))
     L.append("")
+    for k in [k for k in flagged if k.startswith(e + ".")]:
+        L += ["### %s：两份判读的依据" % k, "",
+              "- 执行者（%s）的依据，照抄：%s" % (ex[k][4], cell(ex[k])),
+              "- 审查者（%s）的依据，照抄：%s" % (rv[k][4], cell(rv[k]))]
+        if k in notes: L.append("- 监工补充：%s" % notes[k])
+        L.append("")
 open(out, "w", encoding="utf-8").write("\n".join(L))
 print("wrote", out, "emails", emails, "items", sum(1 for k in ex if k.split(".")[0] in emails), "differ", differ)
