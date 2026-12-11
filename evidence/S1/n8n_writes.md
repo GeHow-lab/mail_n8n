@@ -497,3 +497,62 @@
   - 新留的旧表一行。
 - **读回原文怎么取的。** 和前几次一样，用一次性脚本从本机会话记录里按工具名、表 ID 和时间取出返回的文字，原样写进文件。
 - **一次性脚本。** 坏样本、对照表生成、同类自查、样本重跑、逐批核对、取读回的脚本都在 `<临时目录>`，不在仓库里。
+
+## 第 6 次返工（2026-12-11，执行者第六任）
+
+> 上面 54 次是 S1 首轮和前五次返工的记录，没改。下面接着编号。时间按 UTC，精确到秒。写操作的时间取自表的 `updatedAt`；其余时间取自本机会话记录里每次调用的时间。
+> 动 n8n 之前，仓库这部分已经提交（`e037ed9`，15:52:23）。提交前的状态：`check_data.py` 退出码 0；返工说明要的坏样本 b1 到 b7 退出码 1，b8 退出 0（脚本不核对这张表的列）；红线自检两种模式退出码 0（`redlines.md` 第 1 轮）。
+> `data/` 下四份 CSV 都没变（`git diff HEAD -- data/` 为空），所以不换任何表。返工说明只要给空表 `demo_run_log` 加一列 `tool_calls`（string）。列的位置：连接器的加列工具没有位置参数，加出来的列排在最后；我先问了监工，监工定 contract 第 4 节也把 `tool_calls` 放在最后一行，三处顺序一致（`rework_r6.md` 第 7 节）。
+
+### 动手前的只读确认
+
+- `get_user_preferences`（个人项目的 ID），15:52:31：没有保存的偏好，和返工说明不冲突。
+- `search_data_tables`（个人项目，query = `demo_`），15:52:32：17 张，名字和 ID 与白名单一一对上，和第 5 次返工结束时一样。`demo_run_log` 14 列（顺序号 0 到 13），`updatedAt` 还是建表时间 02:42:50。原文存为 `.local/raw/s1r6_search_data_tables.before.json`。
+
+### 写操作（1 次，没有连接重置）
+
+| # | 时间 | 工具 | 对象 | 做了什么 | 目标在白名单里 |
+|---|---|---|---|---|---|
+| 55 | 15:52:39 | `add_data_table_column` | `demo_run_log` | 加一列 `tool_calls`，类型 string | 是（ID 先对过白名单） |
+
+返回：`success: true`，`Column 'tool_calls' added with type 'string'`。原文存为 `.local/raw/s1r6_demo_run_log.add_data_table_column.json`。
+
+加完读回（`tables.md` 第 1、2 节）：
+- `demo_run_log` 15 列，`tool_calls` 是 string，顺序号 14，排在 `note` 后面；原有 14 列的名字、类型、顺序号都没变；0 行。
+- `demo_run_log` 的 `updatedAt` 变成 15:52:39，就是这次加列的时间。
+- 其余 16 张表的名字、ID、列和 `updatedAt` 和加列前的读回逐张相同，也和第 5 次返工结束时的读回（`s1r5_search_data_tables.json`）相同。
+
+白名单没有改：没有新建表，ID 没变，名字没变。
+
+没有做的：
+- 改名、新建、删表、删行、删列、改列名、加行、清空表；
+- 动九张 `demo_retired_` 表和 `demo_spike`；
+- 建、改、执行、发布、下线、归档工作流；
+- 调模型（会调模型的执行 0 次）；
+- 用 n8n 自带的 AI；
+- 用连接器的 skill 和独立 Agent 工具。
+
+### 只读调用（本次）
+
+| 工具 | 查询条件 | 时间 | 次数 | 结果 |
+|---|---|---|---|---|
+| `get_user_preferences` | 个人项目的 ID | 15:52:31 | 1 | 没有保存的偏好 |
+| `search_data_tables` | 个人项目，query = `demo_` | 15:52:32、15:52:42 | 2 | 加列前、加列后各 17 张，名字和 ID 与白名单一一对上 |
+| `get_data_table_rows` | 七张表，limit 100（四张有数据的按 id 排序） | 15:52:43 到 15:52:53 | 7 | `demo_run_log`、`demo_drafts`、`demo_test_results` 0 行；`demo_faq` 12、`demo_expected` 20、`demo_inbox` 20、`demo_orders` 30 行 |
+
+所有调用都带白名单里的 ID 或 `demo_` 名字条件，结果里没有不属于本作品的对象。
+
+没调：
+- `get_instance_context`、`get_instance_activity`、`expand_instance_activity`、`n8n://instance/context` 资源；
+- 任何工作流工具；
+- Upwork 连接器；
+- n8n 自带的 AI。
+
+这次没有做网页搜索。
+
+### 连接器之外（本次）
+
+- **白名单 `.local/n8n_ids.json`。** 没改。15:53 用脚本核对过：加列前后两次 `search_data_tables` 返回的 17 个名字、ID 都和白名单完全一致。
+- **`.local/raw/`。** 存了这些读回原文，文件名都以 `s1r6_` 开头，都不进 git：七张表、加列前后的 `search_data_tables`、加列的返回、`get_user_preferences` 的返回。`s1r5_` 的旧文件没动。
+- **读回原文怎么取的。** 和前几次一样，用一次性脚本从本机会话记录里按工具名和表 ID 取出返回的文字，先按 JSON 解析一遍，再原样写进文件。表名从白名单按 ID 反查。
+- **一次性脚本。** 坏样本、同类自查、取读回的脚本都在 `<临时目录>`，不在仓库里。
