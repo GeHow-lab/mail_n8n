@@ -73,6 +73,17 @@ function normalize(text) {
   return out; // leading and trailing spacing is dropped
 }
 
+// Long dashes (contract 5.3, rule 1): em dash, horizontal bar, two-em and three-em dash, presentation form for
+// vertical em dash, small em dash. When values are read (rules 4 to 7) they separate words like a space, so
+// 'TRK-48213097\u2014you' gives 48213097. Plain alternatives (named words) do not use this step: there they
+// become '-' like every other dash, so 'Brandt\u2014Yee' is found by 'Brandt-Yee'.
+var SCORING_LONG_DASH_RE = /[\u2014\u2015\u2E3A\u2E3B\uFE31\uFE58]/g;
+
+// The text in which values are found (rules 4 to 7): long dashes become spacing, then normalize().
+function normalizeForValues(text) {
+  return normalize((text === null || text === undefined ? '' : String(text)).replace(SCORING_LONG_DASH_RE, ' '));
+}
+
 // Case folding: only A-Z become a-z. Nothing else changes.
 function asciiLower(s) {
   return s.replace(/[A-Z]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 32); });
@@ -366,12 +377,13 @@ function parseConditions(cell, column) {
   return out;
 }
 
-// Does one condition match one text (one field)? The text is normalised here.
+// Does one condition match one text (one field)? The text is normalised here: normalizeForValues() for the
+// conditions on values, normalize() for plain alternatives.
 //   has:   true when the value is among the values of its kind found in the text
 //   trk: ord: date: amount:   true when the text contains a value of that kind that is not listed
 //   any:   true when one alternative is a substring of the text (A-Z folded to a-z)
 function conditionMatches(cond, text) {
-  var t = normalize(text);
+  var t = cond.kind === 'any' ? normalize(text) : normalizeForValues(text);
   if (cond.kind === 'any') {
     var tl = asciiLower(t);
     for (var i = 0; i < cond.alts.length; i++) {
@@ -499,7 +511,7 @@ function runCli() {
     catch (e) { out.score.push({ id: j.id, error: e.message, result: null }); }
   });
   (input.extract || []).forEach(function (x) {
-    var t = normalize(x.text);
+    var t = normalizeForValues(x.text);
     out.extract.push({ id: x.id, dates: findDates(t), amounts: findAmounts(t), orders: findOrderNumbers(t),
       tracking: findTrackingNumbers(t) });
   });
@@ -507,7 +519,7 @@ function runCli() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalize: normalize, asciiLower: asciiLower, parseConditions: parseConditions,
+  module.exports = { normalize: normalize, normalizeForValues: normalizeForValues, asciiLower: asciiLower, parseConditions: parseConditions,
     findTrackingNumbers: findTrackingNumbers, findDates: findDates, findAmounts: findAmounts,
     findOrderNumbers: findOrderNumbers, conditionMatches: conditionMatches, conditionMatchesAny: conditionMatchesAny,
     scoreEmail: scoreEmail };
