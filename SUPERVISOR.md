@@ -7,7 +7,7 @@
 
 1. `AGENTS.md`，`HANDOFF.md`（当前在哪一步、等谁）。
 2. `plan.md`：第 2 节里当前阶段和下一阶段；第 3 节（三层分工）；第 4 节（护栏）；第 5 节（预算）。
-3. `DECISIONS.md` 的 D-006 到 D-009，以及当前阶段的条目（S1 的是 D-010 到 D-013：熔断后继续、换做法、监工交接、第 5 轮后的决定）。
+3. `DECISIONS.md` 的 D-006 到 D-009，以及当前阶段的条目（S1 的是 D-010 到 D-014：熔断后继续、换做法、监工交接、第 5 轮后的决定、第 6 轮后的认值口径和止损）。
 4. 本文件。
 5. 当前阶段的 `evidence/S{n}/brief.md`、最新的 `evidence/S{n}/brief_rework*.md`、`evidence/S{n}/supervisor_check.md` 的最后几节、`reviews/S{n}_r*.md` 最新的一份，以及 `evidence/S0/supervisor_check.md`（抽查记录怎么写、最后一节的手工补查）。
 6. 本机不进 git 的两个文件（只在 `work` 这个工作目录里）：`.local/n8n_ids.json`（n8n 的 ID 白名单）、`.local/supervisor_state.md`（Orca 的运行编号和各个工作者的编号）。
@@ -144,6 +144,19 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - zsh 里 `$c:scripts/x` 会把 `:s` 当成修饰符，`git show` 拿到的是整个提交。写成 `"${c}:scripts/x"`。
 - Orca 的指南要求多行文字先写进文件再用 `--spec-file`、`--body-file` 传，不用 heredoc。命令用环境变量 `ORCA_CLI_COMMAND` 指的那个可执行文件；指南用 `orca skills get orchestration` 取。
 
+### S1 第 7 轮和收尾（第三任监工，2026-12-11 17:32 UTC）
+
+- **监工自己写的验收口径，写完先拿数据试一遍再请用户批。** D-014 第 1 点的 (c) 原来写"带标记的写法被误放算 P1"，批完才去扫，240 种少见写法里机器放过 88 种，照原文都得修，只好回头请用户改口径。先扫再写，就不用用户定两次。
+- **写进说明的"应有结果"先实测，不要推。** 监工两次把自己推的结果写进说明，各错一处（保证段里"没读的值由人按 R3 判"说宽了；`$5-+$10` 以为会被整段拦）。执行者照实报了才发现。给执行者的句子、例子、预期输出，都先用探测脚本跑过。
+- **新起的审查者会从别的方向找问题。** 第 7 轮换了审查者，三条 P1（别的币种、件数被认成日期、检查脚本漏验两项）都是前 6 轮没碰过的方向。所以完整审查前请用户预先同意止损是值得的；止损之后只复核点到的条目，约 4 分钟一次。
+- **修"认错"时，能去掉一种写法就不要加例外。** `12/12 items` 被认成日期，审查者建议排除"明确是计数"的写法；监工改成"斜杠日期必须带年份"，一处代码，审查者认可。加"后面跟某个词就不算"的例外，总能再找到一种写法。
+- **加了一条"拦"的规则，马上拿合同自己的标签和换行去试。** "金额旁边三个大写字母算别的币种"上线后，`$54.00` 换行 `TRK-48213097` 被多拦，因为换行归一化后是空格。
+- **成对或成串的值（区间），一端有问题就整段算。** 只补审查者点到的那一端，复核时它会去试另一端和紧贴的写法。
+- **只复核时的说明**：照实列监工定的修法、和审查者建议不一样的地方、写进已知局限的东西，并请它判"这样算不算关了"。它认可留给人判的局限，就不会算没关。
+- **同一个工作目录里，执行者有没提交的改动时，监工这样提交自己的文件**：`git commit -q -F <说明文件> -- <路径…>`（新文件先 `git add <路径>`）。只会提交点名的路径。
+- 执行者用同一条跟进链（`send --to dispatch:<上一次的编号>`）保留上下文，小补充 5 到 10 分钟。每次补充先写进 `evidence/S{n}/brief*.md` 并提交，再发信，审查者才看得到依据。
+- 合并前的手工补查写成了脚本，在本机 `.local/sup_s1/premerge_check.py`（不进 git；用法 `python3 .local/sup_s1/premerge_check.py main..HEAD`）。监工的探测脚本也在 `.local/sup_s1/`（`probe.js`、`probe7.js`、`probe8.js`、`natural.js`、`scan_marked.js`、`bad7.py`、`bad7_b.py`），S3 把评分放进工作流、S4 判误拦时可以接着用。
+
 ## 预算
 
 - 模型额度 2 美元，花到 1.4 美元叫停。到 S0 结束花了 0.0036 美元。
@@ -165,7 +178,7 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
   ```
   orca agent launch --agent claude --model claude-fable-5-2 --effort xhigh --worktree current --prompt "读 HANDOFF.md 和 SUPERVISOR.md，接手监工，做 S{n} 阶段：从写阶段简报开始。" --focus --json
   ```
-  这条命令 2026-12-11 只看过帮助、没实际用过。第一次用时看回执里的 `outcome.kind`（开成了对话还是终端）和 `receipt.detail`；起不来就把命令和报错告诉用户，请用户手动开一个新对话并发同一句话。启动后当前监工不再派活、不再提交，结束自己的回复。
+  这条命令 2026-12-11 实际用过一次（第二任监工启动第三任），能用：回执里 `outcome.kind` 是 `structured`（开成了对话，不是终端），提示词送达。每次用都看一眼回执里的 `outcome.kind` 和 `receipt.detail`；起不来就把命令和报错告诉用户，请用户手动开一个新对话并发同一句话。启动后当前监工不再派活、不再提交，结束自己的回复。
 - **用户要求换一个对话再做决定时**（S1 第 6 轮后发生过）：不替用户定方案，不派活。把 `HANDOFF.md` 的"下一步"写成"新监工先独立看一遍、给意见、再问用户"；事实和方案分开写，上一任的推荐标明是推荐，自己判断错过的地方照实写；提交后用上面的命令启动，提示词里写明"先独立给意见，再问用户"。启动的结果（开成了没有、是对话还是终端）记进 `.local/supervisor_state.md`。
 - **中途也要更新文档**：用户刚做过决定，或者对话的上下文用得多了，先把 `HANDOFF.md`、`DECISIONS.md`、本文件、`.local/supervisor_state.md` 更新并提交，再继续。不要等到阶段结束。
 - **阶段中途不得不换对话时**：工作者的报告只会送回派它的那个对话。新监工用 `orca orchestration worker-list --environment local` 看它还在不在跑，用 `orca orchestration worker-read --dispatch <编号>` 读它的输出，编号在 `.local/supervisor_state.md`。工作者中途向监工提的问题（它会停下来等）也只送到旧对话：新监工读到它在等，就用 `orca orchestration send --to dispatch:<编号>` 把答复发过去。
