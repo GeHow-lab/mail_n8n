@@ -1,10 +1,11 @@
 # HANDOFF：现状
 
-> 2026-12-11 18:35 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-11 19:05 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - S2（Agent 核心）进行中，分支 `s2`（从 main 的 `0bcac7d` 开出）。S0、S1 已合并到 main，没有远端。
 - 简报 `evidence/S2/brief.md`。时间盒到 20:45 UTC，过 22:15 UTC 要报你（报了不停工，D-015）。硬期限 12-23。
+- 模型花费（共 2 美元 Gateway credits，花到 1.4 美元叫停）：后台最近一次是已用 0.0036 美元、余额 1.99 美元，你 2026-12-11 00:19 UTC 前后报的（S0 结束时，`evidence/S0/supervisor_check.md`）。之后 S1 没调模型；S2 执行者自记 13 次执行约 0.0117 美元（按公开价算，`evidence/S2/runs.md`，没经后台或监工核对）。估计现在已用约 0.015 美元、余额约 1.98 美元。
 - **监工停手**：你 18:03 UTC 叫停，要先调整项目做法。在那之前不派活、不抽查、不送审、不合并。
 
 ## 在跑的工作者
