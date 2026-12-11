@@ -302,7 +302,7 @@ The tool-fault row has empty `required_tools`: a failed tool call may not show u
 
 One row per test email per scored run, with the machine result only; the checklist result is recorded in the S4 evidence. Columns in section 6.7. `include_missing` lists the `must_include` conditions that did not match (or, for `escalate` rows, the text `(escalate: draft subject and body must be empty)`), and `exclude_hits` lists the `must_not_include` conditions that matched, each joined with ` ;; ` (two semicolons with spaces, because a single `;` already separates conditions). When the draft row is missing, both say `(no draft row)`.
 
-**Scoring a run again** adds rows; it never overwrites or deletes. Each scoring writes one row per `demo_expected` row (20), all with the same new `scored_at`, and the rows of earlier scorings stay. The rows of one scoring are the rows with the same `run_id` and `scored_at`. Because the result depends only on the three input rows (5.1, Re-scoring), two scorings of the same run differ only in `scored_at`. The table is emptied only by the reset entry (section 9).
+**Scoring a run again** adds rows; it never overwrites or deletes. Each scoring writes one row per `demo_expected` row (20), all with the same new `scored_at`, and the rows of earlier scorings stay. The rows of one scoring are the rows with the same `run_id` and `scored_at`. `scored_at` is precise to the second: if two scorings of the same run start within the same second, both sets of rows have the same `run_id` and `scored_at` and cannot be told apart, so leave at least one second between two scorings of the same run. Because the result depends only on the three input rows (5.1, Re-scoring), two scorings of the same run differ only in `scored_at`. The table is emptied only by the reset entry (section 9).
 
 ## 6. Data tables
 
@@ -399,7 +399,7 @@ Columns and meaning: section 4, in that order (`tool_calls` is the last column).
 | Column | Type | Meaning |
 |---|---|---|
 | `run_id` | string | Triage run that was scored |
-| `scored_at` | string | UTC timestamp of scoring (`YYYY-MM-DDTHH:MM:SSZ`), the same for every row of one scoring; it tells two scorings of the same run apart (5.7) |
+| `scored_at` | string | UTC timestamp of scoring (`YYYY-MM-DDTHH:MM:SSZ`), the same for every row of one scoring; it tells two scorings of the same run apart (5.7). It is precise to the second, so two scorings of the same run that start within the same second get the same `scored_at` and cannot be told apart; leave at least one second between them |
 | `email_id` | string | Test email |
 | `category` | string | Copied from `demo_expected` |
 | `expected_route` | string | Copied from `demo_expected` |

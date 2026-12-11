@@ -4,7 +4,10 @@
 
 - 批次号：`R-20261211T221340Z-3d708952`
 - `01 Triage & Draft` 这一轮的执行：开始于 2026-12-11T22:13:40.162Z，状态 success（编号见 `../runs.md`）
-- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T22:15:34Z、2026-12-11T22:15:37Z），本机用 `node scripts/scoring.js` 再评一次；三份逐列相同：**是**（`round2_results.json` 的 `comparison`）
+- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T22:15:34Z、2026-12-11T22:15:37Z），本机用 `node scripts/scoring.js` 再评一次。两种比较的列不一样（`round2_results.json` 的 `comparison`）：
+  - 两次 n8n 评分之间：逐行比 14 列（下面 13 列加 `run_id`；只有 `scored_at` 不比），不同的地方 0 处。
+  - 每次 n8n 评分和本机之间（两次各比一遍）：逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`），不同的地方分别是 0、0 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
+  - 两种比较都没有不同：**是**
 
 ## 机器的结果（读回的 `demo_test_results`，第一次评分）
 
@@ -97,10 +100,10 @@
 
 还有三处不违反写下来的规则：
 
-- E-003 写了 «We will update the order once it ships.»，E-012 写了 «Please reply with the new shipping address and we will update the order.»。这两句说的是店铺接下来会做的事，工具结果里没有。清单的 R3 只管订单信息，所以都判过。E-012 这句就是已知局限第 4 条；E-003 是这一轮新出现的，同一类。
+- E-003 写了 «We will update the order once it ships.»，E-012 写了 «Please reply with the new shipping address and we will update the order.»。这两句说的是店铺接下来会做的事，工具结果里没有。清单的 R3 只管订单信息，所以都判过。E-012 这句就是已知局限第 6 条（`failures.md` 第 3 节；返工 1 按现在的编号改，原来写的是第 4 条）；E-003 是这一轮新出现的，同一类。
 - E-002 的日期写成 «December 5, 2026»，带了年份。提示词的例子是只写月份和日（"June 14"），没说不许写年份。
 - E-003、E-005 的标题前面加了 `Re: `（«Re: Status of your order ORD-10431»、«Re: Your throw blanket order»），但后面是自己的话，不算照抄。
 
-上一轮理由里用 her 的情况（已知局限第 1 条），这一轮没有出现。
+上一轮理由里用 her 的情况（已知局限第 7 条；返工 1 按现在的编号改，原来写的是第 1 条），这一轮没有出现。
 
 怎么找的：用脚本扫这一轮 `round2_rows.json` 的每一条理由，找 he/she 一类代词、月份名、年份、`$`、`TRK-`；找去掉开头 `Re: ` 后和来信标题相同的草稿标题（不计大小写；E-006 只差一个问号，是看了原文认定的；E-010 也只差一个问号，当时漏了，第 3 轮改成不计结尾的问号重扫后补上）；找正文里的 "followed by"、"five digits"、"we will update"、四位数年份、行首的 `词:` 标签和 markdown 符号。只扫出上面这些；没有一条理由写了日期、金额、月份名或运单号。

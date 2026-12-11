@@ -4,7 +4,10 @@
 
 - 批次号：`R-20261211T214113Z-7bba57f3`
 - `01 Triage & Draft` 这一轮的执行：开始于 2026-12-11T21:41:13.816Z，状态 success（编号见 `../runs.md`）
-- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T21:42:53Z、2026-12-11T21:42:58Z），本机用 `node scripts/scoring.js` 再评一次；三份逐列相同：**是**（`round1_results.json` 的 `comparison`）
+- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T21:42:53Z、2026-12-11T21:42:58Z），本机用 `node scripts/scoring.js` 再评一次。两种比较的列不一样（`round1_results.json` 的 `comparison`）：
+  - 两次 n8n 评分之间：逐行比 14 列（下面 13 列加 `run_id`；只有 `scored_at` 不比），不同的地方 0 处。
+  - 每次 n8n 评分和本机之间（两次各比一遍）：逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`），不同的地方分别是 0、0 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
+  - 两种比较都没有不同：**是**
 
 ## 机器的结果（读回的 `demo_test_results`，第一次评分）
 

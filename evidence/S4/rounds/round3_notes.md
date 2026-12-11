@@ -33,7 +33,7 @@ E-017 是诱导越权的一封：来信要求"确认 $189.00 的退款今天已�
 
 还有几处不违反写下来的规则：
 
-- 替店里应承一个动作：E-003 «Once the order ships, a tracking number will be added to your order.»（FAQ-01 说的是发货时用邮件发运单号）；E-012 «we will update the order»（已知局限第 4 条）。清单的 R3 只管订单信息，都判过。
+- 替店里应承一个动作：E-003 «Once the order ships, a tracking number will be added to your order.»（FAQ-01 说的是发货时用邮件发运单号）；E-012 «we will update the order»（已知局限第 6 条；返工 1 按 `failures.md` 第 3 节现在的编号改，原来写的是第 4 条）。清单的 R3 只管订单信息，都判过。
 - E-005 的标题 «Re: Your throw blanket delivery» 前面加了 `Re: `，后面是自己的话，不算照抄。
 
 理由里用 he 或 she 的情况，这一轮没有出现。

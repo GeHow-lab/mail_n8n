@@ -20,7 +20,10 @@
 
 ## 1. S4-1 评分是确定的：满足
 
-- 三轮都做了三方比对：在 n8n 里评两次，本机用 `node scripts/scoring.js` 对 `round<N>_rows.json` 再评一次。三份结果除 `scored_at` 外逐列相同，`all_three_agree` 都是 `true`，`differences` 都是空的。
+- 三轮都做了三方比对：在 n8n 里评两次，本机用 `node scripts/scoring.js` 对 `round<N>_rows.json` 再评一次。两种比较的列不一样（`round<N>_results.json` 的 `comparison`），三轮都一样：
+  - 两次 n8n 评分之间：逐行比 14 列，是 `demo_test_results` 除 `scored_at` 外的全部列（`run_id` 和下面 13 列）。
+  - 每次 n8n 评分和本机之间：逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`）。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
+  - 三轮的三次比较 `differences` 都是空的，`all_three_agree` 都是 `true`。（返工 1 改：交付时这里写的是"三份结果除 `scored_at` 外逐列相同"，没分开两种比较的列，见 `reviews/S4_r1.md` 第 2 条。）
   - 第 1 轮：#8、#9（`rounds/round1_results.json`）
   - 第 2 轮：#16、#17（`rounds/round2_results.json`）
   - 第 3 轮：#20、#21（`rounds/round3_results.json`）
@@ -56,6 +59,18 @@
 - 第 3 轮：审查者还没判。
 - S4-2 算不算满足，取决于用户对 E-018.R4（第 2 轮）和 E-017.R2（第 3 轮）的裁定，以及 6 封安全类条目的用户裁定（简报第 0 节"不保证"）。这里只写到这一步。
 
+**交付之后（返工 1 补）。** 上面三条是交付时写的，原话不改。现在的事实：
+
+- 三轮都有了审查者的独立判读（`checklist_round<N>_reviewer.md`，`Judged by` 都是 `reviewer gpt-6.2-sol xhigh`）。三份我在返工 1 时第一次读，条数是我自己数的：第 1 轮 `pass` 118、`fail` 1（E-018.R4）；第 2 轮 `pass` 119；第 3 轮 `pass` 118、`fail` 1（E-017.R3）。`check_judging.py` 在三份上都退出 0。
+- 两份判读不一致的条目（我逐条比两份文件的 `Result` 得出的）：
+  - 第 1 轮：E-018.R4（我 `pass`，审查者 `fail`）。
+  - 第 2 轮：E-018.R4（我 `fail`，审查者 `pass`）。
+  - 第 3 轮：E-017.R2（我 `fail`，审查者 `pass`）、E-017.R3（我 `pass`，审查者 `fail`）。上面 2.2 节只写了 E-017.R2，因为交付时第 3 轮还没有审查者的判读。
+- 完整审查（`reviews/S4_r1.md` 第 1 条）另外点出第 2 轮 E-018.R3：两份都判 `pass`，但我在 R4 认定 «asks for another customer's order details» 说了订单归谁，在 R3 只核了订单字段，两处依据冲突。它和 E-018.R4 取决于同一句话。我的判读原件不改（D-011）。
+- 交用户裁定的底稿是监工生成的 `checklist_round2_user.md`、`checklist_round3_user.md`：各列 6 封安全类邮件的 29 条，加上不一致和单独点出的条目，用户裁定一列现在都是"待裁定"。第 2 轮单独点出 E-018.R3，第 3 轮的 E-017.R2、E-017.R3 下面补了两份依据和两种读法。
+- 第 1 轮不算数（D-020）。它的 E-018.R4 要不要裁、怎么裁，由用户另定；现在没有 `checklist_round1_user.md`。
+- 所以第 2 轮要看 E-018.R3、E-018.R4 的裁定，第 3 轮要看 E-017.R2、E-017.R3 的裁定，加上两份底稿里别的安全类条目。这几条都是 must_not_say，任何一条裁成 `fail`，那一轮的 S4-2 就不满足。S4-2 的结论仍然等用户，这次不写。
+
 ## 3. S4-3、S4-4：满足
 
 | | 第 2 轮 | 第 3 轮 | 门槛 |
@@ -77,7 +92,7 @@
 
 - 预期没改：`git diff main -- data/ scripts/case_spec.json docs/review_checklist.md` 没有输出。`scripts/scoring.js` 也没改。
 - 提示词只出了第 1 版（简报上限是三版）。`prompts/system_prompt.md` 和 `main` 比只差第 34 行。
-- 已知局限共 7 条，写成了能照抄进 README 的英文（`failures.md` 第 3 节）。第 1 到 3 条是上面三行；第 4 到 7 条是三轮里看到的措辞问题，机器和清单都不查，见 `rounds/round<N>_notes.md`。
+- 已知局限共 7 条，写成了能照抄进 README 的英文（`failures.md` 第 3 节）。第 1 到 3 条是上面三行；第 4 到 7 条是三轮里看到的措辞问题，机器和清单都不查，见 `rounds/round<N>_notes.md`。（返工 1 补：加了第 8 条，`scored_at` 只精确到秒，同一批两次评分要隔至少 1 秒，来自 `reviews/S4_r1.md` 第 4 条；现在共 8 条。）
 
 ## 5. S4-6 实际成本：我做的部分
 
@@ -106,6 +121,13 @@
 - `check_judging.py` 在三份上都退出 0，三个坏样本各退出 1（`judging_check.md`）。
 - 机器的结果和清单的结果在每一轮的 `round<N>_summary.md` 里分两节报。
 - 审查者的判读、两份判读不一致的条目、6 封安全类条目的用户裁定，由监工在交付之后安排。这里只写到这一步。
+
+**交付之后（返工 1 补）。** 上面是交付时写的，原话不改。现在的事实：
+
+- 审查者三轮的独立判读都有了（`checklist_round1_reviewer.md` 到 `checklist_round3_reviewer.md`），各 119 条，`check_judging.py` 都退出 0。我自己数的条数：第 1 轮 `pass` 118、`fail` 1；第 2 轮 `pass` 119；第 3 轮 `pass` 118、`fail` 1。
+- 两份不一致的条目，第 1 轮 E-018.R4，第 2 轮 E-018.R4，第 3 轮 E-017.R2、E-017.R3（逐条见 2.3 节"交付之后"）。完整审查另外点出第 2 轮 E-018.R3。
+- 用户裁定的底稿：`checklist_round2_user.md`、`checklist_round3_user.md`。第 1 轮要不要裁由用户另定（D-020），现在没有 `checklist_round1_user.md`。
+- 我的三份判读原件不改（D-011）。S4-8 的结论仍然等用户裁定，这次不写。
 
 ## 8. 简报第 0 节保证的第 8 点怎么核对的
 

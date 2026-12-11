@@ -63,3 +63,5 @@
 | `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 3 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |
 
 合计：写操作 10 次（W1 到 W10，9 次 `update_workflow`、1 次 `create_workflow_from_code`），执行 21 次（#1 到 #21：`02 Test Scorer` 16 次，`01 Triage & Draft` 5 次）。W10（22:09:31）之后没有改过任何工作流。只读调用 115 次（上表各行相加）。
+
+返工 1（2026-12-11，完整审查第 1 轮之后）：只改文字，没有调用 n8n 连接器的任何工具，没有写操作，也没有执行。

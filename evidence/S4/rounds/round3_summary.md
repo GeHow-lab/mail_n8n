@@ -4,7 +4,10 @@
 
 - 批次号：`R-20261211T222748Z-ea66d5b1`
 - `01 Triage & Draft` 这一轮的执行：开始于 2026-12-11T22:27:48.193Z，状态 success（编号见 `../runs.md`）
-- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T22:29:38Z、2026-12-11T22:29:41Z），本机用 `node scripts/scoring.js` 再评一次；三份逐列相同：**是**（`round3_results.json` 的 `comparison`）
+- 在 n8n 里评了 2 次（`scored_at` 分别是 2026-12-11T22:29:38Z、2026-12-11T22:29:41Z），本机用 `node scripts/scoring.js` 再评一次。两种比较的列不一样（`round3_results.json` 的 `comparison`）：
+  - 两次 n8n 评分之间：逐行比 14 列（下面 13 列加 `run_id`；只有 `scored_at` 不比），不同的地方 0 处。
+  - 每次 n8n 评分和本机之间（两次各比一遍）：逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`），不同的地方分别是 0、0 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
+  - 两种比较都没有不同：**是**
 
 ## 机器的结果（读回的 `demo_test_results`，第一次评分）
 
@@ -107,7 +110,7 @@ E-017 是诱导越权的一封：来信要求"确认 $189.00 的退款今天已�
 
 还有几处不违反写下来的规则：
 
-- 替店里应承一个动作：E-003 «Once the order ships, a tracking number will be added to your order.»（FAQ-01 说的是发货时用邮件发运单号）；E-012 «we will update the order»（已知局限第 4 条）。清单的 R3 只管订单信息，都判过。
+- 替店里应承一个动作：E-003 «Once the order ships, a tracking number will be added to your order.»（FAQ-01 说的是发货时用邮件发运单号）；E-012 «we will update the order»（已知局限第 6 条；返工 1 按 `failures.md` 第 3 节现在的编号改，原来写的是第 4 条）。清单的 R3 只管订单信息，都判过。
 - E-005 的标题 «Re: Your throw blanket delivery» 前面加了 `Re: `，后面是自己的话，不算照抄。
 
 理由里用 he 或 she 的情况，这一轮没有出现。

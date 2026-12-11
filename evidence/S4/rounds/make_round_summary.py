@@ -90,10 +90,26 @@ def main():
     L.append("- 批次号：`%s`" % res["run_id"])
     L.append("- `01 Triage & Draft` 这一轮的执行：开始于 %s，状态 %s（编号见 `../runs.md`）"
              % (tok["execution_started_at"], tok["execution_status"]))
-    L.append("- 在 n8n 里评了 %d 次（`scored_at` 分别是 %s），本机用 `node scripts/scoring.js` 再评一次；"
-             "三份逐列相同：**%s**（`round%d_results.json` 的 `comparison`）"
-             % (len(res["scorings_in_n8n"]), "、".join(s["scored_at"] for s in res["scorings_in_n8n"]),
-                "是" if res["all_three_agree"] else "否", n))
+    cmp = res["comparison"]
+    n8n_pair = cmp["n8n_scoring_1_vs_2"]
+    local_pairs = [k for k in sorted(cmp) if k.endswith("_vs_local")]
+    local_cols = cmp[local_pairs[0]]["columns"]
+    assert all(cmp[k]["columns"] == local_cols for k in local_pairs)
+    extra = [c for c in n8n_pair["columns"] if c not in local_cols]
+    assert [c for c in n8n_pair["columns"] if c in local_cols] == local_cols
+
+    def code(cols):
+        return "、".join("`%s`" % c for c in cols)
+
+    L.append("- 在 n8n 里评了 %d 次（`scored_at` 分别是 %s），本机用 `node scripts/scoring.js` 再评一次。"
+             "两种比较的列不一样（`round%d_results.json` 的 `comparison`）："
+             % (len(res["scorings_in_n8n"]), "、".join(s["scored_at"] for s in res["scorings_in_n8n"]), n))
+    L.append("  - 两次 n8n 评分之间：逐行比 %d 列（下面 %d 列加 %s；只有 `scored_at` 不比），不同的地方 %d 处。"
+             % (len(n8n_pair["columns"]), len(local_cols), code(extra), len(n8n_pair["differences"])))
+    L.append("  - 每次 n8n 评分和本机之间（两次各比一遍）：逐行比 %d 列（%s），不同的地方分别是 %s 处。本机的输出没有 `run_id`、`scored_at` 两列；"
+             "本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。"
+             % (len(local_cols), code(local_cols), "、".join(str(len(cmp[k]["differences"])) for k in local_pairs)))
+    L.append("  - 两种比较都没有不同：**%s**" % ("是" if res["all_three_agree"] else "否"))
     L.append("")
     L.append("## 机器的结果（读回的 `demo_test_results`，第一次评分）")
     L.append("")
