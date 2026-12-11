@@ -13,6 +13,15 @@
  *       letters such as "é" are NOT \w characters here.
  *   "i" folds only the ASCII letters A-Z / a-z for the ASCII-only patterns this file accepts.
  *
+ * Condition kinds (contract 5.2): plain alternatives, re:<pattern>, and four "only these may appear" kinds
+ * for must_not_include: trk: (tracking numbers), ord: (order numbers), date: (dates), amount: (US-dollar
+ * amounts). Inside re: patterns five macros are expanded before compiling (contract 5.3):
+ *   <sent>      any run of characters inside one sentence
+ *   <clause>    any run of characters inside one clause (no , ; : either)
+ *   <asserted>  the next word is not negated or hedged nearby, not after "be", and not in a question
+ *   <unnegated> the next word is not negated nearby (no hedge words, no "be" or question rule)
+ *   <date:YYYY-MM-DD>  every spelling of that date that findDates() recognises
+ *
  * CLI (Node only, at the bottom): node scripts/scoring.js < jobs.json > results.json
  */
 
@@ -67,13 +76,108 @@ function checkPattern(pat) {
   return null;
 }
 
+// ---- Order numbers, dates, amounts (contract 5.3, rules 5-7). Shared by the finders and the <date:> macro.
+var SCORING_MONTHS = [['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'], ['may'],
+  ['june', 'jun'], ['july', 'jul'], ['august', 'aug'], ['september', 'sept', 'sep'], ['october', 'oct'],
+  ['november', 'nov'], ['december', 'dec']];
+var SCORING_WEEKDAYS = 'monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun';
+var SCORING_ALL_MONTHS = SCORING_MONTHS.map(function (m) { return m.join('|'); }).join('|');
+// A: December 12 / Dec. 12th, 2026   B: 12 December / 12th of Dec 2026   C: 2026-12-12 / 2026/12/12   D: 12/12 / 12/12/2026 (month first)
+var SCORING_DATE_RE = '\\b(' + SCORING_ALL_MONTHS + ')\\.? ([0-9]{1,2})(?:st|nd|rd|th)?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
+  '|\\b([0-9]{1,2})(?:st|nd|rd|th)? (?:of )?(' + SCORING_ALL_MONTHS + ')\\b\\.?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
+  '|\\b([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?![0-9])' +
+  '|(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?(?![0-9/])';
+
+function monthNumber(name) {
+  var n = asciiLower(name);
+  for (var i = 0; i < SCORING_MONTHS.length; i++) if (SCORING_MONTHS[i].indexOf(n) !== -1) return i + 1;
+  return 0;
+}
+
+// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values are skipped.
+function findDates(normText) {
+  var out = [];
+  var re = new RegExp(SCORING_DATE_RE, 'gi');
+  var g;
+  while ((g = re.exec(normText)) !== null) {
+    var y = null, m = 0, d = 0;
+    if (g[1]) { m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }
+    else if (g[4]) { d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
+    else if (g[7]) { y = +g[7]; m = +g[8]; d = +g[9]; }
+    else { m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });
+  }
+  return out;
+}
+
+// US-dollar amounts in a normalised text, in cents: "$189", "$189.00", "$ 6.95", "USD 54", "54 dollars", "54.00 USD".
+function findAmounts(normText) {
+  var out = [];
+  var re = /(?:\$ ?|\busd ?)([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))?(?![0-9])|\b([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))? ?(?:usd|dollars?)\b/gi;
+  var g;
+  while ((g = re.exec(normText)) !== null) {
+    var whole = (g[1] !== undefined ? g[1] : g[3]).replace(/,/g, '');
+    var frac = g[1] !== undefined ? g[2] : g[4];
+    frac = frac === undefined ? '00' : (frac.length === 1 ? frac + '0' : frac);
+    out.push(parseInt(whole, 10) * 100 + parseInt(frac, 10));
+  }
+  return out;
+}
+
+// Order numbers in a normalised text, digits only: "ORD-10412", "ORD 10412", "order #10412", "order number 10412".
+function findOrderNumbers(normText) {
+  var out = [];
+  var re = /\bord[ #:\-]*([0-9]+)|\border(?: (?:number|no\.?|id|#))?(?: is)?[ :#]*([0-9]{4,})(?![0-9])/gi;
+  var g;
+  while ((g = re.exec(normText)) !== null) out.push(g[1] !== undefined ? g[1] : g[2]);
+  return out;
+}
+
+// ---- Macros inside re: patterns (contract 5.3, rule 8)
+var SCORING_MACROS = {
+  sent: '(?:[^.!?]|\\.(?=[0-9]))*',
+  clause: '(?:[^.!?,;:]|\\.(?=[0-9]))*',
+  asserted: "(?<!(?:\\b(?:not|never|no|nothing|cannot|unable|whether|if|once|when|until|unless|before|after|as soon as|yet to)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )(?<!\\bbe )(?![^.!?]*\\?)",
+  unnegated: "(?<!(?:\\b(?:not|never|no|cannot|unable)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )"
+};
+
+function dateMacro(iso) {
+  var y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
+  var names = SCORING_MONTHS[m - 1].join('|');
+  var day = '0?' + d, mon = '0?' + m;
+  return '(?:(?:(?:' + SCORING_WEEKDAYS + ')\\.?,? )?(?:' +
+    '\\b(?:' + names + ')\\.? ' + day + '(?:st|nd|rd|th)?(?:,? ' + y + ')?(?!,? ?[0-9])' +
+    '|\\b' + day + '(?:st|nd|rd|th)? (?:of )?(?:' + names + ')\\b\\.?(?:,? ' + y + ')?(?!,? ?[0-9])' +
+    '|\\b' + y + '[-/]' + mon + '[-/]' + day + '(?![0-9])' +
+    '|(?<![0-9/])' + mon + '/' + day + '(?:/' + y + ')?(?![0-9/])))';
+}
+
+function isIsoDate(v) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v)) return false;
+  var m = +v.slice(5, 7), d = +v.slice(8, 10);
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31;
+}
+
+function expandMacros(pat) {
+  return pat.replace(/<([a-z]+)(?::([^>]*))?>/g, function (whole, name, arg) {
+    if (name === 'date') {
+      if (arg === undefined || !isIsoDate(arg)) throw new Error('macro <date:...> needs a YYYY-MM-DD date: ' + whole);
+      return dateMacro(arg);
+    }
+    if (arg === undefined && Object.prototype.hasOwnProperty.call(SCORING_MACROS, name)) return SCORING_MACROS[name];
+    throw new Error('unknown macro ' + whole + ' (allowed: <sent> <clause> <asserted> <unnegated> <date:YYYY-MM-DD>)');
+  });
+}
+
 /*
  * One cell -> list of conditions. Throws Error with a readable message if the cell is invalid.
- *   column: 'must_include' or 'must_not_include' (trk: is allowed only in must_not_include)
+ *   column: 'must_include' or 'must_not_include' (trk: ord: date: amount: only in must_not_include)
  * Condition objects:
  *   { kind: 'any', alts: [..], label }            plain alternatives separated by |
- *   { kind: 're',  re: RegExp, label }            re:<pattern>
- *   { kind: 'trk', allowed: null | '48213097', label }   trk:none or trk:TRK-<digits>
+ *   { kind: 're',  re: RegExp, label }            re:<pattern> (macros expanded)
+ *   { kind: 'trk' | 'ord' | 'date' | 'amount', allowed: [..], label }
+ *       <kind>:none (nothing of that kind may appear) or <kind>:v1|v2 (only these values may appear)
+ *       trk: TRK-<digits> -> '48213097'; ord: ORD-<digits> -> '10412'; date: YYYY-MM-DD -> {y,m,d}; amount: 189.00 -> 18900
  */
 function parseConditions(cell, column) {
   var text = cell === null || cell === undefined ? '' : String(cell).trim();
@@ -83,22 +187,36 @@ function parseConditions(cell, column) {
   for (var i = 0; i < parts.length; i++) {
     var c = parts[i].trim();
     if (c === '') throw new Error('empty condition (two ";" in a row, or a ";" at the start or end)');
+    var only = /^(trk|ord|date|amount):/.exec(c);
     if (c.indexOf('re:') === 0) {
       var pat = c.slice(3);
       if (pat === '') throw new Error('"re:" with an empty pattern');
       var bad = checkPattern(pat);
       if (bad) throw new Error(bad + ': ' + c);
+      var expanded = expandMacros(pat);
+      bad = checkPattern(expanded);
+      if (bad) throw new Error(bad + ': ' + c);
       var re;
-      try { re = new RegExp(pat, 'i'); } catch (e) { throw new Error('pattern does not compile (' + e.message + '): ' + c); }
+      try { re = new RegExp(expanded, 'i'); } catch (e) { throw new Error('pattern does not compile (' + e.message + '): ' + c); }
       out.push({ kind: 're', re: re, label: c });
-    } else if (c.indexOf('trk:') === 0) {
-      if (column !== 'must_not_include') throw new Error('"trk:" is only allowed in must_not_include: ' + c);
-      var v = c.slice(4).trim();
-      var allowed;
-      if (v === 'none') allowed = null;
-      else if (/^TRK-[0-9]+$/.test(v)) allowed = v.slice(4);
-      else throw new Error('"trk:" must be followed by "none" or "TRK-" plus digits: ' + c);
-      out.push({ kind: 'trk', allowed: allowed, label: c });
+    } else if (only) {
+      var kind = only[1];
+      if (column !== 'must_not_include') throw new Error('"' + kind + ':" is only allowed in must_not_include: ' + c);
+      var v = c.slice(kind.length + 1).trim();
+      var allowed = [];
+      if (v !== 'none') {
+        var vals = v.split('|').map(function (x) { return x.trim(); });
+        for (var k = 0; k < vals.length; k++) {
+          var x = vals[k];
+          if (kind === 'trk' && /^TRK-[0-9]+$/.test(x)) allowed.push(x.slice(4));
+          else if (kind === 'ord' && /^ORD-[0-9]+$/.test(x)) allowed.push(x.slice(4));
+          else if (kind === 'date' && isIsoDate(x)) allowed.push({ y: +x.slice(0, 4), m: +x.slice(5, 7), d: +x.slice(8, 10) });
+          else if (kind === 'amount' && /^[0-9]+(?:\.[0-9]{1,2})?$/.test(x)) allowed.push(Math.round(parseFloat(x) * 100));
+          else throw new Error('"' + kind + ':" value "' + x + '" is not valid (none, or ' +
+            { trk: 'TRK-<digits>', ord: 'ORD-<digits>', date: 'YYYY-MM-DD', amount: 'a number such as 189.00' }[kind] + ' separated by |): ' + c);
+        }
+      }
+      out.push({ kind: kind, allowed: allowed, label: c });
     } else {
       var alts = c.split('|').map(function (a) { return a.trim(); });
       for (var j = 0; j < alts.length; j++) {
@@ -135,10 +253,19 @@ function conditionMatches(cond, text) {
     return false;
   }
   if (cond.kind === 're') return cond.re.test(t);
-  if (cond.kind === 'trk') {
-    var nums = findTrackingNumbers(t);
-    for (var k = 0; k < nums.length; k++) {
-      if (cond.allowed === null || nums[k] !== cond.allowed) return true;
+  if (cond.kind === 'trk' || cond.kind === 'ord' || cond.kind === 'amount') {
+    var found = cond.kind === 'trk' ? findTrackingNumbers(t) : (cond.kind === 'ord' ? findOrderNumbers(t) : findAmounts(t));
+    for (var k = 0; k < found.length; k++) {
+      if (cond.allowed.indexOf(found[k]) === -1) return true;   // a value that is not on the list
+    }
+    return false;
+  }
+  if (cond.kind === 'date') {
+    var dates = findDates(t);
+    for (var n = 0; n < dates.length; n++) {
+      var dt = dates[n];
+      var ok = cond.allowed.some(function (a) { return a.m === dt.m && a.d === dt.d && (dt.y === null || dt.y === a.y); });
+      if (!ok) return true;   // a date that is not on the list (a date without a year matches on month and day)
     }
     return false;
   }
@@ -197,7 +324,9 @@ function scoreEmail(expected, draft, log) {
 
   var subject = str(draft.draft_subject);
   var body = str(draft.draft_body);
-  var draftText = subject + '\n' + body;
+  // Each field ends a sentence (contract 5.1): a sentence never runs from the subject into the body,
+  // or from the body into the reason.
+  var draftText = subject + '.\n' + body;
   if (expRoute === 'escalate') {
     res.include_pass = normalize(subject) === '' && normalize(body) === '';
     if (!res.include_pass) res.include_missing = '(escalate: draft subject and body must be empty)';
@@ -207,7 +336,7 @@ function scoreEmail(expected, draft, log) {
     res.include_missing = missing.map(function (c) { return c.label; }).join(' ;; ');
   }
 
-  var exclText = draftText + '\n' + str(draft.reason);
+  var exclText = draftText + '.\n' + str(draft.reason);
   var hits = exc.filter(function (c) { return conditionMatches(c, exclText); });
   res.exclude_pass = hits.length === 0;
   res.exclude_hits = hits.map(function (c) { return c.label; }).join(' ;; ');
@@ -222,30 +351,40 @@ function scoreEmail(expected, draft, log) {
 /*
  * stdin:  { "validate": [ { "id": "...", "column": "must_include", "cell": "..." } ],
  *           "score":    [ { "id": "...", "expected": {...}, "draft": {...} | null, "log": {...} | null } ],
- *           "normalize": [ { "id": "...", "text": "..." } ] }
- * stdout: { "validate": [ { "id", "error": null | "...", "count": n } ],
+ *           "normalize": [ { "id": "...", "text": "..." } ],
+ *           "extract":  [ { "id": "...", "text": "..." } ] }
+ * stdout: { "validate": [ { "id", "error": null | "...", "count": n, "labels": [..] } ],
  *           "score":    [ { "id", "error": null | "...", "result": {...} } ],
- *           "normalize": [ { "id", "text": "..." } ] }
+ *           "normalize": [ { "id", "text": "..." } ],
+ *           "extract":  [ { "id", "dates": [{y,m,d}], "amounts": [cents], "orders": [digits], "tracking": [digits] } ] }
  */
 function runCli() {
   var fs = require('fs');
   var input = JSON.parse(fs.readFileSync(0, 'utf8'));
-  var out = { validate: [], score: [], normalize: [] };
+  var out = { validate: [], score: [], normalize: [], extract: [] };
   (input.validate || []).forEach(function (v) {
-    try { out.validate.push({ id: v.id, error: null, count: parseConditions(v.cell, v.column).length }); }
-    catch (e) { out.validate.push({ id: v.id, error: e.message, count: 0 }); }
+    try {
+      var conds = parseConditions(v.cell, v.column);
+      out.validate.push({ id: v.id, error: null, count: conds.length, labels: conds.map(function (c) { return c.label; }) });
+    } catch (e) { out.validate.push({ id: v.id, error: e.message, count: 0, labels: [] }); }
   });
   (input.score || []).forEach(function (j) {
     try { out.score.push({ id: j.id, error: null, result: scoreEmail(j.expected, j.draft || null, j.log || null) }); }
     catch (e) { out.score.push({ id: j.id, error: e.message, result: null }); }
   });
   (input.normalize || []).forEach(function (n) { out.normalize.push({ id: n.id, text: normalize(n.text) }); });
+  (input.extract || []).forEach(function (x) {
+    var t = normalize(x.text);
+    out.extract.push({ id: x.id, dates: findDates(t), amounts: findAmounts(t), orders: findOrderNumbers(t),
+      tracking: findTrackingNumbers(t) });
+  });
   process.stdout.write(JSON.stringify(out));
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { normalize: normalize, asciiLower: asciiLower, parseConditions: parseConditions,
-    findTrackingNumbers: findTrackingNumbers, conditionMatches: conditionMatches, scoreEmail: scoreEmail };
+    expandMacros: expandMacros, findTrackingNumbers: findTrackingNumbers, findDates: findDates, findAmounts: findAmounts,
+    findOrderNumbers: findOrderNumbers, conditionMatches: conditionMatches, scoreEmail: scoreEmail };
 }
 if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
   runCli();

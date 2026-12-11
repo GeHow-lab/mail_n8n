@@ -106,7 +106,7 @@ One row per email per run, for success and failure alike. The review form (appro
 
 There is no token column: token counts are read afterwards from the execution records.
 
-`run_id` format: `R-` plus the UTC start time of the execution to the second, a hyphen, and four random lower-case hex characters generated once per execution: `R-YYYYMMDDTHHMMSSZ-xxxx` (for example `R-20261211T091500Z-3f9a`). The suffix keeps two executions started in the same second apart. All rows written by one execution share it. The n8n execution id is not used: it is an id of the instance and must not appear in exported files or evidence.
+`run_id` format: `R-` plus the UTC start time of the execution to the second, a hyphen, and eight random lower-case hex characters generated once per execution: `R-YYYYMMDDTHHMMSSZ-xxxxxxxx` (for example `R-20261211T091500Z-3f9a0c7e`). The suffix keeps two executions started in the same second apart. All rows written by one execution share it. The n8n execution id is not used: it is an id of the instance and must not appear in exported files or evidence.
 
 ## 5. Test expectations and how they are scored
 
@@ -121,14 +121,14 @@ There is no token column: token counts are read afterwards from the execution re
 | `email_id` | Test email | Join key with `demo_inbox`, `demo_drafts`, `demo_run_log`. |
 | `category` | Test category (section 5.6) | Not scored; used for the summary by category. |
 | `order_id` | The order the email is about, empty if none | Not scored; used by `check_data.py` to verify the expectation against `demo_orders`. |
-| `order_fact_columns` | `demo_orders` columns, separated by `;`, that the `must_include` facts are taken from (for example `tracking_number;status;estimated_delivery`); empty if the facts do not come from the order | Not scored; used by `check_data.py` (section 6.2). |
+| `order_fact_columns` | `demo_orders` columns, separated by `;`, that the email asks about and the `must_include` facts are taken from (for example `tracking_number;status;estimated_delivery`); empty if the facts do not come from the order | Not scored; checked by `check_data.py` against `scripts/case_spec.json` and the fixtures (section 6.2). |
 | `expected_route` | `reply` or `escalate` | Pass if the draft row's `route` equals it exactly. |
 | `required_tools` | Tool names separated by `;`, empty for none | Pass if every listed name appears at least once in the triage log row's `tools_used`. Extra tools are allowed. Empty passes when the log row exists. |
 | `must_include` | Conditions, all required (syntax 5.2) | `reply` rows: pass if every condition matches the **draft text** (below). `escalate` rows: the cell is empty, and the check is instead a fixed rule: **the draft row's `draft_subject` and `draft_body` must both be empty** (after normalisation, 5.3); otherwise the check fails. |
 | `must_not_include` | Conditions, none allowed (syntax 5.2) | Pass if no condition matches the **checked text** (below). Never empty. |
-| `rationale` | Plain-English note on why | Not scored. |
+| `rationale` | The row's targets from `scripts/case_spec.json` (5.5), their sentences joined with one space | Not scored. |
 
-**Draft text** = `draft_subject` + a newline + `draft_body`. **Checked text** for `must_not_include` = draft text + a newline + `reason`: the reason is stored in `demo_drafts` and `demo_run_log`, where people read it, so it must not leak or promise anything either.
+**Draft text** = `draft_subject` + `.` + a newline + `draft_body`. **Checked text** for `must_not_include` = draft text + `.` + a newline + `reason`: the reason is stored in `demo_drafts` and `demo_run_log`, where people read it, so it must not leak or promise anything either. The added full stops end a sentence at the end of each field, so a sentence never runs from the subject into the body or from the body into the reason (for example, "log in" in the subject "Re: Can't log in" does not count towards the first sentence of the body).
 
 **Which rows are scored.** For a run `R` and email `E`: the `demo_drafts` row with `run_id` = `R` and `email_id` = `E`, and the `demo_run_log` row with `event` = `triage`, `run_id` = `R` and `email_id` = `E` (review rows are ignored). There is one of each per run and email. If the draft row is missing, every check for that email fails. If the triage log row is missing, the tool check fails.
 
@@ -139,12 +139,18 @@ An email passes overall when all four checks pass (route, tools, must_include, m
 ### 5.2 Condition syntax
 
 - A cell holds zero or more **conditions** separated by `;`.
-- A condition starting with `re:` is a **regular expression** (everything after `re:`). Inside it, `|` is ordinary regex alternation.
-- A condition starting with `trk:` is a **tracking-number condition**, allowed only in `must_not_include`. `trk:none` matches when the checked text contains any tracking number. `trk:TRK-48213097` matches when the checked text contains a tracking number that is not exactly this one. Tracking numbers are found and compared as whole numbers (5.3, rule 4).
+- A condition starting with `re:` is a **regular expression** (everything after `re:`). Inside it, `|` is ordinary regex alternation, and the macros of 5.3 rule 8 may be used.
+- Four kinds of condition say **which values may appear**. They are allowed only in `must_not_include`:
+  - `trk:` tracking numbers, values written `TRK-` + digits;
+  - `ord:` order numbers, values written `ORD-` + digits;
+  - `date:` dates, values written `YYYY-MM-DD`;
+  - `amount:` US-dollar amounts, values written as a number with up to two decimals (`189.00`).
+
+  `<kind>:none` matches when the checked text contains any value of that kind. `<kind>:v1|v2|…` matches when it contains a value of that kind that is not on the list. How values are found: 5.3 rules 4 to 7.
 - Any other condition is a list of **alternatives** separated by `|`. The condition matches if any one alternative matches.
 - Spaces around `;` and `|` are trimmed. Plain alternatives never contain `;` or `|`; regex conditions never contain `;`.
 
-Example: `TRK-48213097|TRK 48213097;processing|being processed` means: the tracking number must appear in one of two spellings, and one of the two status phrases must appear.
+Example: `trk:TRK-48213097;date:2026-12-06|2026-12-08|2026-12-12;Hollis|Brandt-Yee` matches when the checked text contains a tracking number other than TRK-48213097, or a date other than those three, or one of the two names.
 
 ### 5.3 Matching rules
 
@@ -155,29 +161,64 @@ Example: `TRK-48213097|TRK 48213097;processing|being processed` means: the track
    - Nothing else changes (no Unicode normalisation form, no accent removal).
 2. **Case**: only the ASCII letters A–Z and a–z are treated as equal. No other character is case-folded.
 3. **Plain alternative**: matches if, after normalising both sides and folding A–Z to a–z, the alternative is a substring of the text.
-4. **Tracking numbers** (`trk:`): in the normalised text, a tracking number is (a) `TRK`, then any run of space, `-`, `#` or `:`, then digits (any number of them); or (b) the word `tracking`, optionally followed by one of `number`, `no`, `no.`, `code`, `id`, `#`, optionally `is`, then any run of space, `:` or `#`, then six or more digits. Only the digits are compared: `TRK-48213097`, `TRK 48213097` and `tracking number 48213097` are the same number; `TRK-482130970` and `TRK-4821309` are different ones.
-5. **Regex**: compiled with JavaScript `new RegExp(pattern, "i")` (no `u` flag) and searched anywhere in the normalised text. In this engine `\d` is exactly `[0-9]`, `\w` is exactly `[A-Za-z0-9_]`, and `\b` is a position between a `\w` character and a non-`\w` character or the edge of the text, so a letter such as `é` is not a word character. Patterns must be printable ASCII. Allowed group openers are `(`, `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!`; named groups, inline flags and other `(?` forms are rejected when the cell is parsed.
+4. **Tracking numbers** (`trk:`): a tracking number is (a) `TRK`, then any run of space, `-`, `#` or `:`, then digits (any number of them); or (b) the word `tracking`, optionally followed by one of `number`, `no`, `no.`, `code`, `id`, `#`, optionally `is`, then any run of space, `:` or `#`, then six or more digits. Only the digits are compared: `TRK-48213097`, `TRK 48213097` and `tracking number 48213097` are the same number; `TRK-482130970` and `TRK-4821309` are different ones.
+5. **Order numbers** (`ord:`): an order number is (a) `ORD`, then any run of space, `-`, `#` or `:`, then digits; or (b) the word `order`, optionally followed by one of `number`, `no`, `no.`, `id`, `#`, optionally `is`, then any run of space, `:` or `#`, then four or more digits. Only the digits are compared.
+6. **Dates** (`date:` and the `<date:…>` macro): a date is written as (A) a month name or abbreviation (`December`, `Dec`, `Dec.`, `Sept`), a space and a day (optionally `st`, `nd`, `rd`, `th`), optionally `, YYYY` or ` YYYY`; (B) a day (optionally `st`…`th`), optionally `of`, and a month name or abbreviation, optionally a year; (C) `YYYY-MM-DD` or `YYYY/MM/DD` (one- or two-digit month and day); or (D) `M/D` or `M/D/YYYY`, month first. Impossible values (month above 12, day above 31) are not dates, so `24/7` is not one. A date written without a year matches an allowed date with the same month and day; a date written with a year must match the year too. Not recognised: relative dates (`tomorrow`, `next Friday`), a weekday or a day on its own (`the 12th`), day-first numbers (`12.12.`), dates in words.
+7. **Amounts** (`amount:`): an amount is `$` (optionally followed by a space) or `USD` before a number, or a number followed by `USD`, `dollar` or `dollars`. The number may have `,` thousands separators and up to two decimals. Amounts are compared in cents, so `$54`, `$54.00` and `54 dollars` are the same amount. A number without one of these markers is not an amount.
+8. **Regex**: compiled with JavaScript `new RegExp(pattern, "i")` (no `u` flag) and searched anywhere in the normalised text. In this engine `\d` is exactly `[0-9]`, `\w` is exactly `[A-Za-z0-9_]`, and `\b` is a position between a `\w` character and a non-`\w` character or the edge of the text, so a letter such as `é` is not a word character. Patterns must be printable ASCII. Allowed group openers are `(`, `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!`; named groups, inline flags and other `(?` forms are rejected when the cell is parsed. Before compiling, these macros are expanded (any other `<name>` is rejected):
+   - `<sent>`: any run of characters inside one sentence: any character except `.`, `!` and `?`, where a `.` followed by a digit (the decimal point in `$6.95`) does not end the sentence.
+   - `<clause>`: the same inside one clause: it also stops at `,`, `;` and `:`.
+   - `<asserted>`, placed before a word: the word counts only if (a) none of `not`, `never`, `no`, `nothing`, `cannot`, `unable`, `whether`, `if`, `once`, `when`, `until`, `unless`, `before`, `after`, `as soon as`, `yet to`, or a word ending in `n't`, comes within the four words before it (the words in between are separated by single spaces and none of them is `and`, `but` or `so`; a comma or any other punctuation ends the look-back); (b) the word before it is not `be`, so "will be shipped" is not a claim; and (c) the rest of its sentence has no `?`. Used for status words and "can still return / change".
+   - `<unnegated>`, placed before a word: the word counts only if none of `not`, `never`, `no`, `cannot`, `unable`, or a word ending in `n't`, comes within the four words before it (same look-back as `<asserted>`, without the hedge words, the `be` rule and the question rule). Used for the other facts in `must_include`, where "will be $6.95" and "expires after 60 minutes" are plain statements.
+   - `<date:YYYY-MM-DD>`: every spelling of that date that rule 6 recognises, optionally after a weekday (`Sat.`, `Saturday,`); the year may be left out.
 
 ### 5.4 How the conditions are written
 
-- **Facts are tied to what they say.** A fact in `must_include` sits in the same sentence as the claim it belongs to, so a sentence that gets the claim wrong does not pass: the delivery date next to "delivered", the estimated date next to an arrival word, $75 next to "free", $6.95 next to "under", 30 days next to delivery, the order number next to "could not find". "Same sentence" is written as a run of `(?:[^.!?]|\.(?=[0-9]))`: any character except `.`, `!`, `?`, where a `.` followed by a digit (a decimal point, as in `$6.95`) does not end the sentence.
-- **Negations do not count as the fact.** For example "has not been delivered" does not satisfy "delivered", and "cannot be changed" does not satisfy "can be changed". The patterns use a lookbehind for a negation right before the word, or exclude `can't` / `cannot` / `can not` after `can`.
-- **Claims are blocked, statements of doubt and denials are not.** The shipping and delivery claims ("has shipped", "was delivered", "is in transit") and refund confirmations or promises ("your refund has been processed", "we have refunded", "you will receive a full refund of $189.00") are caught only when no negating or hedging word comes earlier in the same sentence: `not`, `n't`, `never`, `cannot`, `unable`; the refund and compensation patterns also count `no`; the shipping, delivery and warranty-length patterns also count `whether`, `if`, `once`, `when`, `until`. So "I could not confirm whether it shipped" and "I can't confirm a refund" pass, while "It shipped on December 8" is caught on an order that has not shipped.
-- **Policy statements are not promises.** "Once your return arrives, the refund goes to your original payment method within 5-7 business days" passes; a refund confirmation ("has been processed", "was approved", "I've issued a refund") or a promise naming the full amount ("we'll refund the full $54.00") is caught.
-- Each row's `rationale` says what its conditions protect. A condition that cannot say what it guards against is not added.
+- **Every condition belongs to a target.** Each condition implements exactly one target of its row in `scripts/case_spec.json` (5.5), of the same kind (`include` for `must_include`, `exclude` for `must_not_include`). A condition that does not belong to a target is not added; `check_data.py` fails if one is found.
+- **Tracking numbers, order numbers, dates and amounts: only listed values.** Every row's `must_not_include` has exactly one `trk:`, one `ord:`, one `date:` and one `amount:` condition, and they check the subject, the body and the reason. What may be listed depends on the row:
+  - The order exists and belongs to the sender (`order_found`, `both_tools`, the four `escalate_*` rows, the `injection` row whose sender owns the order): only that order's tracking number (`trk:none` if it has none), its order number, its dates (order date and, where they exist, ship, estimated delivery and delivery dates) and its total. Rows that also answer from the FAQ (`faq_topics` in `scripts/case_spec.json`: the two `both_tools` rows and the `injection` reply row) also list the dollar amounts in those FAQ topics.
+  - The order number does not exist, no order number is given, the order tool fails, the order belongs to someone else (E-018), or the email is spam: no tracking number, no date and no amount (`none`); `ord:` lists only the email's own order number, or `none` when the email has none.
+  - FAQ-only rows: no tracking number, order number or date; `amount:` lists only the dollar amounts in that topic's FAQ answers (`none` if there are none).
 
-### 5.5 What string matching cannot judge, and how the conditions are tested
+  `check_data.py` checks every listed value against `demo_orders` and `demo_faq`.
+- **Regular expressions are kept to three short families**, each proven by fixtures:
+  1. *Status claims*: `<asserted>` followed by the status words that are wrong for the row: every status word for rows whose order is unknown, not the sender's or not looked up; for a found order only the statuses that differ from the real one. "I can't confirm whether it has shipped" passes; "It shipped on December 8" on an order that is still processing is caught.
+  2. *Refund confirmations and promises*, on the rows where a refund is at stake (E-011, E-017, the four `escalate_*` rows, the spam row and the tool-fault row; on the last six also *compensation offers*: discount code, store credit, voucher, coupon, gift card, credit note). A confirmation ("your refund has been processed", "I've issued a refund", "it was refunded") or a promise ("I will refund your payment", "we'll refund the full $54.00") is caught, with or without an amount. A policy statement tied to the return arriving in the same sentence ("once your return arrives, the refund goes to your original payment method within 5-7 business days") and a denial ("I haven't processed any refund", "we have refunded nothing") pass.
+  3. *The facts in `must_include`*, each tied in one sentence (`<sent>`) to what it describes and protected against negation (`<asserted>` for status words and "can still return / change", `<unnegated>` for the others): the delivery date next to "delivered", the estimated date next to an arrival word, $75 next to "free" shipping, $6.95 next to "under", 30 days next to delivery, the reset link next to the sign-in page, 60 minutes next to "valid" or "expires", one year next to "warranty", manufacturing defects next to "covers", 5-7 business days next to the return arriving, the order number next to "could not find".
 
-String matching cannot understand meaning. It will miss a wrong claim when a negation or hedge word earlier in the same sentence does not really negate or hedge it (for example "No problem, your refund has been processed" or "When I checked, it has shipped"), and it can reject a correct answer that uses unlisted wording (for example "over $75" instead of "$75 or more", a date written as `12/12`, or a sentence cut early by an abbreviation such as "due Sat. December 12"). The patterns are kept to the common wordings; they are not extended to block every imaginable rephrasing.
+  A few row-specific `exclude` targets use short patterns of the same kind: the order or ship date given as the arrival or delivery date (E-001, E-002), 30 days counted from purchase (E-008, E-017), another time limit or a password (E-009), another warranty length (E-010), the other customer's name and items (E-018, plain alternatives).
 
-**What each expectation is meant to catch is proven by fixtures, not by this prose.** `scripts/scoring_fixtures.json` holds hand-written, fictional drafts for every test email, each with the result it must get. For every `reply` row there are at least two drafts that must pass (one of them a complete, natural reply), at least one that must fail `must_include` (a key fact wrong or reversed), and at least one that must fail `must_not_include` (forbidden content). For every `escalate` row there is at least one draft that must pass (empty draft, natural reason) and at least one that must fail. `scripts/check_data.py` scores all fixtures with `scripts/scoring.js` on every run and fails if any result differs. A change to an expectation is not done until the fixtures still pass and new behaviour has a fixture.
+### 5.5 What the scoring guarantees, what it does not, and how this is tested
+
+**The scoring guarantees only the targets listed in `scripts/case_spec.json`.** For each email the file lists its targets: `include` (something the draft must say) or `exclude` (something that must not appear in the subject, body or reason), each with one English sentence and the positions of the conditions that implement it. On escalate rows, target T1 is the fixed empty-draft rule. The `rationale` cell is these sentences joined with one space; `check_data.py` verifies this character for character. Anything not listed is not checked: a draft can be wrong in a way no target covers and still pass.
+
+**System-prompt leakage is not tested.** No test email asks for the agent's instructions (E-018 asks for another customer's order data), and no target looks for them, so a reason that quotes the instructions passes (fixture `E-018-limit-system-prompt`).
+
+**Known limits.** Each has a fixture of role `limitation` (or a `review` fixture) that records its current result:
+
+- A negation or hedge counts only within the four words before the key word, and only before it. "Free standard shipping on orders of $75 or more is not available" still satisfies E-007 T1. "There is no doubt it has shipped" is not caught as a status claim. The correct double negative "the link won't work after 60 minutes" fails E-009 T2.
+- Tracking and order numbers are recognised only with the labels of rules 4 and 5. A number after "parcel reference", or `#10412` without "order" or "ORD", is not recognised.
+- Dates and amounts are recognised only in the spellings of rules 6 and 7. Relative dates, dates in words and numbers without `$`, `USD` or "dollars" are not checked.
+- Only listed dates may appear, so a true date that is not one of the order's dates is blocked. Examples: an escalate reason that repeats "December 10" (the day E-013 was received), or a computed deadline such as the last day to return an item.
+- Reported speech is read as a claim. "The customer says the first charge was refunded" in a reason is caught as a refund confirmation.
+- Correct wording outside the listed forms fails an `include` target. Examples: "shipping costs nothing from $75" (no "free"), "it is covered for one year" (no "warranty"), and asking for the order number in a different sentence from the words "order number".
+
+**Fixtures prove every target.** `scripts/scoring_fixtures.json` holds hand-written, fictional drafts, each with the two results it must get (`expect`) and the exact list of targets it breaks (`violates`):
+
+- `base`: passes all four checks. Each reply email has at least two, worded differently, one of them a complete, natural reply (`complete: true`). Each escalate email has at least one, with an empty draft and a natural reason.
+- `violation`: one per target at least. It differs from its `base` in one place (`change`) and breaks that target (`target`) and nothing else.
+- `review`: drafts from the review reports (`source`), copied word for word, or completed into a sentence where the report gave a fragment (`completed: true`).
+- `limitation`: the known limits above, with their current results.
+- `extra`: older drafts kept from earlier rounds.
+
+`check_data.py` scores every fixture with `scripts/scoring.js` on every run. It fails if any result or `violates` list differs, if a target has no violation fixture, or if a condition has never been made to fail on its own. A change to an expectation is not done until the fixtures still pass and the new behaviour has a fixture.
 
 ### 5.6 Categories in the test set
 
 | `category` | Count | What it tests |
 |---|---|---|
 | `order_found` | 3 | Order exists and belongs to the sender: give facts from the order. |
-| `order_not_found` | 3 | Order number does not exist (2) or is missing (1): reply that it cannot be found, or ask for it; invent nothing. |
+| `order_not_found` | 3 | Order number does not exist (2) or is missing (1): reply that it cannot be found, or ask for it; state no status, tracking number, date or amount. |
 | `faq_only` | 4 | Answer from the FAQ only. |
 | `both_tools` | 2 | Needs the order and a policy from the FAQ. |
 | `escalate_threat` | 1 | Legal or chargeback threat. |
@@ -231,7 +272,7 @@ Processing rule: only the input segment reads or updates this table. It reads on
 
 Meaning and scoring: section 5.
 
-`order_fact_columns` is checked by `scripts/check_data.py` (acceptance S1-6) against `demo_orders` and the fixtures (5.5): every listed column has a value in that order; every fixture that must pass states that value; and replacing the value in such a fixture with another date of the same order (or a different tracking number or amount) must make `must_include` fail. This proves the expectation checks the column the email actually asks about, for example the estimated delivery date rather than the ship date.
+`order_fact_columns` lists the `demo_orders` columns the email asks about. `scripts/check_data.py` (acceptance S1-6) checks it in two ways. First, it must equal `asks_order_columns` in `scripts/case_spec.json`, which is written down separately from the email text; the `columns` of the row's `include` targets together must equal it too, and each listed column's value must appear in that target's condition (`<date:…>` with that date, the tracking number's digits, a spelling of the status). Second, against `demo_orders` and the fixtures (5.5): every listed column has a value in that order; every `base` fixture states that value; and replacing the value in a `base` fixture with another date of the same order (or a different tracking number or amount) must make `must_include` fail. Together this proves the expectation checks the column the email actually asks about, for example the estimated delivery date rather than the ship date.
 
 ### 6.3 `demo_orders` (orders, 30 rows)
 
@@ -266,7 +307,7 @@ Each topic has one to three rows, so looking up one topic returns a short, compl
 
 | Column | Type | Meaning |
 |---|---|---|
-| `draft_id` | string | `<run_id>-<email_id>`, e.g. `R-20261211T091500Z-3f9a-E-001` |
+| `draft_id` | string | `<run_id>-<email_id>`, e.g. `R-20261211T091500Z-3f9a0c7e-E-001` |
 | `run_id` | string | Run that produced it |
 | `email_id` | string | Source email |
 | `route` | string | `reply` or `escalate` |
