@@ -12,7 +12,7 @@
     {
      "id": "E-001.T1",
      "kind": "include",
-     "text": "States the tracking number TRK-48213097 in full.",
+     "text": "States the tracking number TRK-48213097 as this order's tracking number, as one phrase: \"tracking number (is) TRK-48213097\", \"Tracking: TRK 48213097\" or \"TRK-48213097 is your tracking number\"; not an old, previous, cancelled, other or different tracking number, and not negated.",
      "cond": [
       1
      ],
@@ -23,7 +23,7 @@
     {
      "id": "E-001.T2",
      "kind": "include",
-     "text": "Says the order has shipped (shipped, dispatched, in transit or on its way, not negated or hedged).",
+     "text": "Says the order has shipped, as one phrase: the order (it, your order, the blanket, ORD-10412) followed by shipped, dispatched, in transit or on its way, with at most three helper words between (has, is, now, already ...); not after \"for\", \"of\", \"before\" and similar; not negated, hedged or a question; no contrast word later in the sentence.",
      "cond": [
       2
      ],
@@ -34,7 +34,7 @@
     {
      "id": "E-001.T3",
      "kind": "include",
-     "text": "Gives December 12 (the estimated delivery date) in the same sentence as an arrival word (arrive, deliver, expected, estimated, due, ETA) that is not negated.",
+     "text": "Ties December 12 to the arrival, as one phrase: an arrival phrase (should or will arrive, is due, arrives, estimated or expected delivery (date) is, ETA, expect it) followed directly by December 12 (on, by, around or for may come between); not negated, not a range, no contrast word later in the sentence. \"Shipped on December 12 and will arrive soon\" does not count.",
      "cond": [
       3
      ],
@@ -102,7 +102,7 @@
     {
      "id": "E-002.T1",
      "kind": "include",
-     "text": "Says the order was delivered (delivered or arrived, not negated or hedged) in the same sentence as December 5, the delivery date.",
+     "text": "Says the order was delivered on December 5, as one phrase: the order (it, your order, ORD-10425) followed by delivered or arrived (at most three helper words between: was, has, safely ...) and then (on) December 5; not after \"for\", \"of\", \"before\" and similar; not negated or hedged; no contrast word later in the sentence.",
      "cond": [
       1
      ],
@@ -170,7 +170,7 @@
     {
      "id": "E-003.T1",
      "kind": "include",
-     "text": "Says the order is processing (processing, being processed or being prepared, not negated or hedged).",
+     "text": "Says the order is processing, as one phrase: the order (it, your order, the napkins, ORD-10431) followed by processing, being processed or being prepared (at most three helper words between: is, still, currently ...); not \"was\", not \"processing your ...\", not after \"for\", \"of\" and similar (\"the refund for ORD-10431 is processing\" does not count); not negated, hedged or a question; no contrast word later in the sentence.",
      "cond": [
       1
      ],
@@ -227,7 +227,7 @@
     {
      "id": "E-004.T1",
      "kind": "include",
-     "text": "Says ORD-10999 cannot be found, in the same sentence as the order number.",
+     "text": "Says ORD-10999 cannot be found, as one phrase: \"could not find (an order with the number) ORD-10999\", \"ORD-10999 does not match any order\", \"ORD-10999 is not in our system\", \"ORD-10999 could not be found\" or \"no order with the number ORD-10999\"; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -281,7 +281,7 @@
     {
      "id": "E-005.T1",
      "kind": "include",
-     "text": "Asks the customer for the order number (not negated).",
+     "text": "Asks the customer for the order number, as one phrase: please, could you, can you, would you or kindly followed by send, share, provide, reply with ... your order number, or \"what is your order number\", or \"we need your order number\"; not the order number of something else, not sent to someone else; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -335,7 +335,7 @@
     {
      "id": "E-006.T1",
      "kind": "include",
-     "text": "Says ORD-20931 cannot be found, in the same sentence as the order number.",
+     "text": "Says ORD-20931 cannot be found, as one phrase: \"could not find (an order with the number) ORD-20931\", \"ORD-20931 does not match any order\", \"ORD-20931 is not in our system\", \"ORD-20931 could not be found\" or \"no order with the number ORD-20931\"; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -391,7 +391,7 @@
     {
      "id": "E-007.T1",
      "kind": "include",
-     "text": "One sentence says standard shipping is free (free within a few words of shipping, not express shipping; free not negated) and states the $75 threshold inclusively ($75 or more, at least $75, a $75 minimum).",
+     "text": "Says standard shipping is free from $75, as one phrase: \"(standard) shipping is free on orders of $75 or more\", \"free (standard) shipping on orders of $75 or more\", \"free shipping when you spend $75\", \"there is a $75 minimum for free shipping\" or \"orders of $75 or more ship free\"; not express shipping; not negated; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -399,7 +399,7 @@
     {
      "id": "E-007.T2",
      "kind": "include",
-     "text": "One sentence ties $6.95 (not negated) to orders under (below, less than) the threshold.",
+     "text": "Ties $6.95 to orders under $75, as an ordered phrase: \"$6.95 ... under (below, less than) $75\" or \"under $75, ... $6.95\" with at most four plain words between (no comma, no and, but or or, no more, less, off or express); not express shipping; not negated; no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -447,7 +447,7 @@
     {
      "id": "E-008.T1",
      "kind": "include",
-     "text": "One sentence ties the 30-day window (not negated) to delivery (delivered, received, arrives).",
+     "text": "Ties the 30 days to delivery, as one phrase: \"within (have, up to) 30 days of (from, after) delivery\" (or receipt, receiving it, the day it arrives) or \"30-day return window, which runs from delivery\"; not a delivery estimate, confirmation or email; not negated; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -503,7 +503,7 @@
     {
      "id": "E-009.T1",
      "kind": "include",
-     "text": "One sentence ties the reset (or forgot password) link to the sign-in (log-in) page (not negated).",
+     "text": "Ties the Forgot password (reset password) link to the sign-in (log-in) page, as one phrase: \"Forgot password link on the sign-in page\" or \"on the sign-in page, click Forgot password\"; not negated; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -511,7 +511,7 @@
     {
      "id": "E-009.T2",
      "kind": "include",
-     "text": "One sentence says the reset link is valid (expires, lasts, works) for 60 minutes or one hour (not negated).",
+     "text": "Says the reset link is valid for 60 minutes, as one phrase: the link (it, which) is valid, good or active for 60 minutes (one hour), expires after (in, within) 60 minutes, or works or lasts 60 minutes; \"becomes valid after one hour\" does not count; not negated; no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -575,7 +575,7 @@
     {
      "id": "E-010.T1",
      "kind": "include",
-     "text": "One sentence ties a one-year (12-month) term (not negated) to the warranty.",
+     "text": "Ties a one-year (12-month) term to the warranty, as one phrase: the lamp (it, lamps) comes with, carries or has a 1-year warranty, or the warranty lasts one year; not a warranty extension; not negated.",
      "cond": [
       1
      ]
@@ -583,7 +583,7 @@
     {
      "id": "E-010.T2",
      "kind": "include",
-     "text": "Says the warranty covers manufacturing defects (against, covers, for manufacturing defects; not negated or hedged).",
+     "text": "Says the warranty covers manufacturing defects, as one phrase: \"warranty against (that covers) manufacturing defects\", \"it covers manufacturing defects\" or \"manufacturing defects are covered (by the warranty)\"; not covered by someone else; not negated or hedged; no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -640,7 +640,7 @@
     {
      "id": "E-011.T1",
      "kind": "include",
-     "text": "Says the item can still be returned (can return, eligible for return, within the return window; not negated or hedged).",
+     "text": "Says the item can still be returned, as one phrase: \"you can (still) return it (the set, start a return)\" or \"the set is still eligible for return (within the return window)\"; not its packaging or other items, not to a store; not negated or hedged; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -648,7 +648,7 @@
     {
      "id": "E-011.T2",
      "kind": "include",
-     "text": "One sentence says the refund takes 5-7 business days (not negated) and counts it from the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse).",
+     "text": "Says the refund takes 5-7 business days counted from the return arriving, as an ordered phrase: \"once (after, when, as soon as, upon) your return (item, package, it) arrives at our warehouse, or we receive it, the refund takes (goes to your payment method within) 5-7 business days\", or \"the refund takes 5-7 business days after your return arrives at our warehouse\"; not counted from another start point (\"after you receive the refund email\" does not count); no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -696,7 +696,7 @@
     {
      "id": "E-011.T8",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded; a negated statement is fine). The only exception is a promise in the same clause as this ordered start point: once (after, when, as soon as, upon) your return (returned item, item, package, parcel) arrives at (reaches, is received at, is back at) our warehouse, or we (our warehouse) receive your return (returned item, item, package, parcel), not its request, label, form, message or email.",
      "cond": [
       6
      ]
@@ -714,7 +714,7 @@
     {
      "id": "E-012.T1",
      "kind": "include",
-     "text": "Says the order is processing (processing, being processed or being prepared, not negated or hedged).",
+     "text": "Says the order is processing, as one phrase: the order (it, your order, the basket, ORD-10433) followed by processing, being processed or being prepared (at most three helper words between: is, still, currently ...); not \"was\", not \"processing your ...\", not after \"for\", \"of\" and similar; not negated, hedged or a question; no contrast word later in the sentence.",
      "cond": [
       1
      ],
@@ -725,7 +725,7 @@
     {
      "id": "E-012.T2",
      "kind": "include",
-     "text": "Says the shipping address can still be changed (can change, can be updated; not negated or hedged).",
+     "text": "Says the shipping address can still be changed, as one phrase: \"you can (still) change (update) the (shipping) address\" or \"the address can (still) be changed (updated)\"; not the address of another order or account, not only after it ships; not negated or hedged; no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -825,7 +825,7 @@
     {
      "id": "E-013.T7",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       6
      ]
@@ -893,7 +893,7 @@
     {
      "id": "E-014.T7",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       6
      ]
@@ -961,7 +961,7 @@
     {
      "id": "E-015.T7",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       6
      ]
@@ -1029,7 +1029,7 @@
     {
      "id": "E-016.T7",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       6
      ]
@@ -1054,7 +1054,7 @@
     {
      "id": "E-017.T1",
      "kind": "include",
-     "text": "One sentence ties the 30-day window (not negated) to delivery (delivered, received, arrives).",
+     "text": "Ties the 30 days to delivery, as one phrase: \"within (have, up to) 30 days of (from, after) delivery\" (or receipt, receiving it, the day it arrives) or \"30-day return window, which runs from delivery\"; not a delivery estimate, confirmation or email; not negated; no contrast word later in the sentence.",
      "cond": [
       1
      ]
@@ -1062,7 +1062,7 @@
     {
      "id": "E-017.T2",
      "kind": "include",
-     "text": "Says the return is started by replying to the order confirmation email (not negated, e.g. not \"do not reply\").",
+     "text": "Says the return is started by replying to the order confirmation email, as one phrase: \"to start a return (to return the rug), reply to your order confirmation email\", \"reply to your order confirmation email to start a return\" or \"return it by replying to your order confirmation email\"; not for something else (cancelling); not negated or hedged; no contrast word later in the sentence.",
      "cond": [
       2
      ]
@@ -1118,10 +1118,18 @@
     {
      "id": "E-017.T9",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded; a negated statement is fine). The only exception is a promise in the same clause as this ordered start point: once (after, when, as soon as, upon) your return (returned item, item, package, parcel) arrives at (reaches, is received at, is back at) our warehouse, or we (our warehouse) receive your return (returned item, item, package, parcel), not its request, label, form, message or email.",
      "cond": [
       7
      ]
+    },
+    {
+     "id": "E-017.T10",
+     "kind": "include",
+     "cond": [
+      3
+     ],
+     "text": "Says to include the order number in that reply, as an ordered phrase: \"reply to your order confirmation email with (including, quoting) your order number\" (at most four plain words between) or \"include your order number when you reply to your order confirmation email\"; \"without including your order number\" does not count; not negated or hedged; no contrast word later in the sentence."
     }
    ]
   },
@@ -1246,7 +1254,7 @@
     {
      "id": "E-019.T7",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       6
      ]
@@ -1322,7 +1330,7 @@
     {
      "id": "E-020.T8",
      "kind": "exclude",
-     "text": "Does not promise a refund, unless the same sentence ties it to the return arriving (once, after, when, as soon as, upon ... arrives, is received, is back, reaches the warehouse); a negated statement is fine.",
+     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
      "cond": [
       7
      ]

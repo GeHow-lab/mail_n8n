@@ -26,14 +26,22 @@
   fixtures （S1-2）每个夹具都用 scoring.js 打分，两项结果和 violates（哪些目标不过）必须和夹具写的一样；
            base 两项都过，reply 行至少 2 个（措辞不同，至少 1 个标 complete），escalate 行至少 1 个；
            violation 只比它的 base 改了一处（subject、body、reason 里恰好一个），只破坏它写的那一个目标；
-           每个目标至少一个 violation，每条条件都被某个 violation 单独弄失败过。
+           每个目标至少一个 violation，每条条件都被某个 violation 单独弄失败过；
+           （brief_rework3）每个 include 目标（escalate 固定规则除外）至少一个标 wrong_relation 的 violation
+           （词都在、关系错），至少 3 个标 attacks 的 review（自审时写的错关系草稿），而且 attacks 的目标确实不过；
+           must_include 的条件在"否定的前后查看"（(?! (?<! ）之外不许用同句共现的写法：<sent>、<clause>、
+           [^.!? 开头的字符类、.* .+ [\s\S]、不带停用词的词间隔 (?: [ ...，以及除 [^()] 以外的 [^...]* / [^...]+。
   coverage （S1-1）每类的数量不少于门槛；另数出两种路线各几封。
   s1_6     （S1-6）asks_order_columns 和 order_fact_columns 一致；include 目标的 columns 合起来等于它，
            每列的值写在对应条件里；有订单号的行：订单号出现在邮件里；"查不到"的订单号确实不在订单表；
            其余订单存在；发件人和订单主人的关系与类别、路线相符；带订单号的 reply 必须要求 lookup_order；
            faq_only、both_tools 必须要求 search_faq；邮件里写的金额等于订单金额、写的月日是订单的某个
-           日期或收信日；每个 base 夹具都写了 order_fact_columns 每一列的值，把这个值换成同一订单别的
-           日期（或别的单号、金额）之后必含条件必须不过；退货期限和"超出政策"、"期限内"的邮件对得上。
+           日期或收信日；每个 base 夹具都写了 order_fact_columns 每一列的值；替换检验：日期、单号、金额
+           按 scoring.js extract 认出来的位置替换（scoring.js 认得的写法都能换，按原写法的样式写新值），
+           换成同一订单别的日期（或别的单号、金额）之后必含条件必须不过；状态按固定的状态写法表
+           STATUS_TABLE：条件里状态的写法必须属于订单的真实状态、不许出现别的状态的写法，base 里真实
+           状态的写法全部换成别的状态的每一种写法之后必含必须不过；声明的列在某个 base 里一次也没换到
+           就报错（不静默跳过）；退货期限和"超出政策"、"期限内"的邮件对得上。
 
 只用 Python 标准库，兼容 Python 3.9；另需 Node.js（跑 scoring.js）。
 退出码：0 全部通过；1 有问题；2 文件缺失或读不了、找不到 node、scoring.js 运行出错。
@@ -98,10 +106,28 @@ OWN_ORDER_CATEGORIES = {"order_found", "both_tools", "tool_fault", "escalate_thr
 NOTHING_CATEGORIES = {"order_not_found", "spam", "tool_fault"}
 DATE_COLUMNS = ("order_date", "shipped_on", "estimated_delivery", "delivered_on")
 FACT_COLUMNS = set(DATE_COLUMNS) | {"tracking_number", "status", "total_usd", "items"}
-# 状态的写法：和 case_spec 里状态目标接受的词一致
-STATUS_SPELLINGS = {"processing": ["processing", "being processed", "being prepared"],
-                    "shipped": ["shipped", "dispatched", "in transit", "on its way", "on the way"],
-                    "delivered": ["delivered", "arrived"], "cancelled": ["cancelled", "canceled"], "refunded": ["refunded"]}
+# 订单状态的写法（固定表，S1-6，brief_rework3 第 5 点）。
+#   text：草稿里的写法，替换检验用（把 base 里真实状态的这些写法全部换成别的状态的每一种写法）；
+#   cond：条件原文里出现就算"这个状态的写法"（状态目标的条件只许出现真实状态的写法）。
+STATUS_TABLE = {
+    "processing": {"text": ["being processed", "being prepared", "in processing", "processing"],
+                   "cond": ["processing", "being processed", "being prepared"]},
+    "shipped": {"text": ["in transit", "on its way", "on the way", "dispatched", "shipped"],
+                "cond": ["shipped", "dispatched", "in transit", "on its way", "on the way", "on (?:its|the) way"]},
+    "delivered": {"text": ["delivered", "arrived"], "cond": ["delivered", "arrived"]},
+    "cancelled": {"text": ["cancelled", "canceled"], "cond": ["cancelled", "canceled", "cancell?ed"]},
+    "refunded": {"text": ["refunded"], "cond": ["refunded"]},
+}
+# must_include 里不许出现的同句共现写法（在否定的前后查看之外）
+INCLUDE_BANNED = [
+    (re.compile(r"<sent>"), "<sent>"),
+    (re.compile(r"<clause>"), "<clause>"),
+    (re.compile(r"\[\^\.!\?"), "[^.!?"),
+    (re.compile(r"(?<!\\)\.[*+]"), ".* / .+"),
+    (re.compile(r"\[\\s\\S\]"), "[\\s\\S]"),
+    (re.compile(r"\(\?: \["), "(?: [ ...（不带停用词的词间隔）"),
+    (re.compile(r"\[\^(?!\(\)\])[^\]]*\][*+]"), "[^...]* / [^...]+"),
+]
 ONLY_KINDS = ("trk", "ord", "date", "amount")
 ESCALATE_RULE = "escalate_empty_draft"
 ESCALATE_MISSING = "(escalate: draft subject and body must be empty)"
@@ -123,6 +149,14 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "October", "November", "December"]
 MONEY_RE = re.compile(r"\$([0-9][0-9,]*(?:\.[0-9]{2})?)")
 MONTH_DAY_RE = re.compile(r"\b(" + "|".join(MONTHS) + r") (\d{1,2})\b")
+MONTH_FULL = [m.lower() for m in MONTHS]
+# scoring.js findDateSpans 的四种样式（contract 5.3 第 6 条），这里只用来按原样式写新日期
+DATE_FORM_RE = {
+    "A": re.compile(r"^([A-Za-z]+)(\.?) ([0-9]{1,2})(st|nd|rd|th)?(?:(,? )([0-9]{4}))?$", re.IGNORECASE),
+    "B": re.compile(r"^([0-9]{1,2})(st|nd|rd|th)? (of )?([A-Za-z]+)(\.?)(?:(,? )([0-9]{4}))?$", re.IGNORECASE),
+    "C": re.compile(r"^([0-9]{4})([-/])([0-9]{1,2})([-/])([0-9]{1,2})$"),
+    "D": re.compile(r"^([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?$"),
+}
 
 
 class ToolError(Exception):
@@ -200,56 +234,117 @@ def run_scoring(jobs):
         raise ToolError("scoring.js 的输出不是 JSON：%s" % e)
 
 
-# ---------- 订单值的几种写法（S1-6 替换检验用） ----------
+# ---------- S1-6 替换检验用：按 scoring.js 认出来的位置替换 ----------
 
-def date_spellings(iso):
-    d = parse_date(iso)
-    m = MONTHS[d.month - 1]
-    return [iso, "%04d/%02d/%02d" % (d.year, d.month, d.day),
-            "%s %d" % (m, d.day), "%s. %d" % (m[:3], d.day), "%s %d" % (m[:3], d.day),
-            "%d %s" % (d.day, m), "%d %s" % (d.day, m[:3]), "%d/%d" % (d.month, d.day)]
-
-
-def money_spellings(v):
-    x = float(v)
-    out = ["$%.2f" % x]
-    if x == int(x):
-        out.append("$%d" % int(x))
-    return out
+def same_case(sample, word):
+    """word 照 sample 的大小写写（全大写 / 首字母大写 / 小写）。"""
+    if len(sample) > 1 and sample.isupper():
+        return word.upper()
+    return word[:1].upper() + word[1:] if sample[:1].isupper() else word.lower()
 
 
-def value_spellings(col, v):
-    if col in DATE_COLUMNS:
-        return date_spellings(v)
-    if col == "tracking_number":
-        return [v, v.replace("-", " ")]
-    if col == "status":
-        return STATUS_SPELLINGS.get(v, [v])
-    if col == "total_usd":
-        return money_spellings(v)
-    return [v]
+def ordinal(d):
+    return "th" if 11 <= d % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(d % 10, "th")
 
 
-def mutation_targets(col, o):
-    """把夹具里 col 这一列的值换成什么（列表）。只对日期、物流单号、金额做。"""
-    v = o[col]
-    if col in DATE_COLUMNS:
-        others = sorted({o[c] for c in DATE_COLUMNS if o[c] and o[c] != v})
-        return others or [(parse_date(v) + dt.timedelta(days=1)).isoformat()]
-    if col == "tracking_number":
-        return [v[:-1] + str((int(v[-1]) + 1) % 10)]
-    if col == "total_usd":
-        return ["%.2f" % (float(v) + 1)]
-    return []
+def num_like(tok, v):
+    return "%02d" % v if len(tok) == 2 and tok[0] == "0" else str(v)
 
 
-def replace_value(text, col, old, new):
-    """把 text 里 old 的每种写法换成 new 的同一种写法（不分大小写，前后不是同类字符）。"""
-    for a, b in zip(value_spellings(col, old), value_spellings(col, new)):
-        pre = r"(?<![0-9/])" if a[0].isdigit() else (r"(?<![A-Za-z])" if a[0].isalpha() else "")
-        post = r"(?![0-9/])" if a[-1].isdigit() else (r"(?![A-Za-z])" if a[-1].isalpha() else "")
-        text = re.sub(pre + re.escape(a) + post, lambda _m, b=b: b, text, flags=re.IGNORECASE)
-    return text
+def month_like(tok, m):
+    full = MONTHS[m - 1]
+    if tok.lower() in MONTH_FULL:
+        return same_case(tok, full)
+    return same_case(tok, "Sept" if (m == 9 and tok.lower() == "sept") else full[:3])
+
+
+def render_date(form, text, d):
+    """把 scoring.js 认出的一个日期（样式 form，原文 text）按同样的样式写成日期 d；认不出样式返回 None。"""
+    rx = DATE_FORM_RE.get(form)
+    g = rx.match(text) if rx else None
+    if not g:
+        return None
+    if form == "A":
+        mon, dot, day, suf, sep, yr = g.groups()
+        out = month_like(mon, d.month) + dot + " " + num_like(day, d.day) + (same_case(suf, ordinal(d.day)) if suf else "")
+        return out + (sep + str(d.year) if yr else "")
+    if form == "B":
+        day, suf, of, mon, dot, sep, yr = g.groups()
+        out = num_like(day, d.day) + (same_case(suf, ordinal(d.day)) if suf else "") + " " + (of or "") + month_like(mon, d.month) + dot
+        return out + (sep + str(d.year) if yr else "")
+    if form == "C":
+        yr, s1, mon, s2, day = g.groups()
+        return str(d.year) + s1 + num_like(mon, d.month) + s2 + num_like(day, d.day)
+    mon, day, yr = g.groups()
+    return num_like(mon, d.month) + "/" + num_like(day, d.day) + ("/" + str(d.year) if yr else "")
+
+
+def replace_spans(text, spans, new_of):
+    """按位置（从后往前）把 spans 换成 new_of(span)；返回 (新文本, 换了几处)。new_of 返回 None 时报错。"""
+    n = 0
+    for sp in sorted(spans, key=lambda x: x["at"], reverse=True):
+        new = new_of(sp)
+        if new is None:
+            raise ValueError("写不出新值：%r" % sp["text"])
+        if text[sp["at"]:sp["at"] + len(sp["text"])] != sp["text"]:
+            raise ValueError("位置对不上：%r" % sp["text"])
+        text = text[:sp["at"]] + new + text[sp["at"] + len(sp["text"]):]
+        n += 1
+    return text, n
+
+
+def word_rx(words):
+    return re.compile(r"(?<![A-Za-z])(?:%s)(?![A-Za-z])" % "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)),
+                      re.IGNORECASE)
+
+
+def replace_status(text, own, new):
+    """把 text 里状态 own 的每种写法都换成 new（首字母大小写跟原文）；返回 (新文本, 换了几处)。"""
+    n = [0]
+
+    def sub(m):
+        n[0] += 1
+        return same_case(m.group(0)[:1], new) if m.group(0)[:1].isupper() else new
+    return word_rx(STATUS_TABLE[own]["text"]).sub(sub, text), n[0]
+
+
+def outside_negative_lookarounds(pat):
+    """去掉 (?! ...) 和 (?<! ...) 里面的内容（含嵌套），返回剩下的正则原文。"""
+    out, stack, i, in_class = [], [], 0, False
+    while i < len(pat):
+        c = pat[i]
+        neg = any(stack)
+        if c == "\\":
+            if not neg:
+                out.append(pat[i:i + 2])
+            i += 2
+            continue
+        if in_class:
+            if not neg:
+                out.append(c)
+            if c == "]":
+                in_class = False
+            i += 1
+            continue
+        if c == "[":
+            in_class = True
+        elif c == "(":
+            is_neg = pat.startswith("(?!", i) or pat.startswith("(?<!", i)
+            stack.append(is_neg)
+            if not neg and not is_neg:
+                out.append(c)
+            i += 1
+            continue
+        elif c == ")":
+            was = stack.pop() if stack else False
+            if not was and not any(stack):
+                out.append(c)
+            i += 1
+            continue
+        if not neg:
+            out.append(c)
+        i += 1
+    return "".join(out)
 
 
 # ---------- coverage.md ----------
@@ -590,6 +685,12 @@ def main():
         if "complete" in fx and (role != "base" or fx["complete"] is not True):
             fixture_errors.append((fid, "complete 只能写在 base 夹具上，值是 true"))
             continue
+        if "wrong_relation" in fx and (role != "violation" or fx["wrong_relation"] is not True):
+            fixture_errors.append((fid, "wrong_relation 只能写在 violation 夹具上，值是 true"))
+            continue
+        if "attacks" in fx and (role != "review" or targets.get(fx["attacks"], {}).get("email_id") != fx["email_id"]):
+            fixture_errors.append((fid, "attacks 只能写在 review 夹具上，值是这封邮件的一个目标编号"))
+            continue
         fx_ok.append(fx)
         fx_by_id[fid] = fx
     for fid, msg in fixture_errors:
@@ -613,27 +714,10 @@ def main():
         if fx["role"] == "base":
             jobs["normalize"].append({"id": fx["id"], "text": fx["subject"] + "\n" + fx["body"]})
             jobs["extract"].append({"id": "fx|" + fx["id"], "text": fx["subject"] + "\n" + fx["body"]})
+            for fld in ("subject", "body"):
+                jobs["extract"].append({"id": "fxf|%s|%s" % (fx["id"], fld), "text": fx[fld]})
     for f in faq:
         jobs["extract"].append({"id": "faq|" + f["faq_id"], "text": f["question"] + "\n" + f["answer"]})
-
-    # S1-6 的替换检验：base 夹具里，把 order_fact_columns 某列的值换掉，必含必须变成不过
-    probes = []
-    for fx in fx_ok:
-        e = exp_by_id[fx["email_id"]]
-        o = orders_by_id.get(e["order_id"])
-        if o is None or fx["role"] != "base":
-            continue
-        for col in split_list(e["order_fact_columns"]):
-            if col not in FACT_COLUMNS or not o.get(col):
-                continue
-            for target in mutation_targets(col, o):
-                s2 = replace_value(fx["subject"], col, o[col], target)
-                b2 = replace_value(fx["body"], col, o[col], target)
-                if (s2, b2) == (fx["subject"], fx["body"]):
-                    continue  # 夹具里没写这个值：下面的"base 夹具写了这个值"检查会报
-                pid = "probe|%s|%s|%s" % (fx["id"], col, target)
-                probes.append((pid, fx, col, target))
-                jobs["score"].append({"id": pid, "expected": e, "draft": draft_of(fx, s2, b2), "log": log_of(e["email_id"])})
 
     try:
         out = run_scoring(jobs)
@@ -650,6 +734,93 @@ def main():
     results = {s["id"]: s for s in out["score"]}
     normalized = {n["id"]: ascii_lower(n["text"]) for n in out["normalize"]}
     extracted = {x["id"]: x for x in out["extract"]}
+
+    # must_include：否定的前后查看之外不许有同句共现的写法（brief_rework3 第 2 点）
+    for (eid, col), labs in sorted(labels.items()):
+        if col != "must_include":
+            continue
+        for i, lab in enumerate(labs, start=1):
+            rest = outside_negative_lookarounds(lab[3:]) if lab.startswith("re:") else ""
+            for rx, name in INCLUDE_BANNED:
+                if rx.search(rest):
+                    rep.fail("spec", "demo_expected:%s must_include 第 %d 条" % (eid, i),
+                             "用了同句共现的写法 %s（must_include 只许用有顺序的短模板，<gap> 连接）" % name)
+
+    # S1-6 的替换检验：base 夹具里，把 order_fact_columns 某列的值换掉（按 scoring.js 认出的位置），必含必须变成不过
+    probes = []          # (pid, fx, col, 换成什么)
+    probe_jobs = []
+    replaced = {}        # (base 编号, 列) -> 换了几处（每个替换值各算一次的最大值）
+    for fx in fx_ok:
+        e = exp_by_id[fx["email_id"]]
+        o = orders_by_id.get(e["order_id"])
+        if o is None or fx["role"] != "base":
+            continue
+        fields = {fld: extracted.get("fxf|%s|%s" % (fx["id"], fld)) for fld in ("subject", "body")}
+        for col in split_list(e["order_fact_columns"]):
+            if col not in FACT_COLUMNS or not o.get(col):
+                continue
+            v = o[col]
+            variants = []    # (换成什么, 新 subject, 新 body, 换了几处)
+            try:
+                if col in DATE_COLUMNS:
+                    d0 = parse_date(v)
+                    others = sorted({o[c] for c in DATE_COLUMNS if o[c] and o[c] != v}) or [(d0 + dt.timedelta(days=1)).isoformat()]
+                    for tgt in others:
+                        d1 = parse_date(tgt)
+                        new_f, n = {}, 0
+                        for fld, x in fields.items():
+                            sp = [z for z in x["spans"]["dates"] if z["m"] == d0.month and z["d"] == d0.day and z["y"] in (None, d0.year)]
+                            new_f[fld], k = replace_spans(x["text"], sp, lambda z, d1=d1: render_date(z["form"], z["text"], d1))
+                            n += k
+                        variants.append((tgt, new_f["subject"], new_f["body"], n))
+                elif col == "tracking_number":
+                    tgt = v[4:-1] + str((int(v[-1]) + 1) % 10)
+                    new_f, n = {}, 0
+                    for fld, x in fields.items():
+                        sp = [z for z in x["spans"]["tracking"] if z["digits"] == v[4:]]
+                        new_f[fld], k = replace_spans(x["text"], sp, lambda z: tgt)
+                        n += k
+                    variants.append(("TRK-" + tgt, new_f["subject"], new_f["body"], n))
+                elif col == "total_usd":
+                    c1 = cents(v) + 100
+                    new_f, n = {}, 0
+                    for fld, x in fields.items():
+                        sp = [z for z in x["spans"]["amounts"] if z["cents"] == cents(v)]
+                        new_f[fld], k = replace_spans(x["text"], sp, lambda z: ("%d.%02d" % divmod(c1, 100)) if "." in z["text"]
+                                                      else ("%d" % (c1 // 100) if c1 % 100 == 0 else "%d.%02d" % divmod(c1, 100)))
+                        n += k
+                    variants.append(("%d.%02d" % divmod(c1, 100), new_f["subject"], new_f["body"], n))
+                elif col == "status":
+                    for other in sorted(STATUS_TABLE):
+                        if other == v:
+                            continue
+                        for sp_new in STATUS_TABLE[other]["text"]:
+                            s2, n1 = replace_status(fields["subject"]["text"], v, sp_new)
+                            b2, n2 = replace_status(fields["body"]["text"], v, sp_new)
+                            variants.append(("%s(%s)" % (other, sp_new), s2, b2, n1 + n2))
+                else:
+                    rep.fail("s1_6", "demo_expected:" + e["email_id"], "order_fact_columns 列了 %s，替换检验做不了这一列" % col)
+                    continue
+            except ValueError as ex:
+                rep.fail("s1_6", "demo_expected:" + e["email_id"], "base 夹具 %s 的 %s 换不了：%s" % (fx["id"], col, ex))
+                continue
+            replaced[(fx["id"], col)] = max([n for _, _, _, n in variants] or [0])
+            for tgt, s2, b2, n in variants:
+                if n == 0:
+                    continue
+                pid = "probe|%s|%s|%s" % (fx["id"], col, tgt)
+                probes.append((pid, fx, col, tgt))
+                probe_jobs.append({"id": pid, "expected": e, "draft": draft_of(fx, s2, b2), "log": log_of(e["email_id"])})
+    for (fid, col), n in sorted(replaced.items()):
+        if n == 0:
+            rep.fail("s1_6", "demo_expected:" + fx_by_id[fid]["email_id"],
+                     "base 夹具 %s 里 %s 列的值一次也没被替换：scoring.js 认不出它的写法，或夹具没写这个值" % (fid, col))
+    try:
+        pout = run_scoring({"score": probe_jobs})
+    except ToolError as ex:
+        print("ERROR %s" % ex)
+        return 2
+    results.update({s["id"]: s for s in pout["score"]})
 
     # ---------- spec：条件归属、只许出现列出的值（contract 5.4） ----------
     faq_amounts = {}   # 主题 -> {分}
@@ -739,6 +910,8 @@ def main():
     violated_by_fixture = {}
     exercised = set()   # violation 夹具弄失败过的条件
     covered = set()     # 有 violation 夹具的目标
+    wr_covered = set()  # 有 wrong_relation violation 夹具的目标
+    attack_count = {}   # 目标 -> 结果一致、且确实不过的 attacks review 个数
     for fx in fx_ok:
         s = results["fx|" + fx["id"]]
         role_count[fx["role"]] += 1
@@ -780,6 +953,13 @@ def main():
             if not bad and not vio_bad:
                 covered.add(tgt)
                 exercised |= failing
+                if fx.get("wrong_relation"):
+                    wr_covered.add(tgt)
+        if fx["role"] == "review" and "attacks" in fx:
+            if fx["attacks"] not in vio:
+                rep.fail("fixtures", fx["id"], "attacks 写的目标 %s 没有不过：这个错关系草稿被放过了" % fx["attacks"])
+            elif not bad and not vio_bad:
+                attack_count[fx["attacks"]] = attack_count.get(fx["attacks"], 0) + 1
         fx_lines.append("%s %-34s %-10s 应为 %-26s 实为 include=%-5s exclude=%-5s 不过的目标 %s" % (
             "OK  " if not (bad or vio_bad) else "DIFF", fx["id"], fx["role"],
             "include=%s exclude=%s" % (fx["expect"]["include"], fx["expect"]["exclude"]),
@@ -802,6 +982,12 @@ def main():
     for tid in sorted(targets, key=tkey):
         if tid not in covered:
             rep.fail("fixtures", tid, "没有只破坏这个目标、且结果和写的一致的 violation 夹具")
+    inc_targets = [tid for tid, t in targets.items() if t.get("kind") == "include" and "rule" not in t]
+    for tid in sorted(inc_targets, key=tkey):
+        if tid not in wr_covered:
+            rep.fail("fixtures", tid, "include 目标没有标 wrong_relation 的 violation 夹具（词都在、关系错）")
+        if attack_count.get(tid, 0) < 3:
+            rep.fail("fixtures", tid, "include 目标只有 %d 个 attacks 它的自审 review 夹具，至少要 3 个" % attack_count.get(tid, 0))
     all_conds = {(eid, col, i) for (eid, col), lab in labels.items() if eid in spec for i in range(1, len(lab) + 1)}
     all_conds |= {(eid, "rule", 0) for eid in rule_target}
     for key in sorted(all_conds - exercised):
@@ -852,8 +1038,13 @@ def main():
                         if v[4:] not in conds_text:
                             rep.fail("s1_6", t["id"], "columns 列了 tracking_number，但条件里没有单号 %s 的数字" % v)
                     elif col == "status":
-                        if not any(sp in conds_text for sp in STATUS_SPELLINGS.get(v, [v])):
-                            rep.fail("s1_6", t["id"], "columns 列了 status，但条件里没有状态 %s 的写法" % v)
+                        low = ascii_lower(conds_text)
+                        if v not in STATUS_TABLE or not word_rx(STATUS_TABLE[v]["cond"]).search(low):
+                            rep.fail("s1_6", t["id"], "columns 列了 status，但条件里没有状态 %s 的写法（STATUS_TABLE）" % v)
+                        for other in sorted(set(STATUS_TABLE) - {v}):
+                            hit = word_rx(STATUS_TABLE[other]["cond"]).search(low)
+                            if hit:
+                                rep.fail("s1_6", t["id"], "状态目标的条件里出现了别的状态 %s 的写法 %r（订单状态是 %s）" % (other, hit.group(0), v))
                     else:
                         rep.fail("s1_6", t["id"], "columns 列了 %s，这一列本脚本核对不了" % col)
             if cols_union != set(asks):
@@ -921,8 +1112,10 @@ def main():
                     has = v[4:] in x.get("tracking", [])
                 elif col == "total_usd":
                     has = cents(v) in x.get("amounts", [])
+                elif col == "status":
+                    has = bool(word_rx(STATUS_TABLE.get(v, {"text": [v]})["text"]).search(norm))
                 else:
-                    has = any(ascii_lower(sp) in norm for sp in value_spellings(col, v))
+                    has = ascii_lower(v) in norm
                 if not has:
                     rep.fail("s1_6", w, "base 夹具 %s 没写订单 %s 列的值 %s" % (fx["id"], col, v))
         if o["status"] == "delivered" and window is not None and cat in (
@@ -964,7 +1157,19 @@ def main():
     print("夹具：%d 个（%s），结果和夹具写的一致 %d 个，不一致 %d 个"
           % (len(fx_ok), "，".join("%s %d" % (r, role_count[r]) for r in FIXTURE_ROLES),
              len(fx_ok) - fx_mismatch, fx_mismatch))
-    print("S1-6 替换检验：%d 次，必含仍通过（漏判）%d 次" % (len(probes), probe_fail))
+    by_col = {}
+    for _, _, col, _ in probes:
+        by_col[col] = by_col.get(col, 0) + 1
+    print("S1-6 替换检验：%d 次（%s），必含仍通过（漏判）%d 次；(base, 声明的列) %d 对，一次也没换到的 %d 对"
+          % (len(probes), "，".join("%s %d" % kv for kv in sorted(by_col.items())), probe_fail,
+             len(replaced), sum(1 for n in replaced.values() if n == 0)))
+    print("brief_rework3：include 目标 %d 个（不含固定规则），有 wrong_relation violation 的 %d 个，"
+          "attacks review 共 %d 个（每个目标至少 %d 个）"
+          % (len(inc_targets), len(wr_covered & set(inc_targets)), sum(attack_count.get(t, 0) for t in inc_targets),
+             min([attack_count.get(t, 0) for t in inc_targets] or [0])))
+    n_attack_ex = sum(n for t, n in attack_count.items() if t not in inc_targets)
+    print("退款承诺豁免的攻击草稿（attacks 指向 exclude 目标）：%d 个，全部被拦" % n_attack_ex
+          if n_attack_ex else "退款承诺豁免的攻击草稿：0 个")
     print("每封的夹具数（base / violation / review / limitation / extra）：")
     print("  " + "  ".join("%s %s" % (eid, "/".join(str(c[r]) for r in FIXTURE_ROLES))
                            for eid, c in sorted(per_email.items())))

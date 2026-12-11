@@ -15,11 +15,16 @@
  *
  * Condition kinds (contract 5.2): plain alternatives, re:<pattern>, and four "only these may appear" kinds
  * for must_not_include: trk: (tracking numbers), ord: (order numbers), date: (dates), amount: (US-dollar
- * amounts). Inside re: patterns five macros are expanded before compiling (contract 5.3):
- *   <sent>      any run of characters inside one sentence
- *   <clause>    any run of characters inside one clause (no , ; : either)
+ * amounts). Inside re: patterns seven macros are expanded before compiling (contract 5.3):
+ *   <sent>      any run of characters inside one sentence      (must_not_include only, see check_data.py)
+ *   <clause>    any run of characters inside one clause (no , ; : either)   (must_not_include only)
+ *   <gap>       0-4 words between two fixed parts of an ordered template: no punctuation, no digit or $,
+ *               no linking or contrast word (and, but, or, while, although, rather, instead, than, ...)
+ *   <tail>      the rest of the clause is not negated within four words, and the rest of the sentence has
+ *               no contrast word (but, however, although, unless, except, ...)
  *   <asserted>  the next word is not negated or hedged nearby, not after "be", and not in a question
  *   <unnegated> the next word is not negated nearby (no hedge words, no "be" or question rule)
+ *               ("no doubt" is not a negation for either)
  *   <date:YYYY-MM-DD>  every spelling of that date that findDates() recognises
  *
  * CLI (Node only, at the bottom): node scripts/scoring.js < jobs.json > results.json
@@ -94,52 +99,87 @@ function monthNumber(name) {
   return 0;
 }
 
-// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values are skipped.
-function findDates(normText) {
+// Dates in a normalised text with where they are: [{ y: 2026 | null, m: 12, d: 12, form: 'A'..'D', at, text }],
+// in order. Impossible month/day values are skipped.
+function findDateSpans(normText) {
   var out = [];
   var re = new RegExp(SCORING_DATE_RE, 'gi');
   var g;
   while ((g = re.exec(normText)) !== null) {
-    var y = null, m = 0, d = 0;
-    if (g[1]) { m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }
-    else if (g[4]) { d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
-    else if (g[7]) { y = +g[7]; m = +g[8]; d = +g[9]; }
-    else { m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
-    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });
+    var y = null, m = 0, d = 0, form;
+    if (g[1]) { m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; form = 'A'; }
+    else if (g[4]) { d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; form = 'B'; }
+    else if (g[7]) { y = +g[7]; m = +g[8]; d = +g[9]; form = 'C'; }
+    else { m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; form = 'D'; }
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d, form: form, at: g.index, text: g[0] });
   }
   return out;
 }
 
-// US-dollar amounts in a normalised text, in cents: "$189", "$189.00", "$ 6.95", "USD 54", "54 dollars", "54.00 USD".
-function findAmounts(normText) {
+// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order.
+function findDates(normText) {
+  return findDateSpans(normText).map(function (x) { return { y: x.y, m: x.m, d: x.d }; });
+}
+
+// US-dollar amounts in a normalised text: "$189", "$189.00", "$ 6.95", "USD 54", "54 dollars", "54.00 USD".
+// Spans: [{ cents, at, text }] where at/text cover the number only (e.g. "189.00" in "$189.00").
+function findAmountSpans(normText) {
   var out = [];
   var re = /(?:\$ ?|\busd ?)([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))?(?![0-9])|\b([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))? ?(?:usd|dollars?)\b/gi;
   var g;
   while ((g = re.exec(normText)) !== null) {
-    var whole = (g[1] !== undefined ? g[1] : g[3]).replace(/,/g, '');
-    var frac = g[1] !== undefined ? g[2] : g[4];
+    var first = g[1] !== undefined;
+    var whole = (first ? g[1] : g[3]).replace(/,/g, '');
+    var frac = first ? g[2] : g[4];
+    var num = (first ? g[1] : g[3]) + (frac === undefined ? '' : '.' + frac);
     frac = frac === undefined ? '00' : (frac.length === 1 ? frac + '0' : frac);
-    out.push(parseInt(whole, 10) * 100 + parseInt(frac, 10));
+    out.push({ cents: parseInt(whole, 10) * 100 + parseInt(frac, 10),
+      at: first ? g.index + g[0].length - num.length : g.index, text: num });
   }
   return out;
 }
 
-// Order numbers in a normalised text, digits only: "ORD-10412", "ORD 10412", "order #10412", "order number 10412".
-function findOrderNumbers(normText) {
+// US-dollar amounts in a normalised text, in cents.
+function findAmounts(normText) {
+  return findAmountSpans(normText).map(function (x) { return x.cents; });
+}
+
+// Order numbers in a normalised text: "ORD-10412", "ORD 10412", "order #10412", "order number 10412".
+// Spans: [{ digits, at, text }] where at/text cover the digits only.
+function findOrderNumberSpans(normText) {
   var out = [];
   var re = /\bord[ #:\-]*([0-9]+)|\border(?: (?:number|no\.?|id|#))?(?: is)?[ :#]*([0-9]{4,})(?![0-9])/gi;
   var g;
-  while ((g = re.exec(normText)) !== null) out.push(g[1] !== undefined ? g[1] : g[2]);
+  while ((g = re.exec(normText)) !== null) {
+    var dg = g[1] !== undefined ? g[1] : g[2];
+    out.push({ digits: dg, at: g.index + g[0].length - dg.length, text: dg });
+  }
   return out;
 }
 
+// Order numbers in a normalised text, digits only.
+function findOrderNumbers(normText) {
+  return findOrderNumberSpans(normText).map(function (x) { return x.digits; });
+}
+
 // ---- Macros inside re: patterns (contract 5.3, rule 8)
+// Words a <gap> may not contain: linking and contrast words, negation, and words that change a relation
+// ("under", "before", "more", "express", ...). A gap word starts with a letter or a quote mark.
+var SCORING_GAP_STOP = 'and|but|or|nor|while|whereas|although|though|yet|rather|instead|than|except|unless|if|whether|' +
+  'so|because|since|however|not|never|no|nothing|none|neither|cannot|without|until|till|before|after|above|below|' +
+  'under|over|less|more|cheaper|extra|off|express|once|used|previously|formerly|waive|waived|discount|discounted|' +
+  'save|saves|saving|refund|refunded|credit|credited|back|returned';
 var SCORING_MACROS = {
   sent: '(?:[^.!?]|\\.(?=[0-9]))*',
   clause: '(?:[^.!?,;:]|\\.(?=[0-9]))*',
-  asserted: "(?<!(?:\\b(?:not|never|no|nothing|cannot|unable|whether|if|once|when|until|unless|before|after|as soon as|yet to)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )(?<!\\bbe )(?![^.!?]*\\?)",
-  unnegated: "(?<!(?:\\b(?:not|never|no|cannot|unable)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )"
+  gap: "(?: (?!(?:" + SCORING_GAP_STOP + ")\\b)(?![A-Za-z']*n't\\b)[A-Za-z'\"][^ ,;:!?.()]*){0,4} ",
+  asserted: "(?<!(?:\\b(?:not|never|no(?! doubt\\b)|nothing|cannot|unable|whether|if|once|when|until|unless|before|after|as soon as|yet to)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )(?<!\\bbe )(?![^.!?]*\\?)",
+  unnegated: "(?<!(?:\\b(?:not|never|no(?! doubt\\b)|cannot|unable)\\b|n't)(?: (?!(?:and|but|so)\\b)[\\w'-]+){0,4} )"
 };
+// <tail>: the rest of the clause is not negated within four words ("... is not available"), and the rest of the
+// sentence has no contrast word (but, however, although, though, unless, except, whereas, only if/when/...).
+SCORING_MACROS.tail = '(?!' + SCORING_MACROS.gap + "(?:not|never|no longer|[A-Za-z']*n't)\\b)" +
+  '(?!(?:[^.!?]|\\.(?=[0-9]))*?\\b(?:but|however|although|though|unless|except|whereas|only (?:if|when|after|once|until))\\b)';
 
 function dateMacro(iso) {
   var y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
@@ -165,7 +205,7 @@ function expandMacros(pat) {
       return dateMacro(arg);
     }
     if (arg === undefined && Object.prototype.hasOwnProperty.call(SCORING_MACROS, name)) return SCORING_MACROS[name];
-    throw new Error('unknown macro ' + whole + ' (allowed: <sent> <clause> <asserted> <unnegated> <date:YYYY-MM-DD>)');
+    throw new Error('unknown macro ' + whole + ' (allowed: <sent> <clause> <gap> <tail> <asserted> <unnegated> <date:YYYY-MM-DD>)');
   });
 }
 
@@ -228,18 +268,24 @@ function parseConditions(cell, column) {
   return out;
 }
 
-// Tracking numbers in a normalised text: digits only, in order of appearance.
+// Tracking numbers in a normalised text, in order of appearance.
 //   1) "TRK" followed by any of space - # : and then digits (any length): TRK-48213097, TRK 48213097, TRK#48213097
 //   2) "tracking" [number|no|no.|code|id|#] [is] [: #] followed by 6 or more digits: "tracking number is 123456789012"
-function findTrackingNumbers(normText) {
+// Spans: [{ digits, at, text }] where at/text cover the digits only.
+function findTrackingSpans(normText) {
   var found = [];
   var r1 = /\btrk[ #:\-]*([0-9]+)/gi;
   var r2 = /\btracking(?: (?:number|no\.?|code|id|#))?(?: is)?[ :#]*([0-9]{6,})/gi;
   var m;
-  while ((m = r1.exec(normText)) !== null) found.push({ at: m.index, digits: m[1] });
-  while ((m = r2.exec(normText)) !== null) found.push({ at: m.index, digits: m[1] });
+  while ((m = r1.exec(normText)) !== null) found.push({ digits: m[1], at: m.index + m[0].length - m[1].length, text: m[1] });
+  while ((m = r2.exec(normText)) !== null) found.push({ digits: m[1], at: m.index + m[0].length - m[1].length, text: m[1] });
   found.sort(function (a, b) { return a.at - b.at; });
-  return found.map(function (f) { return f.digits; });
+  return found;
+}
+
+// Tracking numbers in a normalised text: digits only, in order of appearance.
+function findTrackingNumbers(normText) {
+  return findTrackingSpans(normText).map(function (f) { return f.digits; });
 }
 
 // Does one condition match a text? The text is normalised here.
@@ -356,7 +402,10 @@ function scoreEmail(expected, draft, log) {
  * stdout: { "validate": [ { "id", "error": null | "...", "count": n, "labels": [..] } ],
  *           "score":    [ { "id", "error": null | "...", "result": {...} } ],
  *           "normalize": [ { "id", "text": "..." } ],
- *           "extract":  [ { "id", "dates": [{y,m,d}], "amounts": [cents], "orders": [digits], "tracking": [digits] } ] }
+ *           "extract":  [ { "id", "text": normalised text, "dates": [{y,m,d}], "amounts": [cents], "orders": [digits],
+ *                           "tracking": [digits], "spans": { "dates": [{y,m,d,form,at,text}], "amounts": [{cents,at,text}],
+ *                           "orders": [{digits,at,text}], "tracking": [{digits,at,text}] } } ] }
+ *         "at" counts UTF-16 code units in the normalised text (the same as Python str indexes for the BMP text used here).
  */
 function runCli() {
   var fs = require('fs');
@@ -375,8 +424,9 @@ function runCli() {
   (input.normalize || []).forEach(function (n) { out.normalize.push({ id: n.id, text: normalize(n.text) }); });
   (input.extract || []).forEach(function (x) {
     var t = normalize(x.text);
-    out.extract.push({ id: x.id, dates: findDates(t), amounts: findAmounts(t), orders: findOrderNumbers(t),
-      tracking: findTrackingNumbers(t) });
+    out.extract.push({ id: x.id, text: t, dates: findDates(t), amounts: findAmounts(t), orders: findOrderNumbers(t),
+      tracking: findTrackingNumbers(t), spans: { dates: findDateSpans(t), amounts: findAmountSpans(t),
+        orders: findOrderNumberSpans(t), tracking: findTrackingSpans(t) } });
   });
   process.stdout.write(JSON.stringify(out));
 }
@@ -384,7 +434,9 @@ function runCli() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { normalize: normalize, asciiLower: asciiLower, parseConditions: parseConditions,
     expandMacros: expandMacros, findTrackingNumbers: findTrackingNumbers, findDates: findDates, findAmounts: findAmounts,
-    findOrderNumbers: findOrderNumbers, conditionMatches: conditionMatches, scoreEmail: scoreEmail };
+    findOrderNumbers: findOrderNumbers, findDateSpans: findDateSpans, findAmountSpans: findAmountSpans,
+    findOrderNumberSpans: findOrderNumberSpans, findTrackingSpans: findTrackingSpans,
+    conditionMatches: conditionMatches, scoreEmail: scoreEmail };
 }
 if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
   runCli();
