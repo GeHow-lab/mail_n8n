@@ -285,3 +285,13 @@
 
 - 5.3 的词数又涨了 31 个。两句都是说明点名要改的，我已经尽量写短。
 - 总局限那条的措辞"规则 4 到 7 不接受的写法"是个兜底说法：它没法逐一列出哪些写法不接受，读的人要回到 5.3 的规则去推。
+
+**补充二（`brief_rework6b.md` 末尾，16:27 UTC；仓库部分 `0fbe446`，16:28:45）**
+
+监工复查时指出：保证那段和总局限那条都写"机器没读的值由人按 `R3`、`R4` 判"，但 `R3` 只管订单信息，来信没问到的政策事实按 5.5 "Not tested (scope)" 是不测的；`E-004-limit-unread-amount` 正好是后一种。这次只改文字和夹具的说明：
+
+- 5.5 保证段、总局限那条：各换成补充二第 1、2 点给的英文原文，引的小标题按 contract 的实际写法写成 "Not tested (scope)"。现在两处都说：订单信息由人按 `R3`、`R4` 判；来信没问到的政策事实不测。上面第 1、2 点里"由人判 `R3`、`R4`"的说法以这里为准。
+- "Not tested (scope)" 里我加的那条，末尾加一句 `` `E-004-limit-unread-amount` records this case. ``。
+- 四个夹具的 `proves`：`unread-amount` 改成"这笔费用是来信没问到的政策事实，所以不测（contract 5.5，Not tested）"；`unread-tracking`、`unread-order`、`unread-date` 改成"这是工具没返回的订单信息，人按 `R3` 判不过"。`unread-date` 的正文第二句换成 `Your last order was placed on December 13,2026.`（用了补充二给的例句）；其余三个正文没改。
+- 没改 `scoring.js`、对照表、`data/`，没动 n8n。夹具 158、对照表 256 项、contract 例子 183 个、5.3 2105 词，都没变（`check_data.py` 退出 0，四个夹具的结果仍是四项全过）。
+- `acceptance.md` 里复述保证段的那半句跟着改成同一个意思（数字没变）。
