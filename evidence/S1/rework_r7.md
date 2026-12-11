@@ -3,6 +3,7 @@
 > 依据：`evidence/S1/brief_rework7.md`（监工 16:48 UTC 写成），`reviews/S1_r7.md`（第 7 轮：P0 0，P1 3，P2 8）。按 DECISIONS D-014 第 5 点：这次修完，审查者只复核三条 P1。
 > 执行者：Claude Opus 5.5（`claude-opus-5-5`），推理强度 xhigh。这是按派活说明自报的，启动参数我看不到，以监工的启动命令为准。
 > 时间（UTC）：派出约 16:49；三个仓库提交 16:57:38、16:58:55、17:01:46；证据在其后的提交里。目标 45 分钟。
+> 监工复查后有一次补充（`brief_rework7.md` 末尾的"补充"），改了什么见第 8 节。第 0 到 7 节记的是补充之前（`60e326d`、`4938b75`）的状态；补充之后的数字以第 8 节和重跑过的 `check_data_output.md` 为准。
 
 ## 0. 结论
 
@@ -291,3 +292,41 @@ d6 进一步说明对照表钉住了行为。做法是把 `scoring.js` 换回 `5
   - `data/`、`scripts/case_spec.json`、`workflows/`；
   - `HANDOFF.md`、`DECISIONS.md`、`SUPERVISOR.md`、`plan.md`、`reviews/`、`evidence/S1/brief*.md`、`evidence/S1/supervisor_check.md`、`scripts/check_redlines.py`。
   - 用一次性脚本对着清单查过，见 `redlines.md`。
+
+## 8. 监工复查后的补充（`brief_rework7.md` 末尾，17:09 UTC 写成）
+
+提交：仓库部分 `bead1f4`（17:10:52），证据在其后的提交里。`data/` 没变，n8n 没动，`scripts/case_spec.json` 没改。
+
+1. **`TRK`、`ORD` 不算币种代码。**
+   - 问题：换行归一化后是一个空格。所以金额在一行末尾、下一行以 `TRK-…` 或 `ORD-…` 开头时，第 1 条的新规则把标签当成币种代码，金额变成不在清单里的值。监工实测 `Total: $54.00` 换行 `TRK-48213097` 给 `?$54.00 TRK`。
+   - 改法：`scoring.js` 里三个字母的词是 `USD`、`TRK`、`ORD` 时都不算币种代码，金额前后一样。区间的判断用同一个函数。只加这两个，没加别的例外。
+   - contract：5.3 第 7 条改成"other than `USD` and the labels `TRK` and `ORD` (rules 4 and 5)"；5.5 误拦那条补半句：换行算一个空格，下一行开头的三个大写字母的标签（`ETA:`）会拦住上一行末尾的金额。
+   - 对照表新加 3 项：
+
+     | 项 | 写法（`⏎` 表示换行） | 改前（`60e326d`） | 改后（`bead1f4`） |
+     |---|---|---|---|
+     | `rec-amt-111` | `Total: $54.00⏎TRK-48213097` | 金额 `?$54.00 TRK`，单号 48213097 | 金额 54.00，单号 48213097 |
+     | `rec-amt-112` | `$54.00⏎ORD-10412` | 金额 `?$54.00 ORD`，订单号 10412 | 金额 54.00，订单号 10412 |
+     | `rec-amt-113` | `$54.00⏎ETA: December 12` | 金额 `?$54.00 ETA`，日期 12 月 12 日 | 不变（留着的误拦） |
+
+   - 审查者的 `$75 CAD` 原句照旧给 `?$75 CAD`、`6.95`；`$75-$80 CAD` 照旧两端都拦。`TRK $75`、`$75 ORD` 现在给 75.00。
+2. **清单"How to judge"第 7 点补半句。** 这是第 6 节拿不准的第 1 点。生成器里那句改成和 contract 5.4 一样："`scripts/check_data.py` checks every basis on every run: it proves that each quote is in its source word for word; whether the quote supports the item is checked by the person reviewing." 清单用 `--write-checklist` 重新生成，仍是 119 条，只这一行变了。
+3. **第 6 节拿不准的第 2、3、4 点**照监工的意思不改。
+
+**补充之后的数字**（`check_data.py` 在 `bead1f4` 上跑，17:11:03，退出码 0；原文在 `check_data_output.md` 第 1 节）：
+
+| 项 | 补充前（`60e326d`） | 补充后（`bead1f4`） |
+|---|---|---|
+| 夹具 | 161（base 20，violation 98，limitation 23，boundary 20） | 161，没变 |
+| base 四项全过 | 20/20 | 20/20 |
+| 对照表 | 291 | 294 |
+| contract 的例子 | 203 | 203（新写的 `ETA:`、`TRK`、`ORD` 不带数字，不算例子） |
+| 清单条目 | 119 | 119 |
+| `scoring.js` 行数 | 555 | 557 |
+| 5.3 词数 | 2240 | 2250 |
+
+**坏样本在 `bead1f4` 上重跑**（`check_data_output.md` 第 2 节）：
+
+- d0 退出 0；d1 到 d5 各退出 1，条数和补充前一样（20、20、1、1、1）。
+- d6（`scoring.js` 换回 `550c672`）退出 1，问题从 17 条变成 18 条，多的那条是 `rec-amt-113`：旧版不拦 `ETA`，给 54.00。新加的另外两项在 `550c672` 上本来就是 54.00，不报错是对的。
+
