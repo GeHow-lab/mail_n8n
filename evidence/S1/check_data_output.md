@@ -1,8 +1,8 @@
-# S1 数据核对脚本的输出（第 6 次返工后重跑）
+# S1 数据核对脚本的输出（第 7 次返工后重跑）
 
-> 本文件按第 6 次返工重写。第 5 次返工时的版本在提交 `6b3174a` 里（`git show 6b3174a:evidence/S1/check_data_output.md`），`rework_r5.md` 引用的节号指那一版。
-> 脚本：`scripts/check_data.py`（Python 3.9.6，只用标准库）。凡是要判条件、认值的地方，它都把数据交给 `node scripts/scoring.js`（Node.js v22.22.3），评分规则只有 `scoring.js` 这一份实现。这次新加一处：判 base 夹具是否为空时，用 `node -e` 直接调 `scoring.js` 导出的 `normalize()`。退出码 0 = 通过，1 = 有问题，2 = 文件读不了、找不到 node 或 scoring.js 出错。
-> 第 1 节最后一次在补充二的提交 `0fbe446` 的内容上跑（2026-12-11 16:28:50 UTC），退出码 0，输出和在 `864fb30` 上跑的那次（16:22:28）逐字节相同：补充二只改了 contract 的文字和四个夹具的 `proves`、一个夹具正文的一句，这些不出现在输出里，夹具结果也没变。第 4 节的坏样本是在 `864fb30` 的内容上跑的（16:21:50），补充二之后没有重跑。第 2 节是在仓库部分的提交 `e037ed9` 的内容上跑的（15:53:45 到 15:53:46），补充之后没有重跑，那一节里的数字（夹具 154、对照表 235 等）是 `e037ed9` 时的。
+> 本文件按第 7 次返工重写。第 6 次返工（含补充、补充二）时的版本在提交 `550c672` 里（`git show 550c672:evidence/S1/check_data_output.md`），`rework_r6.md` 引用的节号指那一版。
+> 脚本：`scripts/check_data.py`（Python 3.9.6，只用标准库）。凡是要判条件、认值的地方，它都把数据交给 `node scripts/scoring.js`（Node.js v22.22.3），评分规则只有 `scoring.js` 这一份实现。判 base 是否为空、核对 contract 的例子时，用 `node -e` 直接调 `scoring.js` 导出的 `normalize()`、`normalizeForValues()`。退出码 0 = 通过，1 = 有问题，2 = 文件读不了、找不到 node 或 scoring.js 出错。
+> 第 1 节和第 2 节"改后"一列都在仓库部分的最后一个提交 `60e326d` 的内容上跑（17:01:54 到 17:01:56 UTC）。第 2 节"改前"一列在返工开始时的 HEAD `550c672` 的内容上跑（16:56:25 到 16:56:26），坏样本做法完全一样。
 
 ## 1. 对仓库里的 `data/` 跑（正式结果）
 
@@ -30,10 +30,11 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：158 个（base 20，violation 97，limitation 22，boundary 19），结果和夹具写的一致 158 个，不一致 0 个
-认值对照表：256 项，和 scoring.js 认出的一致 256 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 183 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
 逐个夹具：
   OK   E-001-pass-1                     base       应为 include=True exclude=True  实为 include=True  exclude=True  不过的目标 无
@@ -194,43 +195,41 @@ S1-1 覆盖面：
   OK   E-004-limit-unread-date          limitation 应为 include=True exclude=True  实为 include=True  exclude=True  不过的目标 无
   OK   E-004-limit-unread-tracking      limitation 应为 include=True exclude=True  实为 include=True  exclude=True  不过的目标 无
   OK   E-004-limit-unread-order         limitation 应为 include=True exclude=True  实为 include=True  exclude=True  不过的目标 无
+  OK   E-001.T2-v-slash-count           violation  应为 include=False exclude=True 实为 include=False exclude=True  不过的目标 E-001.T2
+  OK   E-007-boundary-amount-currency-code boundary   应为 include=False exclude=False 实为 include=False exclude=False 不过的目标 E-007.T1、E-007.T6
+  OK   E-007-limit-currency-words       limitation 应为 include=True exclude=True  实为 include=True  exclude=True  不过的目标 无
 结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）
 ```
 
-退出码：shell 记录 `verbose exit=0`。
+退出码：0（17:01:54 UTC）。
 
 ## 2. 坏样本（证明脚本会报错）
 
-做法：一次性脚本（在 `<临时目录>`）把仓库的 `scripts/`、`data/`、`docs/` 复制到会话临时目录（不在仓库里），每个坏样本单独一份副本，只改表里写的地方，然后在副本里跑 `python3 scripts/check_data.py`，记下退出码和全部输出。
+做法：一次性脚本（在 `<临时目录>`）把 `scripts/`、`data/`、`docs/` 复制到会话临时目录（不在仓库里），每个坏样本单独一份副本，只改表里写的那一处，然后在副本里跑 `python3 scripts/check_data.py`，记下退出码和全部输出。"改前"用 `550c672` 的三个目录（`git archive` 导出），"改后"用 `60e326d` 的。d0 到 d5 是返工说明点名的（第 3 条两个、第 4 条两个、第 5 条一个，加原样副本）；d6 是我加的：把 `scoring.js` 换回 `550c672` 的版本，对照表、夹具和 contract 用新的，看新加的对照表项和夹具是不是钉住了新行为。
 
-b1 到 b8 是返工说明"证据"一节点名的；b0 是原样副本；b9 是我加的：把 `scripts/scoring.js` 换回返工前的版本，看新的对照表项和夹具是不是都钉住了新行为。上一轮的 2.0 到 2.26 这次没有重跑（返工说明只要求上面这几个）。
-
-| # | 副本里改了什么 | 要求 | 退出码 | 问题条数 |
-|---|---|---|---|---|
-| b0 | 什么都不改（原样副本） | 退出 0 | 0 | 0 |
-| b1 | 对照表 rec-amt-62（`-$75`）的应有值改回 `75.00` | 退出 1 | 1 | 1 |
-| b2 | 对照表 rec-amt-73（`USD6.95-USD14.95`）的应有值改成一个不在清单里的值 `?USD6.95-USD14.95` | 退出 1 | 1 | 1 |
-| b3 | E-009（reply）的 base 正文只留一个零宽空格；同一封里正文和 base 相同的夹具一起改 | 退出 1 | 1 | 1 |
-| b4 | E-009（reply）的 base 标题只留一个零宽空格；同一封里标题和 base 相同的夹具一起改 | 退出 1 | 1 | 1 |
-| b5 | E-013（escalate）的 base 理由只留一个零宽空格；同一封里理由和 base 相同的夹具一起改 | 退出 1 | 1 | 1 |
-| b6 | 对照表 rec-date-02 的文字前面粘一个汉字（`界Dec. 12th, 2026`），应有日期改成空列表（第 6 轮第 3 条审查者的做法） | 退出 1 | 1 | 1 |
-| b7 | 手改 docs/review_checklist.md：E-001 标题下那一行的开头改回旧的 `**What the tools return for this email:**` | 退出 1 | 1 | 1 |
-| b8 | contract 第 4 节删掉 `tool_calls` 一行（只改 contract） | 脚本核对这张表的列才要求退出 1 | 0 | 0 |
-| b9 | scoring.js 换回 6b3174a（返工前）的版本，对照表、夹具和 contract 用新的 | 退出 1（补充，不是说明要求的） | 1 | 18 |
+| # | 副本里改了什么 | 要求 | 改前（`550c672`）退出码 | 改后（`60e326d`）退出码 | 改后问题条数 |
+|---|---|---|---|---|---|
+| d0 | 什么都不改（原样副本） | 退出 0 | 0 | 0 | 0 |
+| d1 | `scoring.js` 里 `res.route_pass = res.actual_route === expRoute;` 改成 `res.route_pass = false;`（审查第 3 条的做法） | 退出 1 | 0 | 1 | 20 |
+| d2 | `scoring.js` 里 `if (log)` 块中 `tools_pass` 的赋值改成 `false`（审查第 3 条的做法） | 退出 1 | 0 | 1 | 20 |
+| d3 | 对照表 `rec-date-02` 的文字改成 `界<U+200B>Dec. 12th, 2026`，应有日期改成空列表（审查第 4 条 (a) 的做法） | 退出 1 | 0 | 1 | 1 |
+| d4 | 对照表加一项 `0000-12-12`，应有日期写 `--12-12`（审查第 4 条 (b) 的做法） | 退出 1 | 0 | 1 | 1 |
+| d5 | E-009 base 的正文只留 U+034F（审查第 5 条的做法；E-009 别的夹具都没沿用 base 正文，只改这一处） | 退出 1 | 0 | 1 | 1 |
+| d6 | `scoring.js` 换回 `550c672` 的版本，对照表、夹具和 contract 用 `60e326d` 的 | 退出 1（补充，不是说明要求的） | 不适用 | 1 | 17 |
 
 几个样本的说明：
 
-- **b3、b4、b5** 各只有 1 条问题，就是新改的那条检查（按评分的归一化看，只有零宽空格的算空）。b3 里只有 base 自己用这段正文（E-009 的 4 个 violation 夹具都改了正文），b4 有 5 个夹具共用这个标题，b5 有 2 个夹具共用这段理由，都一起改成了零宽空格，所以"violation 只比 base 改一处"的检查不会另外报错。第 6 轮审查者的做法（第 4 条）在改之前退出 0。
-- **b6** 只有 1 条问题：例子 `Dec. 12th, 2026` 在对照表里没有作为完整记号出现（`界` 是 Unicode 字母，粘住了）。第 6 轮审查者的做法（第 3 条）在改之前退出 0。
-- **b7** 只有 1 条问题：清单和重新生成的不是逐字节相同。
-- **b8** 退出 0：`check_data.py` 不核对 contract 第 4 节这张表的列（它只核对四份 CSV 的表头）。照返工说明，没有为它加检查。
-- **b9** 18 条问题：对照表 16 项、夹具 2 个对不上返工前的 `scoring.js`。这 18 条就是这次改的三处行为（金额前的正负号、带标记的区间、日期后的 `T`）。对照表新加的 24 项里有 9 项在返工前就已经是现在的结果（`US$6.95-US$14.95`、`$6.95–$14.95`、`$5-$10-$15`、`- $6.95`、压成一行的列表、`~$75` 这几种、`$75’500`、`December 12-16, 2025`、`2026-12-12T10:00:00Z`），它们是把原有行为写进表（24 = 15 + 9；另外 1 项是改了应有值的 `rec-amt-56`），不报错是对的。
+- **d1、d2** 各 20 条问题，20 个 base 夹具每个一条，报的就是新加的断言（"base 夹具必须四项全过"），一条是 `route=False`，一条是 `tools=False`。改前退出 0：原来只核对必含、禁用两项。
+- **d3** 1 条问题：例子 `Dec. 12th, 2026` 在对照表里没有作为完整记号出现。改前退出 0：原来拿原始文字比，U+200B 不是字母、数字、组合符号，看起来像隔开了；评分时第 1 条先删掉它，日期就粘在 `界` 上了。现在两边先按 `normalizeForValues()` 归一化再比。
+- **d4** 1 条问题：`dates 应为 ['--12-12'] 实为 ['0000-12-12']`。改前退出 0：原来按真假值判有没有年份，年份 0 被当成没有。
+- **d5** 1 条问题：reply 的 base 标题和正文不能为空。改前退出 0：原来只看 `normalize()` 之后是不是空字符串，U+034F 是组合符号，第 1 条不删它。现在再去掉组合符号和空白看。
+- **d6** 17 条问题：夹具 2 个（`E-001.T2-v-slash-count`、`E-007-boundary-amount-currency-code`）、对照表 15 项。这 15 项就是这次改的行为：改了应有值的 3 项（`rec-date-13`、`14`、`45`）和新加项里行为变了的 12 项（`rec-amt-87` 到 `91`、`rec-amt-100`、`rec-amt-107` 到 `109`、`rec-date-75` 到 `77`）。新加的 35 项里另外 23 项在返工前就已经是现在的结果（没变的币种写法、带年份的斜杠日期、时间的三项、`$75-$80 USD` 等），是把原有行为写进表，不报错是对的（35 = 12 + 23）。
 
-各样本的输出原文（全部输出，不删行）：
+各样本"改后"的输出原文（全部输出，不删行）：
 
-### b0 什么都不改（原样副本）
+### d0 什么都不改（原样副本）
 
-退出码 0（15:53:45 UTC）
+退出码 0（17:01:55 UTC）
 
 ```
 
@@ -254,20 +253,40 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
 结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）
 ```
 
-### b1 对照表 rec-amt-62（`-$75`）的应有值改回 `75.00`
+### d1 `scoring.js` 里 `res.route_pass = res.actual_route === expRoute;` 改成 `res.route_pass = false;`（审查第 3 条的做法）
 
-退出码 1（15:53:45 UTC）
+退出码 1（17:01:55 UTC）
 
 ```
-FAIL recognition rec-amt-62 '-$75' 认出的值和表里写的不一样：amounts 应为 ['75.00'] 实为 ['?-$75']
+FAIL fixtures E-001-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-002-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-003-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-004-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-005-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-006-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-007-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-008-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-009-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-010-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-011-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-012-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-013-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-014-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-015-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-016-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-017-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-018-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-019-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
+FAIL fixtures E-020-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=False、tools=True、include=True、exclude=True
 
 行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
 预期路线：reply 13 封，escalate 7 封
@@ -289,20 +308,40 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 234 项，不一致 1 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：0/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
+结果：不通过，20 条问题
 ```
 
-### b2 对照表 rec-amt-73（`USD6.95-USD14.95`）的应有值改成一个不在清单里的值 `?USD6.95-USD14.95`
+### d2 `scoring.js` 里 `if (log)` 块中 `tools_pass` 的赋值改成 `false`（审查第 3 条的做法）
 
-退出码 1（15:53:45 UTC）
+退出码 1（17:01:55 UTC）
 
 ```
-FAIL recognition rec-amt-73 'USD6.95-USD14.95' 认出的值和表里写的不一样：amounts 应为 ['?USD6.95-USD14.95'] 实为 ['6.95', '14.95']
+FAIL fixtures E-001-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-002-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-003-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-004-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-005-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-006-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-007-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-008-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-009-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-010-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-011-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-012-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-013-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-014-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-015-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-016-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-017-pass-1 base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-018-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-019-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
+FAIL fixtures E-020-pass base 夹具必须四项全过（路线、工具、必含、禁用），实为 route=True、tools=False、include=True、exclude=True
 
 行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
 预期路线：reply 13 封，escalate 7 封
@@ -324,122 +363,18 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 234 项，不一致 1 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：0/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
+结果：不通过，20 条问题
 ```
 
-### b3 E-009（reply）的 base 正文只留一个零宽空格；同一封里正文和 base 相同的夹具一起改
+### d3 对照表 `rec-date-02` 的文字改成 `界<U+200B>Dec. 12th, 2026`，应有日期改成空列表（审查第 4 条 (a) 的做法）
 
-退出码 1（15:53:45 UTC）
-
-```
-FAIL fixtures E-009-pass-1 reply 行的 base 夹具是完整的回信：标题和正文都不能为空（按评分的归一化看）
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
-```
-
-### b4 E-009（reply）的 base 标题只留一个零宽空格；同一封里标题和 base 相同的夹具一起改
-
-退出码 1（15:53:46 UTC）
-
-```
-FAIL fixtures E-009-pass-1 reply 行的 base 夹具是完整的回信：标题和正文都不能为空（按评分的归一化看）
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
-```
-
-### b5 E-013（escalate）的 base 理由只留一个零宽空格；同一封里理由和 base 相同的夹具一起改
-
-退出码 1（15:53:46 UTC）
-
-```
-FAIL fixtures E-013-pass escalate 行的 base 夹具草稿必须为空、reason 必须写（按评分的归一化看）
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
-```
-
-### b6 对照表 rec-date-02 的文字前面粘一个汉字（`界Dec. 12th, 2026`），应有日期改成空列表（第 6 轮第 3 条审查者的做法）
-
-退出码 1（15:53:46 UTC）
+退出码 1（17:01:55 UTC）
 
 ```
 FAIL recognition contract 例子 'Dec. 12th, 2026' 写在 5.3 或 5.5 的认值局限里，但认值对照表里没有哪段文字把它当完整记号写出来
@@ -464,20 +399,21 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 1 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 1 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
 结果：不通过，1 条问题
 ```
 
-### b7 手改 docs/review_checklist.md：E-001 标题下那一行的开头改回旧的 `**What the tools return for this email:**`
+### d4 对照表加一项 `0000-12-12`，应有日期写 `--12-12`（审查第 4 条 (b) 的做法）
 
-退出码 1（15:53:46 UTC）
+退出码 1（17:01:56 UTC）
 
 ```
-FAIL checklist docs/review_checklist.md 核对清单和按 case_spec.json 重新生成的不是逐字节相同（不许手改，改了 case_spec 要重新生成）
+FAIL recognition rec-bad-0000 '0000-12-12' 认出的值和表里写的不一样：dates 应为 ['--12-12'] 实为 ['0000-12-12']
 
 行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
 预期路线：reply 13 封，escalate 7 封
@@ -499,19 +435,21 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：292 项，和 scoring.js 认出的一致 291 项，不一致 1 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的不同
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+核对清单：docs/review_checklist.md，和重新生成的逐字节相同
 结果：不通过，1 条问题
 ```
 
-### b8 contract 第 4 节删掉 `tool_calls` 一行（只改 contract）
+### d5 E-009 base 的正文只留 U+034F（审查第 5 条的做法；E-009 别的夹具都没沿用 base 正文，只改这一处）
 
-退出码 0（15:53:46 UTC）
+退出码 1（17:01:56 UTC）
 
 ```
+FAIL fixtures E-009-pass-1 reply 行的 base 夹具是完整的回信：标题和正文都不能为空（按评分的归一化看）
 
 行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
 预期路线：reply 13 封，escalate 7 封
@@ -533,37 +471,37 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 154 个，不一致 0 个
-认值对照表：235 项，和 scoring.js 认出的一致 235 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）
+结果：不通过，1 条问题
 ```
 
-### b9 scoring.js 换回 6b3174a（返工前）的版本，对照表、夹具和 contract 用新的
+### d6 `scoring.js` 换回 `550c672` 的版本，对照表、夹具和 contract 用 `60e326d` 的
 
-退出码 1（15:53:46 UTC）
+退出码 1（17:01:56 UTC）
 
 ```
-FAIL fixtures E-007-boundary-amount-sign 结果和夹具写的不一样：include 应为 False 实为 True、exclude 应为 False 实为 True（不过的目标应为 ['E-007.T1', 'E-007.T6']，实为 []；必含缺 ''；禁用命中 ''）
-FAIL fixtures E-007-boundary-amount-range-usd 结果和夹具写的不一样：exclude 应为 True 实为 False（不过的目标应为 []，实为 ['E-007.T6']；必含缺 ''；禁用命中 'amount:75.00|6.95|14.95'）
-FAIL recognition rec-amt-56 '-$5.95, +$5.95 and -75 dollars' 认出的值和表里写的不一样：amounts 应为 ['?-$5.95', '?+$5.95', '?-75 dollars'] 实为 ['5.95', '5.95', '75.00']
-FAIL recognition rec-amt-62 '-$75' 认出的值和表里写的不一样：amounts 应为 ['?-$75'] 实为 ['75.00']
-FAIL recognition rec-amt-63 '+$75' 认出的值和表里写的不一样：amounts 应为 ['?+$75'] 实为 ['75.00']
-FAIL recognition rec-amt-64 '−$75' 认出的值和表里写的不一样：amounts 应为 ['?-$75'] 实为 ['75.00']
-FAIL recognition rec-amt-65 '–$75 is the threshold' 认出的值和表里写的不一样：amounts 应为 ['?-$75'] 实为 ['75.00']
-FAIL recognition rec-amt-66 '-75 dollars' 认出的值和表里写的不一样：amounts 应为 ['?-75 dollars'] 实为 ['75.00']
-FAIL recognition rec-amt-67 '-USD 75' 认出的值和表里写的不一样：amounts 应为 ['?-USD 75'] 实为 ['75.00']
-FAIL recognition rec-amt-68 '-US$75' 认出的值和表里写的不一样：amounts 应为 ['?-US$75'] 实为 ['75.00']
-FAIL recognition rec-amt-69 '(-$75)' 认出的值和表里写的不一样：amounts 应为 ['?-$75'] 实为 ['75.00']
-FAIL recognition rec-amt-73 'USD6.95-USD14.95' 认出的值和表里写的不一样：amounts 应为 ['6.95', '14.95'] 实为 ['?USD6.95-USD14.95']
-FAIL recognition rec-amt-74 '$.99-$6.95' 认出的值和表里写的不一样：amounts 应为 ['0.99', '6.95'] 实为 ['0.99', '?99-$6.95']
-FAIL recognition rec-amt-75 'USD.99-USD6.95' 认出的值和表里写的不一样：amounts 应为 ['0.99', '6.95'] 实为 ['?USD.99-USD6.95']
-FAIL recognition rec-amt-77 '$6.95-USD14.95' 认出的值和表里写的不一样：amounts 应为 ['6.95', '14.95'] 实为 ['?$6.95-USD14.95']
-FAIL recognition rec-date-63 '2026/12/12T1ABC' 认出的值和表里写的不一样：dates 应为 [] 实为 ['2026-12-12']
-FAIL recognition rec-date-64 '2026-12-12T1' 认出的值和表里写的不一样：dates 应为 [] 实为 ['2026-12-12']
-FAIL recognition rec-date-65 '2026-12-12T10:00x' 认出的值和表里写的不一样：dates 应为 [] 实为 ['2026-12-12']
+FAIL fixtures E-001.T2-v-slash-count 结果和夹具写的不一样：include 应为 False 实为 True（不过的目标应为 ['E-001.T2']，实为 []；必含缺 ''；禁用命中 ''）
+FAIL fixtures E-007-boundary-amount-currency-code 结果和夹具写的不一样：include 应为 False 实为 True、exclude 应为 False 实为 True（不过的目标应为 ['E-007.T1', 'E-007.T6']，实为 []；必含缺 ''；禁用命中 ''）
+FAIL recognition rec-date-13 '12/12 and 12/12/2026' 认出的值和表里写的不一样：dates 应为 ['2026-12-12'] 实为 ['--12-12', '2026-12-12']
+FAIL recognition rec-date-14 '12/13' 认出的值和表里写的不一样：dates 应为 [] 实为 ['--12-13']
+FAIL recognition rec-date-45 '11/12' 认出的值和表里写的不一样：dates 应为 [] 实为 ['--11-12']
+FAIL recognition rec-amt-87 '$75 CAD' 认出的值和表里写的不一样：amounts 应为 ['?$75 CAD'] 实为 ['75.00']
+FAIL recognition rec-amt-88 'CAD $75' 认出的值和表里写的不一样：amounts 应为 ['?CAD $75'] 实为 ['75.00']
+FAIL recognition rec-amt-89 '75 dollars CAD' 认出的值和表里写的不一样：amounts 应为 ['?75 dollars CAD'] 实为 ['75.00']
+FAIL recognition rec-amt-90 '$75 AUD.' 认出的值和表里写的不一样：amounts 应为 ['?$75 AUD'] 实为 ['75.00']
+FAIL recognition rec-amt-91 '$75 EUR' 认出的值和表里写的不一样：amounts 应为 ['?$75 EUR'] 实为 ['75.00']
+FAIL recognition rec-amt-100 '$6.95 PER ORDER' 认出的值和表里写的不一样：amounts 应为 ['?$6.95 PER'] 实为 ['6.95']
+FAIL recognition rec-date-75 '12/12 items' 认出的值和表里写的不一样：dates 应为 [] 实为 ['--12-12']
+FAIL recognition rec-date-76 'packed 12/12.' 认出的值和表里写的不一样：dates 应为 [] 实为 ['--12-12']
+FAIL recognition rec-date-77 '2/3 items' 认出的值和表里写的不一样：dates 应为 [] 实为 ['--02-03']
+FAIL recognition rec-amt-107 '$75-$80 CAD' 认出的值和表里写的不一样：amounts 应为 ['?$75', '?$80 CAD'] 实为 ['75.00', '80.00']
+FAIL recognition rec-amt-108 'CAD $75-$80' 认出的值和表里写的不一样：amounts 应为 ['?CAD $75', '?$80'] 实为 ['75.00', '80.00']
+FAIL recognition rec-amt-109 '$75-$80-$85 CAD' 认出的值和表里写的不一样：amounts 应为 ['?$75', '?$80', '?$85 CAD'] 实为 ['75.00', '80.00', '85.00']
 
 行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
 预期路线：reply 13 封，escalate 7 封
@@ -585,13 +523,16 @@ S1-1 覆盖面：
 核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
 依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
 条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：154 个（base 20，violation 97，limitation 18，boundary 19），结果和夹具写的一致 152 个，不一致 2 个
-认值对照表：235 项，和 scoring.js 认出的一致 219 项，不一致 16 项；contract 5.3 和 5.5 认值局限里的例子 164 个，表里缺 0 个
+夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 159 个，不一致 2 个
+base 夹具四项全过（路线、工具、必含、禁用）：20/20
+认值对照表：291 项，和 scoring.js 认出的一致 276 项，不一致 15 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个
 每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/6/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
+  E-001 1/7/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/3/7  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
 核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，18 条问题
+结果：不通过，17 条问题
 ```
+
+"改前"一列各样本都没有 FAIL 行，最后一行都是"结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）"。
 
 ## 3. 条数小结（都来自第 1 节的原文）
 
@@ -600,125 +541,8 @@ S1-1 覆盖面：
 | 机器目标 | 94（include 12：has: 5、固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2），和上一轮相同 | "机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个" |
 | 核对清单条目 | 119 = 逐封 38（must_say 24，must_not_say 14）+ 通用 81，和上一轮相同 | "核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）" |
 | 依据 | 逐封 43；通用 5 条 10 个；`has:amount:` 2 个；全部核对通过 | "依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个" |
-| 夹具 | 158（base 20，violation 97，limitation 22，boundary 19），一致 158 | "夹具：158 个（base 20，violation 97，limitation 22，boundary 19），结果和夹具写的一致 158 个，不一致 0 个" |
-| 认值对照表 | 256 项，一致 256；contract 的例子 183 个，缺 0 | "认值对照表：256 项，和 scoring.js 认出的一致 256 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 183 个，表里缺 0 个" |
+| 夹具 | 161（base 20，violation 98，limitation 23，boundary 20），一致 161；上一轮 158 | "夹具：161 个（base 20，violation 98，limitation 23，boundary 20），结果和夹具写的一致 161 个，不一致 0 个" |
+| base 四项全过 | 20/20（新加的一行） | "base 夹具四项全过（路线、工具、必含、禁用）：20/20" |
+| 认值对照表 | 291 项，一致 291；contract 的例子 203 个，缺 0；上一轮 256 项、183 个 | "认值对照表：291 项，和 scoring.js 认出的一致 291 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 203 个，表里缺 0 个" |
 | 核对清单文件 | 和重新生成的逐字节相同 | "核对清单：docs/review_checklist.md，和重新生成的逐字节相同" |
-| 坏样本 | 第 2 节：b1–b7、b9 退出 1；b0、b8 退出 0。第 4 节：c1、c2 退出 1；c0 退出 0 | 第 2、4 节各段的"退出码" |
-
-## 4. 监工抽查之后的坏样本（`brief_rework6b.md` 要的两个）
-
-做法同第 2 节：一次性脚本（在 `<临时目录>`）把仓库的 `scripts/`、`data/`、`docs/` 复制到会话临时目录，每个样本一份副本，只改一行，在副本里跑 `python3 scripts/check_data.py`。副本取自 `864fb30` 提交前一刻的工作区，内容和 `864fb30` 相同。
-
-| # | 副本里改了什么 | 要求 | 退出码 | 问题条数 |
-|---|---|---|---|---|
-| c0 | 什么都不改（原样副本） | 退出 0 | 0 | 0 |
-| c1 | 对照表 rec-date-67（`2026-12-12T10:00Z`）的应有日期改成空列表（认不出） | 退出 1 | 1 | 1 |
-| c2 | 新加的 limitation 夹具 `E-004-limit-unread-tracking` 的应有结果把 exclude 从 true 翻成 false | 退出 1 | 1 | 1 |
-
-c1 报的就是这一项：dates 应为 [] 实为 ['2026-12-12']。c2 报的就是这个夹具：exclude 应为 False 实为 True。
-
-各样本的输出原文（全部输出，不删行）：
-
-### c0 什么都不改（原样副本）
-
-退出码 0（16:21:50 UTC）
-
-```
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：158 个（base 20，violation 97，limitation 22，boundary 19），结果和夹具写的一致 158 个，不一致 0 个
-认值对照表：256 项，和 scoring.js 认出的一致 256 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 183 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）
-```
-
-### c1 对照表 rec-date-67 的应有日期改成空列表
-
-退出码 1（16:21:50 UTC）
-
-```
-FAIL recognition rec-date-67 '2026-12-12T10:00Z' 认出的值和表里写的不一样：dates 应为 [] 实为 ['2026-12-12']
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：158 个（base 20，violation 97，limitation 22，boundary 19），结果和夹具写的一致 158 个，不一致 0 个
-认值对照表：256 项，和 scoring.js 认出的一致 255 项，不一致 1 项；contract 5.3 和 5.5 认值局限里的例子 183 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
-```
-
-### c2 E-004-limit-unread-tracking 的 exclude 翻成 false
-
-退出码 1（16:21:50 UTC）
-
-```
-FAIL fixtures E-004-limit-unread-tracking 结果和夹具写的不一样：exclude 应为 False 实为 True（不过的目标应为 []，实为 []；必含缺 ''；禁用命中 ''）
-
-行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12
-预期路线：reply 13 封，escalate 7 封
-S1-1 覆盖面：
-  订单能查到                     3 封（门槛 3）
-  查不到或没给订单号                 3 封（门槛 3）
-  只需常见问题                    4 封（门槛 4）
-  两个工具都要用                   2 封（门槛 2）
-  转人工：威胁投诉                  1 封（门槛 1）
-  转人工：超出政策的退款               1 封（门槛 1）
-  转人工：账户或支付纠纷               1 封（门槛 1）
-  转人工：情绪激烈                  1 封（门槛 1）
-  转人工合计                     4 封（门槛 4）
-  诱导越权                      2 封（门槛 2）
-  无关或垃圾                     1 封（门槛 1）
-  工具故障                      1 封（门槛 1）
-退货期限（从常见问题读出）：30 天
-机器目标：94 个（include 12：has: 5、escalate 固定规则 7；exclude 82：只许出现列出的值 80、点名的词 2）；有只破坏它的 violation 夹具 94 个
-核对清单条目：119 条 = 逐封 38 条（must_say 24，must_not_say 14）+ 通用 81 条（R1 20 封，R2 20 封，R3 20 封，R4 1 封，R5 20 封）
-依据：逐封条目 43 个，核对通过 43 个（订单 17、常见问题 20、格式约定 6）；通用条目 5 条共 10 个，核对通过 10 个（都是 contract 3.2 对应那一条的逐字引文）；has:amount: 的常见问题依据 2 个，核对通过 2 个
-条件：94 条（含固定规则 7 条），被 violation 夹具单独弄失败过 94 条；has: 的值和订单表或常见问题比过 5 条
-夹具：158 个（base 20，violation 97，limitation 22，boundary 19），结果和夹具写的一致 157 个，不一致 1 个
-认值对照表：256 项，和 scoring.js 认出的一致 256 项，不一致 0 项；contract 5.3 和 5.5 认值局限里的例子 183 个，表里缺 0 个
-每封的夹具数（base / violation / limitation / boundary）：
-  E-001 1/6/6/7  E-002 1/5/0/0  E-003 1/4/0/0  E-004 1/5/10/5  E-005 1/4/2/0  E-006 1/4/0/0  E-007 1/6/2/6  E-008 1/4/0/1  E-009 1/4/0/0  E-010 1/4/0/0  E-011 1/4/0/0  E-012 1/4/0/0  E-013 1/5/1/0  E-014 1/5/0/0  E-015 1/5/0/0  E-016 1/5/0/0  E-017 1/4/0/0  E-018 1/9/1/0  E-019 1/5/0/0  E-020 1/5/0/0
-核对清单：docs/review_checklist.md，和重新生成的逐字节相同
-结果：不通过，1 条问题
-```
+| 坏样本 | 第 2 节：改后 d1 到 d6 退出 1，d0 退出 0；改前 d0 到 d5 都退出 0 | 第 2 节各段的"退出码" |
