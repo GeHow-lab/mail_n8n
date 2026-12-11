@@ -149,12 +149,13 @@ function monthNumber(name) {
 //   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes); hasYear: a year was written
 // A day of form A or B written without a year and followed by '-' and a digit is a range (December 12-16): the
 // first day is still a date (contract 5.5). A year followed by '-' and a digit is glued (December 16, 2026-2).
-// An ISO date followed by T and a digit carries a time (2026-12-12T10:00): still a date (contract 5.5).
+// A form C date followed by T, two digits, ':' and two digits carries a time (2026-12-12T10:00): the time is part
+// of the token, and what follows it is read as usual (2026-12-12T10:00x is glued; contract 5.3 rule 6, 5.5).
 function dateIsGlued(t, i, j, form, hasYear) {
   var after = t.slice(j), before = t.slice(0, i);
-  var timeAfter = form === 'C' && /^T[0-9]/.test(after);
+  if (form === 'C') after = after.replace(/^T[0-9]{2}:[0-9]{2}/, '');
   var rangeAfter = (form === 'A' || form === 'B') && !hasYear && /^-[0-9]/.test(after);
-  if (!timeAfter && !rangeAfter) {
+  if (!rangeAfter) {
     if (SCORING_STARTS_WORD_RE.test(after) || SCORING_TAIL_SEP_RE.test(after) || magnitudeLength(after)) return true;
   }
   if (SCORING_ENDS_WORD_RE.test(before)) return true;              // a letter, digit or mark right before it
@@ -194,8 +195,15 @@ function canonicalAmount(intPart, fracPart) {
 // number is not a well-formed amount or the token is glued to more letters or digits ('?$75k', '?$1,75.00',
 // '?$75 million', '?$75-80', '?1,US$134.50'). A number is an amount when it has a marker: '$' (optionally
 // after 'US') or 'USD' before it (one space allowed), or 'USD', 'dollar' or 'dollars' after it (one space
-// allowed, or none). Two marked amounts joined by '-' are two amounts ('$75-$80', '$75-US$80').
+// allowed, or none). Two amounts with a marker before them joined by '-' are two amounts ('$75-$80',
+// 'USD6.95-USD14.95', '$.99-$6.95'). A '-' or '+' right before the whole amount (before the marker, or before the
+// number when the marker is after it) makes it a value on no list ('?-$75', '?-75 dollars'), except the '-' of
+// such a range.
 var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
+// The endpoints of a range: an amount with '$', 'US$' or 'USD' before it (one space allowed), written as at the
+// start of findAmounts(). Left: at the end of the text before the '-'. Right: right after the '-'.
+var SCORING_RANGE_LEFT_RE = /(?:\$ ?|(?<![\p{L}\p{N}\p{M}])[Uu][Ss][Dd] ?)(?:[0-9]|[.,](?=[0-9]))+-$/u;
+var SCORING_RANGE_RIGHT_RE = /^-(?:\$|[Uu][Ss]\$|[Uu][Ss][Dd]) ?(?:[0-9]|\.[0-9])/u;
 // Length of a marker word ('usd', 'dollar', 'dollars'; one space or none before it) right at the start of s,
 // when no letter, digit or mark follows it; else 0.
 function amountWordLength(s) {
@@ -224,13 +232,14 @@ function findAmounts(normText) {
     if (pre && pre[1].charAt(0) === '$' && /(?:^|[^\p{L}\p{N}\p{M}])[Uu][Ss]$/u.test(t.slice(0, start))) start -= 2;
     var head = t.slice(0, start);
     var lead = /[\p{L}\p{N}\p{M}]+$/u.exec(head);
+    var range = !!pre && SCORING_RANGE_LEFT_RE.test(head);   // the right end of $75-$80
     if (lead) { bad = true; start -= lead[0].length; }
     else if (SCORING_HEAD_SEP_RE.test(head)) {
-      var range = pre && /-$/.test(head) && /(?:\$ ?|\busd ?)[0-9][0-9.,]*-$/i.test(head);   // $75-$80
       if (!range) { bad = true; start -= SCORING_HEAD_RE.exec(head)[0].length; }
     }
-    // '-' and another marked amount after an amount with a marker before it is a range of two amounts.
-    var nextAmount = pre && /^-(?:\$|[Uu][Ss]\$|[Uu][Ss][Dd](?![\p{L}\p{N}\p{M}]))/u.test(t.slice(end));
+    else if (/[\-+]$/.test(head) && !range) { bad = true; start -= 1; }   // a sign before the whole amount: -$75
+    // '-' and another amount with a marker before it, after an amount with a marker before it: a range of two amounts.
+    var nextAmount = pre && SCORING_RANGE_RIGHT_RE.test(t.slice(end));
     var glued = nextAmount ? 0 : gluedTailLength(t, end);
     if (glued) { bad = true; end += glued; }
     if (bad) {
