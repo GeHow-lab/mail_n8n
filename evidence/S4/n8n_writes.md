@@ -19,16 +19,24 @@
 | 21:35:00 | W8 | `update_workflow` | `02 Test Scorer` | 加重置入口：`Scorer Settings` 加 `reset_demo_data`（默认 `false`）；加 If 节点 `Reset Demo Data?` 和 `Reset Inbox`、`Delete All Drafts`、`Delete All Run Log Rows`、`Delete All Test Results`；改连线（`Scorer Settings` → If，false → `Check Run Id`，true → 四个重置节点）；加 3 个便签。取回核对：`check_scorer.py` 退出 0，重置节点的表名和操作自己看过 |
 | 21:35:27 | #4 | `test_workflow` | `02 Test Scorer` | 只钉 `Run Scorer`，`Scorer Settings` 用导出的默认值：停在 `Check Run Id`（批次号空），重置节点没运行，没写表 |
 | 21:35:37 | #5 | `test_workflow` | `02 Test Scorer` | 试评 S3 的 D 批，走新加的 If 的 false 输出。重置节点没运行。`demo_test_results` 加 20 行 |
+| 21:40:28 | #6 | `test_workflow` | `02 Test Scorer` | 重置 1（钉住 `reset_demo_data` = `true`）：`demo_inbox` 20 行改成 `pending`、`run_id` 空；删掉 `demo_drafts` 28 行、`demo_run_log` 28 行、`demo_test_results` 80 行（`reset.md`） |
+| 21:41:13 | #7 | `execute_workflow`（manual） | `01 Triage & Draft` | 第 1 轮，20 封：`demo_drafts` 加 20 行，`demo_run_log` 加 20 行，`demo_inbox` 20 行改成 `processed` |
+| 21:42:51 | #8 | `test_workflow` | `02 Test Scorer` | 第 1 轮第一次评分。`demo_test_results` 加 20 行 |
+| 21:42:58 | #9 | `test_workflow` | `02 Test Scorer` | 第 1 轮第二次评分。`demo_test_results` 加 20 行 |
 
 ## 2. 只读调用
 
 | 工具 | 次数 | 对象 | 用途 |
 |---|---|---|---|
 | `get_user_preferences` | 1 | 本作品的项目 | 动手前看偏好：返回空（没有保存的偏好） |
-| `get_workflow_details` | 2 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次 |
+| `get_workflow_details` | 3 | `01 Triage & Draft` | 第 0 步改之前、改之后各取一次；第 1 轮执行前取快照一次 |
 | `search_data_tables` | 1 | `demo_test_results`（按名字查） | 只读核对列名和类型（`design.md`） |
 | `get_workflow_sdk_reference` | 1 | 无 | 建 `02 Test Scorer` 骨架前读 SDK 写法 |
 | `get_node_types` | 3 | 数据表节点（读、加、改、删行）、Code、Set、If 节点 | 核对节点参数的写法 |
 | `validate_workflow` | 1 | 骨架代码（未保存） | 建之前先校验 |
 | `get_workflow_details` | 5 | `02 Test Scorer` | W4、W5、W6、W7、W8 之后各取一次核对 |
-| `get_workflow_execution` | 7 | `02 Test Scorer` 的 #1 到 #5 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
+| `get_workflow_execution` | 10 | `02 Test Scorer` 的 #1 到 #6、#8、#9 | 取执行结果（只取需要的节点），原文存进 `.local/raw/`，不进仓库 |
+| `get_workflow_execution` | 2 | `01 Triage & Draft` 的 #7 | 一次只看状态；一次只取 `Claude Model` 节点算 token（存文件，用脚本汇总） |
+| `get_data_table_rows` | 7 | `demo_inbox`、`demo_drafts`、`demo_run_log`、`demo_test_results` | 重置 1 之前读回并存下（`reset.md`） |
+| `get_data_table_rows` | 5 | 同上四张表 | 重置 1 之后核对（`reset.md`） |
+| `get_data_table_rows` | 4 | `demo_drafts`、`demo_run_log`、`demo_inbox`；`demo_test_results` | 第 1 轮之后读回三张表（第 3 步）；两次评分之后读回评分结果（第 4 步） |

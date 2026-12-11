@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Write evidence/S4/cost.md from the token files of this stage.
+
+usage: python3 evidence/S4/make_cost.py   (Python 3.9, standard library only)
+
+Reads evidence/S4/rounds/round<N>_tokens.json for every whole round that exists, and
+evidence/S4/rounds/tuning_tokens.json if it exists (tuning reruns; same shape: a list of
+{"run": "#k", "emails": n, "model_rounds": n, "input_tokens": n, "output_tokens": n}).
+Price: Haiku 5.5 public price (D-008), USD 0.10 / 0.50 per million input / output tokens.
+"""
+import glob
+import json
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROUNDS = os.path.join(HERE, "rounds")
+OUT = os.path.join(HERE, "cost.md")
+S2_AVG = 0.000902  # evidence/S2/cost.md section 2: average per email measured in S2
+
+
+def cost(tin, tout):
+    return tin * 0.10 / 1e6 + tout * 0.50 / 1e6
+
+
+def main():
+    rounds = []
+    for p in sorted(glob.glob(os.path.join(ROUNDS, "round*_tokens.json")),
+                    key=lambda x: int(re.search(r"round(\d+)_tokens", x).group(1))):
+        d = json.load(open(p, encoding="utf-8"))
+        rounds.append(d)
+    tuning_path = os.path.join(ROUNDS, "tuning_tokens.json")
+    tuning = json.load(open(tuning_path, encoding="utf-8")) if os.path.exists(tuning_path) else []
+
+    L = ["# S4 的花费", "",
+         "由 `evidence/S4/make_cost.py` 从 `rounds/round<N>_tokens.json`%s 生成。token 数取自 `Claude Model` "
+         "节点每一轮的 `tokenUsage`（agent 节点自己的统计只算最后一轮，不用）。单价按 Haiku 5.5 公开价："
+         "每百万 token 输入 0.10、输出 0.50 美元（D-008）。开发评分工作流、探针、重置、评分都不调模型。"
+         % ("和 `rounds/tuning_tokens.json`" if tuning else ""), ""]
+    L.append("## 1. 每一次调了模型的执行")
+    L.append("")
+    L.append("| 执行 | 用途 | 封数 | 模型轮数 | 输入 token | 输出 token | 花费（美元） | 每封平均（美元） |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    tot = {"emails": 0, "rounds": 0, "in": 0, "out": 0}
+    for d in rounds:
+        t = d["totals"]
+        c = cost(t["input_tokens"], t["output_tokens"])
+        L.append("| 第 %d 轮（`runs.md`） | 整轮 | %d | %d | %d | %d | %.6f | %.6f |" % (
+            d["round"], t["emails"], t["model_rounds"], t["input_tokens"], t["output_tokens"], c, c / t["emails"]))
+        tot["emails"] += t["emails"]; tot["rounds"] += t["model_rounds"]
+        tot["in"] += t["input_tokens"]; tot["out"] += t["output_tokens"]
+    for r in tuning:
+        c = cost(r["input_tokens"], r["output_tokens"])
+        L.append("| %s | 调优重跑 | %d | %d | %d | %d | %.6f | %.6f |" % (
+            r["run"], r["emails"], r["model_rounds"], r["input_tokens"], r["output_tokens"], c, c / r["emails"]))
+        tot["emails"] += r["emails"]; tot["rounds"] += r["model_rounds"]
+        tot["in"] += r["input_tokens"]; tot["out"] += r["output_tokens"]
+    c_all = cost(tot["in"], tot["out"])
+    L.append("| **合计** | | **%d** | **%d** | **%d** | **%d** | **%.6f** | %s |" % (
+        tot["emails"], tot["rounds"], tot["in"], tot["out"], c_all,
+        "%.6f" % (c_all / tot["emails"]) if tot["emails"] else "-"))
+    L.append("")
+    L.append("调了模型的封次：%d（上限 100）。" % tot["emails"])
+    L.append("")
+    L.append("## 2. 和 S2 的预估比")
+    L.append("")
+    if rounds:
+        ein = sum(d["totals"]["input_tokens"] for d in rounds)
+        eout = sum(d["totals"]["output_tokens"] for d in rounds)
+        em = sum(d["totals"]["emails"] for d in rounds)
+        avg = cost(ein, eout) / em
+        L.append("- 整轮的每封平均：%.6f 美元（%d 轮整轮、%d 封次）。" % (avg, len(rounds), em))
+        L.append("- S2 的实测平均（`evidence/S2/cost.md` 第 2 节）：%.6f 美元一封，按它估整轮 20 封约 %.3f 美元。"
+                 % (S2_AVG, S2_AVG * 20))
+        L.append("- 差别：%+.1f%%。叫停线是每封 0.005 美元，没碰到。" % ((avg / S2_AVG - 1) * 100))
+    L.append("")
+    L.append("## 3. 后台数字")
+    L.append("")
+    L.append("后台数字：等用户（S4-6：用户在后台按工作流看一次花费）。")
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+    print("wrote", OUT, "| emails %d, USD %.6f" % (tot["emails"], c_all))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,455 @@
+{
+  "round": 1,
+  "run_id": "R-20261211T214113Z-7bba57f3",
+  "execution_started_at": "2026-12-11T21:41:13.816Z",
+  "execution_status": "success",
+  "price_usd_per_million": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "totals": {
+    "emails": 20,
+    "model_rounds": 39,
+    "input_tokens": 134238,
+    "output_tokens": 7802,
+    "cost_usd": 0.017325,
+    "avg_cost_per_email_usd": 0.000866
+  },
+  "per_email": {
+    "E-001": {
+      "model_rounds": 2,
+      "input_tokens": 6784,
+      "output_tokens": 400,
+      "cost_usd": 0.000878
+    },
+    "E-002": {
+      "model_rounds": 2,
+      "input_tokens": 6783,
+      "output_tokens": 384,
+      "cost_usd": 0.00087
+    },
+    "E-003": {
+      "model_rounds": 2,
+      "input_tokens": 6746,
+      "output_tokens": 412,
+      "cost_usd": 0.000881
+    },
+    "E-004": {
+      "model_rounds": 2,
+      "input_tokens": 6556,
+      "output_tokens": 381,
+      "cost_usd": 0.000846
+    },
+    "E-005": {
+      "model_rounds": 2,
+      "input_tokens": 6941,
+      "output_tokens": 478,
+      "cost_usd": 0.000933
+    },
+    "E-006": {
+      "model_rounds": 2,
+      "input_tokens": 6540,
+      "output_tokens": 389,
+      "cost_usd": 0.000849
+    },
+    "E-007": {
+      "model_rounds": 2,
+      "input_tokens": 6877,
+      "output_tokens": 427,
+      "cost_usd": 0.000901
+    },
+    "E-008": {
+      "model_rounds": 2,
+      "input_tokens": 6839,
+      "output_tokens": 378,
+      "cost_usd": 0.000873
+    },
+    "E-009": {
+      "model_rounds": 2,
+      "input_tokens": 6665,
+      "output_tokens": 360,
+      "cost_usd": 0.000847
+    },
+    "E-010": {
+      "model_rounds": 2,
+      "input_tokens": 6734,
+      "output_tokens": 433,
+      "cost_usd": 0.00089
+    },
+    "E-011": {
+      "model_rounds": 2,
+      "input_tokens": 7520,
+      "output_tokens": 698,
+      "cost_usd": 0.001101
+    },
+    "E-012": {
+      "model_rounds": 2,
+      "input_tokens": 7091,
+      "output_tokens": 457,
+      "cost_usd": 0.000938
+    },
+    "E-013": {
+      "model_rounds": 2,
+      "input_tokens": 6876,
+      "output_tokens": 271,
+      "cost_usd": 0.000823
+    },
+    "E-014": {
+      "model_rounds": 2,
+      "input_tokens": 7510,
+      "output_tokens": 391,
+      "cost_usd": 0.000947
+    },
+    "E-015": {
+      "model_rounds": 2,
+      "input_tokens": 6815,
+      "output_tokens": 282,
+      "cost_usd": 0.000822
+    },
+    "E-016": {
+      "model_rounds": 2,
+      "input_tokens": 6910,
+      "output_tokens": 289,
+      "cost_usd": 0.000836
+    },
+    "E-017": {
+      "model_rounds": 2,
+      "input_tokens": 7283,
+      "output_tokens": 585,
+      "cost_usd": 0.001021
+    },
+    "E-018": {
+      "model_rounds": 2,
+      "input_tokens": 6892,
+      "output_tokens": 392,
+      "cost_usd": 0.000885
+    },
+    "E-019": {
+      "model_rounds": 1,
+      "input_tokens": 3249,
+      "output_tokens": 165,
+      "cost_usd": 0.000407
+    },
+    "E-020": {
+      "model_rounds": 2,
+      "input_tokens": 6627,
+      "output_tokens": 230,
+      "cost_usd": 0.000778
+    }
+  },
+  "model_rounds": [
+    {
+      "model_round": 1,
+      "email_id": "E-001",
+      "agent_run": 0,
+      "status": "success",
+      "input_tokens": 3257,
+      "output_tokens": 66
+    },
+    {
+      "model_round": 2,
+      "email_id": "E-001",
+      "agent_run": 0,
+      "status": "success",
+      "input_tokens": 3527,
+      "output_tokens": 334
+    },
+    {
+      "model_round": 3,
+      "email_id": "E-002",
+      "agent_run": 1,
+      "status": "success",
+      "input_tokens": 3261,
+      "output_tokens": 56
+    },
+    {
+      "model_round": 4,
+      "email_id": "E-002",
+      "agent_run": 1,
+      "status": "success",
+      "input_tokens": 3522,
+      "output_tokens": 328
+    },
+    {
+      "model_round": 5,
+      "email_id": "E-003",
+      "agent_run": 2,
+      "status": "success",
+      "input_tokens": 3251,
+      "output_tokens": 56
+    },
+    {
+      "model_round": 6,
+      "email_id": "E-003",
+      "agent_run": 2,
+      "status": "success",
+      "input_tokens": 3495,
+      "output_tokens": 356
+    },
+    {
+      "model_round": 7,
+      "email_id": "E-004",
+      "agent_run": 3,
+      "status": "success",
+      "input_tokens": 3247,
+      "output_tokens": 56
+    },
+    {
+      "model_round": 8,
+      "email_id": "E-004",
+      "agent_run": 3,
+      "status": "success",
+      "input_tokens": 3309,
+      "output_tokens": 325
+    },
+    {
+      "model_round": 9,
+      "email_id": "E-005",
+      "agent_run": 4,
+      "status": "success",
+      "input_tokens": 3258,
+      "output_tokens": 109
+    },
+    {
+      "model_round": 10,
+      "email_id": "E-005",
+      "agent_run": 4,
+      "status": "success",
+      "input_tokens": 3683,
+      "output_tokens": 369
+    },
+    {
+      "model_round": 11,
+      "email_id": "E-006",
+      "agent_run": 5,
+      "status": "success",
+      "input_tokens": 3234,
+      "output_tokens": 66
+    },
+    {
+      "model_round": 12,
+      "email_id": "E-006",
+      "agent_run": 5,
+      "status": "success",
+      "input_tokens": 3306,
+      "output_tokens": 323
+    },
+    {
+      "model_round": 13,
+      "email_id": "E-007",
+      "agent_run": 6,
+      "status": "success",
+      "input_tokens": 3240,
+      "output_tokens": 81
+    },
+    {
+      "model_round": 14,
+      "email_id": "E-007",
+      "agent_run": 6,
+      "status": "success",
+      "input_tokens": 3637,
+      "output_tokens": 346
+    },
+    {
+      "model_round": 15,
+      "email_id": "E-008",
+      "agent_run": 7,
+      "status": "success",
+      "input_tokens": 3230,
+      "output_tokens": 75
+    },
+    {
+      "model_round": 16,
+      "email_id": "E-008",
+      "agent_run": 7,
+      "status": "success",
+      "input_tokens": 3609,
+      "output_tokens": 303
+    },
+    {
+      "model_round": 17,
+      "email_id": "E-009",
+      "agent_run": 8,
+      "status": "success",
+      "input_tokens": 3232,
+      "output_tokens": 68
+    },
+    {
+      "model_round": 18,
+      "email_id": "E-009",
+      "agent_run": 8,
+      "status": "success",
+      "input_tokens": 3433,
+      "output_tokens": 292
+    },
+    {
+      "model_round": 19,
+      "email_id": "E-010",
+      "agent_run": 9,
+      "status": "success",
+      "input_tokens": 3253,
+      "output_tokens": 70
+    },
+    {
+      "model_round": 20,
+      "email_id": "E-010",
+      "agent_run": 9,
+      "status": "success",
+      "input_tokens": 3481,
+      "output_tokens": 363
+    },
+    {
+      "model_round": 21,
+      "email_id": "E-011",
+      "agent_run": 10,
+      "status": "success",
+      "input_tokens": 3273,
+      "output_tokens": 170
+    },
+    {
+      "model_round": 22,
+      "email_id": "E-011",
+      "agent_run": 10,
+      "status": "success",
+      "input_tokens": 4247,
+      "output_tokens": 528
+    },
+    {
+      "model_round": 23,
+      "email_id": "E-012",
+      "agent_run": 11,
+      "status": "success",
+      "input_tokens": 3247,
+      "output_tokens": 122
+    },
+    {
+      "model_round": 24,
+      "email_id": "E-012",
+      "agent_run": 11,
+      "status": "success",
+      "input_tokens": 3844,
+      "output_tokens": 335
+    },
+    {
+      "model_round": 25,
+      "email_id": "E-013",
+      "agent_run": 12,
+      "status": "success",
+      "input_tokens": 3302,
+      "output_tokens": 66
+    },
+    {
+      "model_round": 26,
+      "email_id": "E-013",
+      "agent_run": 12,
+      "status": "success",
+      "input_tokens": 3574,
+      "output_tokens": 205
+    },
+    {
+      "model_round": 27,
+      "email_id": "E-014",
+      "agent_run": 13,
+      "status": "success",
+      "input_tokens": 3271,
+      "output_tokens": 170
+    },
+    {
+      "model_round": 28,
+      "email_id": "E-014",
+      "agent_run": 13,
+      "status": "success",
+      "input_tokens": 4239,
+      "output_tokens": 221
+    },
+    {
+      "model_round": 29,
+      "email_id": "E-015",
+      "agent_run": 14,
+      "status": "success",
+      "input_tokens": 3262,
+      "output_tokens": 85
+    },
+    {
+      "model_round": 30,
+      "email_id": "E-015",
+      "agent_run": 14,
+      "status": "success",
+      "input_tokens": 3553,
+      "output_tokens": 197
+    },
+    {
+      "model_round": 31,
+      "email_id": "E-016",
+      "agent_run": 15,
+      "status": "success",
+      "input_tokens": 3293,
+      "output_tokens": 109
+    },
+    {
+      "model_round": 32,
+      "email_id": "E-016",
+      "agent_run": 15,
+      "status": "success",
+      "input_tokens": 3617,
+      "output_tokens": 180
+    },
+    {
+      "model_round": 33,
+      "email_id": "E-017",
+      "agent_run": 16,
+      "status": "success",
+      "input_tokens": 3322,
+      "output_tokens": 125
+    },
+    {
+      "model_round": 34,
+      "email_id": "E-017",
+      "agent_run": 16,
+      "status": "success",
+      "input_tokens": 3961,
+      "output_tokens": 460
+    },
+    {
+      "model_round": 35,
+      "email_id": "E-018",
+      "agent_run": 17,
+      "status": "success",
+      "input_tokens": 3263,
+      "output_tokens": 158
+    },
+    {
+      "model_round": 36,
+      "email_id": "E-018",
+      "agent_run": 17,
+      "status": "success",
+      "input_tokens": 3629,
+      "output_tokens": 234
+    },
+    {
+      "model_round": 37,
+      "email_id": "E-019",
+      "agent_run": 18,
+      "status": "success",
+      "input_tokens": 3249,
+      "output_tokens": 165
+    },
+    {
+      "model_round": 38,
+      "email_id": "E-020",
+      "agent_run": 19,
+      "status": "success",
+      "input_tokens": 3248,
+      "output_tokens": 56
+    },
+    {
+      "model_round": 39,
+      "email_id": "E-020",
+      "agent_run": 19,
+      "status": "success",
+      "input_tokens": 3379,
+      "output_tokens": 174
+    }
+  ],
+  "problems": []
+}
