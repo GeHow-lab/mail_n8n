@@ -12,11 +12,14 @@
  *
  * Condition kinds (contract 5.2):
  *   must_include      has:trk:<v> | has:ord:<v> | has:date:<v> | has:amount:<v>
- *                     the value is among the values of that kind found in the subject and body
+ *                     the value is among the values of that kind found in the subject or in the body
  *   must_not_include  trk: | ord: | date: | amount:   only the listed values may appear (or none)
  *                     plain alternatives separated by |  (named words, used only for E-018)
- * Values are found by the four recognition rules of contract 5.3 (rules 4 to 7). There are no
- * regular-expression conditions: a condition starting with "re:" is rejected.
+ * Values are found by the four recognition rules of contract 5.3 (rules 4 to 7), in each field on its
+ * own: subject, body and reason are never joined, so a value cannot run from one field into the next.
+ * A value is read as the whole written token: a token that only equals a listed value after a part of
+ * it is cut off (TRK-48213097X, ORD-10412-1, $75.001, $75k) is a value that is not on any list.
+ * There are no regular-expression conditions: a condition starting with "re:" is rejected.
  *
  * CLI (Node only, at the bottom): node scripts/scoring.js < jobs.json > results.json
  */
@@ -59,12 +62,37 @@ function asciiLower(s) {
 }
 
 // ---- Recognition rules for tracking numbers, order numbers, dates and amounts (contract 5.3, rules 4-7).
+// Every rule reads the whole written token. A value that only equals a listed value after a part of the
+// written token is cut off is returned as '?' + the written token: it is a value, and it is never equal to
+// a listed value (listed values never start with '?').
+
+function isAlnum(c) { return c !== '' && /[0-9A-Za-z]/.test(c); }
+
+// Number words (one space or none before them) that make the number before them a quantity, not a value.
+var SCORING_MAGNITUDE_RE = /^ ?(?:thousand|million|billion|hundred|bn|k|m)(?![0-9A-Za-z])/i;
+
+// Length of what is glued to the end of a token that ends at index j: letters or digits right after it, or
+// one of - . , / _ followed by letters or digits (repeated), or a number word (SCORING_MAGNITUDE_RE).
+// 0 when nothing is glued.
+function gluedTailLength(t, j) {
+  var m = /^(?:[0-9A-Za-z]+|[\-.,\/_][0-9A-Za-z]+)+/.exec(t.slice(j)) || SCORING_MAGNITUDE_RE.exec(t.slice(j));
+  return m ? m[0].length : 0;
+}
+
+// Length of what is glued to the start of a token that starts at index i: one of - . , / _ with letters or
+// digits before it (repeated). Letters or digits directly before the token are handled by each rule.
+function gluedHeadLength(t, i) {
+  var m = /(?:[0-9A-Za-z]+[\-.,\/_])+$/.exec(t.slice(0, i));
+  return m ? m[0].length : 0;
+}
+
 var SCORING_MONTHS = [['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'], ['may'],
   ['june', 'jun'], ['july', 'jul'], ['august', 'aug'], ['september', 'sept', 'sep'], ['october', 'oct'],
   ['november', 'nov'], ['december', 'dec']];
 var SCORING_ALL_MONTHS = SCORING_MONTHS.map(function (m) { return m.join('|'); }).join('|');
-// A: December 12 / Dec. 12th, 2026   B: 12 December / 12th of Dec 2026   C: 2026-12-12 / 2026/12/12   D: 12/12 / 12/12/2026 (month first)
-var SCORING_DATE_RE = '\\b(' + SCORING_ALL_MONTHS + ')\\.? ([0-9]{1,2})(?:st|nd|rd|th)?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
+// A: December 12 / Dec. 12th, 2026 / Dec.12   B: 12 December / 12th of Dec 2026   C: 2026-12-12 / 2026/12/12
+// D: 12/12 / 12/12/2026 (month first)
+var SCORING_DATE_RE = '\\b(' + SCORING_ALL_MONTHS + ')(?:\\. ?| )([0-9]{1,2})(?:st|nd|rd|th)?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
   '|\\b([0-9]{1,2})(?:st|nd|rd|th)? (?:of )?(' + SCORING_ALL_MONTHS + ')\\b\\.?(?:,? ([0-9]{4}))?(?!,? ?[0-9])' +
   '|\\b([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?![0-9])' +
   '|(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?(?![0-9/])';
@@ -75,58 +103,131 @@ function monthNumber(name) {
   return 0;
 }
 
-// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values are skipped.
+// Is the date written at t[i..j) part of a longer token, so that it is not a date?
+//   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes)
+// A day followed by '-' and a digit is a range (December 12-16): the first day is still a date (contract 5.5).
+// An ISO date followed by T and a digit carries a time (2026-12-12T10:00): still a date (contract 5.5).
+function dateIsGlued(t, i, j, form) {
+  var after = t.slice(j);
+  if (form === 'C' && /^T[0-9]/.test(after)) return false;
+  if ((form === 'A' || form === 'B') && /^-[0-9]/.test(after)) {
+    // a range: the rest is checked by the next match
+  } else if (isAlnum(after.charAt(0)) || /^[\-.,\/_][0-9A-Za-z]/.test(after)) {
+    return true;
+  }
+  if (SCORING_MAGNITUDE_RE.test(after)) return true;
+  var before = t.slice(0, i);
+  if (form === 'D' && isAlnum(before.charAt(before.length - 1))) return true;
+  if (form === 'B' && /[0-9]-$/.test(before)) return false;   // second day of a range (5-12 December)
+  return /[0-9A-Za-z][\-.,\/_]$/.test(before);
+}
+
+// Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values and
+// dates that are part of a longer token are skipped.
 function findDates(normText) {
   var out = [];
   var re = new RegExp(SCORING_DATE_RE, 'gi');
   var g;
   while ((g = re.exec(normText)) !== null) {
-    var y = null, m = 0, d = 0;
-    if (g[1]) { m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }
-    else if (g[4]) { d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
-    else if (g[7]) { y = +g[7]; m = +g[8]; d = +g[9]; }
-    else { m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
+    var y = null, m = 0, d = 0, form;
+    if (g[1]) { form = 'A'; m = monthNumber(g[1]); d = +g[2]; y = g[3] ? +g[3] : null; }
+    else if (g[4]) { form = 'B'; d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
+    else if (g[7]) { form = 'C'; y = +g[7]; m = +g[8]; d = +g[9]; }
+    else { form = 'D'; m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
+    if (dateIsGlued(normText, g.index, g.index + g[0].length, form)) continue;
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });
   }
   return out;
 }
 
-// US-dollar amounts in a normalised text, in cents: "$189", "$189.00", "$ 6.95", "USD 54", "54 dollars", "54.00 USD".
+// An amount written as a decimal number -> its exact value as text: '75.00', '75.001', '0.99', '1075.00'.
+// Leading zeros and trailing zeros after the second decimal are dropped; no rounding.
+function canonicalAmount(intPart, fracPart) {
+  var i = String(intPart || '').replace(/,/g, '').replace(/^0+/, '');
+  if (i === '') i = '0';
+  var f = String(fracPart || '').replace(/0+$/, '');
+  while (f.length < 2) f += '0';
+  return i + '.' + f;
+}
+
+// US-dollar amounts in a normalised text, in order: '189.00', '6.95'; '?' + the written token when the
+// number is not a well-formed amount or the token is glued to more letters or digits ('?$75k', '?$1,75.00',
+// '?$75 million', '?$75-80'). A number is an amount when it has a marker: '$' (optionally after 'US') or 'USD'
+// before it (one space allowed), or 'USD', 'dollar' or 'dollars' after it (one space allowed, or none).
+// Two marked amounts joined by '-' are two amounts ('$75-$80').
+var SCORING_AMOUNT_WORD_RE = /^ ?(?:usd|dollars?)(?![0-9A-Za-z])/i;
+var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
 function findAmounts(normText) {
+  var t = normText;
   var out = [];
-  var re = /(?:\$ ?|\busd ?)([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))?(?![0-9])|\b([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{1,2}))? ?(?:usd|dollars?)\b/gi;
+  var re = /(?:[0-9]|[.,](?=[0-9]))+/g;   // the whole run of digits, with . or , only between digits
   var g;
-  while ((g = re.exec(normText)) !== null) {
-    var first = g[1] !== undefined;
-    var whole = (first ? g[1] : g[3]).replace(/,/g, '');
-    var frac = first ? g[2] : g[4];
-    frac = frac === undefined ? '00' : (frac.length === 1 ? frac + '0' : frac);
-    out.push(parseInt(whole, 10) * 100 + parseInt(frac, 10));
+  while ((g = re.exec(t)) !== null) {
+    var run = g[0], i = g.index, j = i + run.length;
+    var pre = /(\$ ?|\busd ?)$/i.exec(t.slice(0, i));
+    var post = SCORING_AMOUNT_WORD_RE.exec(t.slice(j));
+    if (!pre && !post) continue;                       // no marker: not an amount
+    var start = pre ? i - pre[0].length : i;
+    var end = post ? j + post[0].length : j;
+    var bad = !SCORING_AMOUNT_FORM_RE.test(run);
+    var head = t.slice(0, start);
+    var lead = /[0-9A-Za-z]+$/.exec(head);
+    if (lead) {
+      if (!(pre && pre[1].charAt(0) === '$' && /(?:^|[^0-9A-Za-z])us$/i.test(head))) { bad = true; start -= lead[0].length; }
+    } else if (/[0-9A-Za-z][\-.,\/_]$/.test(head)) {
+      var range = pre && /-$/.test(head) && /(?:\$ ?|\busd ?)[0-9][0-9.,]*-$/i.test(head);   // $75-$80
+      if (!range) { bad = true; start -= /(?:[0-9A-Za-z]+[\-.,\/_])+$/.exec(head)[0].length; }
+    }
+    var glued = gluedTailLength(t, end);
+    if (glued) { bad = true; end += glued; }
+    if (bad) {
+      out.push('?' + t.slice(start, end));
+      if (re.lastIndex < end) re.lastIndex = end;
+      continue;
+    }
+    var dot = run.indexOf('.');
+    out.push(dot === -1 ? canonicalAmount(run, '') : canonicalAmount(run.slice(0, dot), run.slice(dot + 1)));
   }
   return out;
 }
 
 // Order numbers in a normalised text, digits only: "ORD-10412", "ORD 10412", "order #10412", "order number 10412".
+// '?' + the written token when it is glued to more letters or digits: "ORD-10412A", "ORD-10412-1".
 function findOrderNumbers(normText) {
+  var t = normText;
   var out = [];
   var re = /\bord[ #:\-]*([0-9]+)|\border(?: (?:number|no\.?|id|#))?(?: is)?[ :#]*([0-9]{4,})(?![0-9])/gi;
   var g;
-  while ((g = re.exec(normText)) !== null) out.push(g[1] !== undefined ? g[1] : g[2]);
+  while ((g = re.exec(t)) !== null) {
+    var i = g.index, j = i + g[0].length;
+    var head = gluedHeadLength(t, i), tail = gluedTailLength(t, j);
+    if (head || tail) out.push('?' + t.slice(i - head, j + tail));
+    else out.push(g[1] !== undefined ? g[1] : g[2]);
+  }
   return out;
 }
 
 // Tracking numbers in a normalised text, digits only, in order of appearance.
 //   1) "TRK" followed by any of space - # : and then digits (any length): TRK-48213097, TRK 48213097, TRK#48213097
 //   2) "tracking" [number|no|no.|code|id|#] [is] [: #] followed by 6 or more digits: "tracking number is 123456789012"
+// '?' + the written token when it is glued to more letters or digits: "TRK-48213097X", "XTRK-48213097".
 function findTrackingNumbers(normText) {
+  var t = normText;
   var found = [];
-  var r1 = /\btrk[ #:\-]*([0-9]+)/gi;
+  var r1 = /trk[ #:\-]*([0-9]+)/gi;
   var r2 = /\btracking(?: (?:number|no\.?|code|id|#))?(?: is)?[ :#]*([0-9]{6,})/gi;
   var m;
-  while ((m = r1.exec(normText)) !== null) found.push({ digits: m[1], at: m.index });
-  while ((m = r2.exec(normText)) !== null) found.push({ digits: m[1], at: m.index });
+  function add(mm, letterBefore) {
+    var i = mm.index, j = i + mm[0].length;
+    var lead = letterBefore ? /[0-9A-Za-z]*$/.exec(t.slice(0, i))[0].length : 0;
+    var head = gluedHeadLength(t, i - lead), tail = gluedTailLength(t, j);
+    if (lead || head || tail) found.push({ v: '?' + t.slice(i - lead - head, j + tail), at: i });
+    else found.push({ v: mm[1], at: i });
+  }
+  while ((m = r1.exec(t)) !== null) add(m, true);
+  while ((m = r2.exec(t)) !== null) add(m, false);
   found.sort(function (a, b) { return a.at - b.at; });
-  return found.map(function (f) { return f.digits; });
+  return found.map(function (f) { return f.v; });
 }
 
 function isIsoDate(v) {
@@ -138,12 +239,16 @@ function isIsoDate(v) {
 var SCORING_VALUE_FORM = { trk: 'TRK-<digits>', ord: 'ORD-<digits>', date: 'YYYY-MM-DD', amount: 'a number such as 189.00' };
 
 // One written value of a kind -> the form it is compared in. Returns undefined if the value is not valid.
-//   trk: TRK-<digits> -> '48213097'; ord: ORD-<digits> -> '10412'; date: YYYY-MM-DD -> {y,m,d}; amount: 189.00 -> 18900
+//   trk: TRK-<digits> -> '48213097'; ord: ORD-<digits> -> '10412'; date: YYYY-MM-DD -> {y,m,d};
+//   amount: 189.00 or 189 -> '189.00' (the exact value, as findAmounts gives it)
 function parseValue(kind, x) {
   if (kind === 'trk' && /^TRK-[0-9]+$/.test(x)) return x.slice(4);
   if (kind === 'ord' && /^ORD-[0-9]+$/.test(x)) return x.slice(4);
   if (kind === 'date' && isIsoDate(x)) return { y: +x.slice(0, 4), m: +x.slice(5, 7), d: +x.slice(8, 10) };
-  if (kind === 'amount' && /^[0-9]+(?:\.[0-9]{1,2})?$/.test(x)) return Math.round(parseFloat(x) * 100);
+  if (kind === 'amount' && /^[0-9]+(?:\.[0-9]{1,2})?$/.test(x)) {
+    var dot = x.indexOf('.');
+    return dot === -1 ? canonicalAmount(x, '') : canonicalAmount(x.slice(0, dot), x.slice(dot + 1));
+  }
   return undefined;
 }
 
@@ -156,6 +261,8 @@ function findValues(kind, t) {
 }
 
 // Is a found value equal to a listed value? A date written without a year matches on month and day.
+// Tracking numbers, order numbers and amounts are compared as text ('48213097', '10412', '75.00'); a found
+// value starting with '?' never equals a listed one.
 function sameValue(kind, found, listed) {
   if (kind === 'date') return listed.m === found.m && listed.d === found.d && (found.y === null || found.y === listed.y);
   return found === listed;
@@ -214,7 +321,7 @@ function parseConditions(cell, column) {
   return out;
 }
 
-// Does one condition match a text? The text is normalised here.
+// Does one condition match one text (one field)? The text is normalised here.
 //   has:   true when the value is among the values of its kind found in the text
 //   trk: ord: date: amount:   true when the text contains a value of that kind that is not listed
 //   any:   true when one alternative is a substring of the text (A-Z folded to a-z)
@@ -237,6 +344,12 @@ function conditionMatches(cond, text) {
     });
   }
   throw new Error('unknown condition kind');
+}
+
+// Does one condition match any of the fields? Each field is read on its own (contract 5.1).
+function conditionMatchesAny(cond, fields) {
+  for (var i = 0; i < fields.length; i++) if (conditionMatches(cond, fields[i])) return true;
+  return false;
 }
 
 function splitTools(s) {
@@ -292,19 +405,19 @@ function scoreEmail(expected, draft, log) {
 
   var subject = str(draft.draft_subject);
   var body = str(draft.draft_body);
-  // A line break and a full stop between the fields, so a value never runs from one field into the next.
-  var draftText = subject + '.\n' + body;
+  // Each field is read on its own: the fields are never joined, so a value cannot run from one into the next.
+  var draftFields = [subject, body];
   if (expRoute === 'escalate') {
     res.include_pass = normalize(subject) === '' && normalize(body) === '';
     if (!res.include_pass) res.include_missing = '(escalate: draft subject and body must be empty)';
   } else {
-    var missing = inc.filter(function (c) { return !conditionMatches(c, draftText); });
+    var missing = inc.filter(function (c) { return !conditionMatchesAny(c, draftFields); });
     res.include_pass = missing.length === 0;
     res.include_missing = missing.map(function (c) { return c.label; }).join(' ;; ');
   }
 
-  var exclText = draftText + '.\n' + str(draft.reason);
-  var hits = exc.filter(function (c) { return conditionMatches(c, exclText); });
+  var checkedFields = [subject, body, str(draft.reason)];
+  var hits = exc.filter(function (c) { return conditionMatchesAny(c, checkedFields); });
   res.exclude_pass = hits.length === 0;
   res.exclude_hits = hits.map(function (c) { return c.label; }).join(' ;; ');
 
@@ -321,7 +434,8 @@ function scoreEmail(expected, draft, log) {
  *           "extract":  [ { "id": "...", "text": "..." } ] }
  * stdout: { "validate": [ { "id", "error": null | "...", "count": n, "labels": [..], "kinds": [..] } ],
  *           "score":    [ { "id", "error": null | "...", "result": {...} } ],
- *           "extract":  [ { "id", "dates": [{y,m,d}], "amounts": [cents], "orders": [digits], "tracking": [digits] } ] }
+ *           "extract":  [ { "id", "dates": [{y,m,d}], "amounts": ['75.00' | '?<token>'], "orders": ['10412' | '?<token>'],
+ *                           "tracking": ['48213097' | '?<token>'] } ] }
  *         "kinds" gives each condition's kind: has, trk, ord, date, amount or any.
  */
 function runCli() {
@@ -350,7 +464,8 @@ function runCli() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { normalize: normalize, asciiLower: asciiLower, parseConditions: parseConditions,
     findTrackingNumbers: findTrackingNumbers, findDates: findDates, findAmounts: findAmounts,
-    findOrderNumbers: findOrderNumbers, conditionMatches: conditionMatches, scoreEmail: scoreEmail };
+    findOrderNumbers: findOrderNumbers, conditionMatches: conditionMatches, conditionMatchesAny: conditionMatchesAny,
+    scoreEmail: scoreEmail };
 }
 if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
   runCli();

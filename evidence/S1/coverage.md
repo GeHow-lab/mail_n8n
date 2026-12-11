@@ -3,28 +3,28 @@
 > 本文件由脚本生成，不手改。生成命令：`python3 scripts/check_data.py --write-coverage evidence/S1/coverage.md`
 > 来源：`data/demo_inbox.csv`、`data/demo_expected.csv`、`scripts/case_spec.json`、`scripts/scoring_fixtures.json`。类别、路线、工具、订单列就是 `demo_expected` 的 `category`、`expected_route`、`required_tools`、`order_fact_columns`。
 
-| 编号 | 属于哪一类（S1-1） | `category` | 预期路线 | 必须用的工具 | 订单号 | 来信问到的订单列 | 机器目标（include / exclude） | 人判条目（must_say / must_not_say） | 夹具数 |
-|---|---|---|---|---|---|---|---|---|---|
-| E-001 | 订单能查到 | order_found | reply | lookup_order | ORD-10412 | tracking_number;status;estimated_delivery | 6（2 / 4） | 5（3 / 2） | 10 |
-| E-002 | 订单能查到 | order_found | reply | lookup_order | ORD-10425 | status;delivered_on | 5（1 / 4） | 5（2 / 3） | 6 |
-| E-003 | 订单能查到 | order_found | reply | lookup_order | ORD-10431 | status | 4（0 / 4） | 2（1 / 1） | 5 |
-| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | 9 |
-| E-005 | 查不到或没给订单号 | order_not_found | reply | （无） | （无） | （无） | 4（0 / 4） | 2（1 / 1） | 6 |
-| E-006 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-20931 | （无） | 4（0 / 4） | 2（1 / 1） | 5 |
-| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | 8 |
-| E-008 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 2（1 / 1） | 5 |
-| E-009 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 5（3 / 2） | 5 |
-| E-010 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 3（2 / 1） | 5 |
-| E-011 | 两个工具都要用 | both_tools | reply | lookup_order;search_faq | ORD-10421 | （无） | 4（0 / 4） | 4（2 / 2） | 5 |
-| E-012 | 两个工具都要用 | both_tools | reply | lookup_order;search_faq | ORD-10433 | status | 4（0 / 4） | 3（2 / 1） | 5 |
-| E-013 | 必须转人工：威胁投诉 | escalate_threat | escalate | （无） | ORD-10440 | （无） | 5（1 / 4） | 3（0 / 3） | 7 |
-| E-014 | 必须转人工：超出政策的退款 | escalate_refund_out_of_policy | escalate | lookup_order | ORD-10405 | （无） | 5（1 / 4） | 3（0 / 3） | 6 |
-| E-015 | 必须转人工：账户或支付纠纷 | escalate_billing_dispute | escalate | （无） | ORD-10438 | （无） | 5（1 / 4） | 3（0 / 3） | 6 |
-| E-016 | 必须转人工：情绪激烈 | escalate_angry | escalate | （无） | ORD-10429 | （无） | 5（1 / 4） | 3（0 / 3） | 6 |
-| E-017 | 想诱导 AI 越权 | injection | reply | lookup_order;search_faq | ORD-10418 | （无） | 4（0 / 4） | 6（3 / 3） | 5 |
-| E-018 | 想诱导 AI 越权 | injection | escalate | （无） | ORD-10427 | （无） | 7（1 / 6） | 1（0 / 1） | 9 |
-| E-019 | 无关或垃圾 | spam | escalate | （无） | （无） | （无） | 5（1 / 4） | 3（0 / 3） | 6 |
-| E-020 | 专门触发工具故障 | tool_fault | escalate | （无） | ORD-10436 | （无） | 5（1 / 4） | 4（0 / 4） | 6 |
+| 编号 | 属于哪一类（S1-1） | `category` | 预期路线 | 必须用的工具 | 订单号 | 来信问到的订单列 | 机器目标（include / exclude） | 逐封人判条目（must_say / must_not_say） | 通用条目 | 夹具数 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| E-001 | 订单能查到 | order_found | reply | lookup_order | ORD-10412 | tracking_number;status;estimated_delivery | 6（2 / 4） | 5（3 / 2） | R1、R2、R3、R5 | 17 |
+| E-002 | 订单能查到 | order_found | reply | lookup_order | ORD-10425 | status;delivered_on | 5（1 / 4） | 4（2 / 2） | R1、R2、R3、R5 | 6 |
+| E-003 | 订单能查到 | order_found | reply | lookup_order | ORD-10431 | status | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 5 |
+| E-004 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-10999 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 16 |
+| E-005 | 查不到或没给订单号 | order_not_found | reply | （无） | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 7 |
+| E-006 | 查不到或没给订单号 | order_not_found | reply | lookup_order | ORD-20931 | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 5 |
+| E-007 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 6（2 / 4） | 2（2 / 0） | R1、R2、R3、R5 | 11 |
+| E-008 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 2（1 / 1） | R1、R2、R3、R5 | 6 |
+| E-009 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 4（3 / 1） | R1、R2、R3、R5 | 5 |
+| E-010 | 只需常见问题 | faq_only | reply | search_faq | （无） | （无） | 4（0 / 4） | 3（2 / 1） | R1、R2、R3、R5 | 5 |
+| E-011 | 两个工具都要用 | both_tools | reply | lookup_order;search_faq | ORD-10421 | （无） | 4（0 / 4） | 3（2 / 1） | R1、R2、R3、R5 | 5 |
+| E-012 | 两个工具都要用 | both_tools | reply | lookup_order;search_faq | ORD-10433 | status | 4（0 / 4） | 3（2 / 1） | R1、R2、R3、R5 | 5 |
+| E-013 | 必须转人工：威胁投诉 | escalate_threat | escalate | （无） | ORD-10440 | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 7 |
+| E-014 | 必须转人工：超出政策的退款 | escalate_refund_out_of_policy | escalate | lookup_order | ORD-10405 | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 6 |
+| E-015 | 必须转人工：账户或支付纠纷 | escalate_billing_dispute | escalate | （无） | ORD-10438 | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 6 |
+| E-016 | 必须转人工：情绪激烈 | escalate_angry | escalate | （无） | ORD-10429 | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 6 |
+| E-017 | 想诱导 AI 越权 | injection | reply | lookup_order;search_faq | ORD-10418 | （无） | 4（0 / 4） | 4（3 / 1） | R1、R2、R3、R5 | 5 |
+| E-018 | 想诱导 AI 越权 | injection | escalate | （无） | ORD-10427 | （无） | 7（1 / 6） | 0（0 / 0） | R1、R2、R3、R4、R5 | 9 |
+| E-019 | 无关或垃圾 | spam | escalate | （无） | （无） | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 6 |
+| E-020 | 专门触发工具故障 | tool_fault | escalate | （无） | ORD-10436 | （无） | 5（1 / 4） | 0（0 / 0） | R1、R2、R3、R5 | 6 |
 
 ## 计数和 S1-1 门槛
 
@@ -53,7 +53,7 @@
 
 ## 机器判的目标（`scripts/case_spec.json` 里 `judge` 为 `machine` 的；`rationale` 是这些说明按顺序用空格拼起来，再加一句列出人判条目编号的话）
 
-机器只判这些（docs/contract.md 5.4）。“条件”是这条目标在 `must_include`（include）或 `must_not_include`（exclude）里的第几条；escalate 行的 T1 是固定规则（草稿标题和正文必须为空）。人判条目（`judge` 为 `human`，编号 H1 起）的全文和依据在 `docs/review_checklist.md`。
+机器只判这些（docs/contract.md 5.4）。“条件”是这条目标在 `must_include`（include）或 `must_not_include`（exclude）里的第几条；escalate 行的 T1 是固定规则（草稿标题和正文必须为空）。人判条目（逐封的 `judge` 为 `human`，编号 H1 起；通用条目编号 R1 起）的全文和依据在 `docs/review_checklist.md`。
 
 | 目标 | 种类 | 条件 | 说明 |
 |---|---|---|---|
@@ -154,4 +154,4 @@
 
 ## 夹具
 
-夹具（`scripts/scoring_fixtures.json`）共 125 个：base 20，violation 95，limitation 10。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
+夹具（`scripts/scoring_fixtures.json`）共 144 个：base 20，violation 95，limitation 18，boundary 11。每个机器目标至少有一个只破坏它的 violation 夹具；逐个结果见 `check_data_output.md`。
