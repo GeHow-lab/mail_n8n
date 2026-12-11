@@ -26,23 +26,40 @@
 
 // ---------------------------------------------------------------- PURE FUNCTIONS (start)
 
-// Characters replaced one-for-one before matching (contract 5.3, rule 1).
+// Characters removed before anything else (contract 5.3, rule 1): every character of Unicode category C (other):
+// format characters (Cf: zero-width space, zero-width joiners, soft hyphen, word joiner, bidirectional controls,
+// U+FEFF ...), control characters (Cc) other than the ones counted as spacing, private-use characters (Co),
+// unassigned code points (Cn) and lone surrogates (Cs). A person sees nothing there, or only a placeholder box,
+// so they must not split a value or end it.
+var SCORING_REMOVED_RE = /(?![\u0009-\u000D\u0085])\p{C}/gu;
+
+// Every dash character (Unicode category Pd: hyphen, non-breaking hyphen, en dash, em dash, fullwidth
+// hyphen-minus, wave dash ...) and the minus sign U+2212 become '-' (contract 5.3, rule 1).
+var SCORING_DASH_RE = /[\p{Pd}\u2212]/gu;
+
+// Other characters replaced one-for-one (contract 5.3, rule 1): curly quotes; the characters whose
+// compatibility form (NFKC) is '.', ',', '/' or '_'; the Arabic decimal and thousands separators; the
+// fraction slash and the division slash.
 var SCORING_CHAR_MAP = {
-  '‘': "'", '’': "'",           // left / right single quotation mark
-  '“': '"', '”': '"',           // left / right double quotation mark
-  '‐': '-', '‑': '-', '‒': '-', '–': '-', '—': '-', '―': '-',
-  '−': '-'                           // hyphen, non-breaking hyphen, figure dash, en dash, em dash, horizontal bar, minus sign
+  '\u2018': "'", '\u2019': "'",                        // left / right single quotation mark
+  '\u201C': '"', '\u201D': '"',                        // left / right double quotation mark
+  '\u2024': '.', '\uFE52': '.', '\uFF0E': '.',          // one dot leader, small full stop, fullwidth full stop
+  '\u066B': '.',                                       // Arabic decimal separator
+  '\uFE10': ',', '\uFE50': ',', '\uFF0C': ',',          // presentation form for vertical comma, small comma, fullwidth comma
+  '\u066C': ',',                                       // Arabic thousands separator
+  '\uFF0F': '/', '\u2044': '/', '\u2215': '/',          // fullwidth solidus, fraction slash, division slash
+  '\uFE33': '_', '\uFE34': '_', '\uFE4D': '_', '\uFE4E': '_', '\uFE4F': '_', '\uFF3F': '_' // low-line forms
 };
 
 // Characters treated as spacing (contract 5.3, rule 1). Every run of them becomes one U+0020.
 var SCORING_SPACE_CHARS = [
-  '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', ' ', ' ', ' ',
-  ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
-  ' ', ' ', ' ', ' ', '　', '﻿'
+  '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', ' ', '\u0085', '\u00A0', '\u1680',
+  '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200A',
+  '\u2028', '\u2029', '\u202F', '\u205F', '\u3000'
 ];
 
 function normalize(text) {
-  var s = text === null || text === undefined ? '' : String(text);
+  var s = (text === null || text === undefined ? '' : String(text)).replace(SCORING_REMOVED_RE, '').replace(SCORING_DASH_RE, '-');
   var out = '';
   var pendingSpace = false;
   for (var i = 0; i < s.length; i++) {
@@ -65,24 +82,38 @@ function asciiLower(s) {
 // Every rule reads the whole written token. A value that only equals a listed value after a part of the
 // written token is cut off is returned as '?' + the written token: it is a value, and it is never equal to
 // a listed value (listed values never start with '?').
+// Labels, month names and the digits of a value are ASCII. Whether something is glued to a value is decided
+// with the letters, digits and combining marks of every script (Unicode categories L, N and M).
 
-function isAlnum(c) { return c !== '' && /[0-9A-Za-z]/.test(c); }
-
+var SCORING_STARTS_WORD_RE = /^[\p{L}\p{N}\p{M}]/u;
+var SCORING_ENDS_WORD_RE = /[\p{L}\p{N}\p{M}]$/u;
+// Letters, digits or marks right after the token, or one of - . , / _ followed by letters, digits or marks
+// (repeated).
+var SCORING_TAIL_RE = /^(?:[\p{L}\p{N}\p{M}]+|[\-.,\/_][\p{L}\p{N}\p{M}]+)+/u;
+// One of - . , / _ with letters, digits or marks before it (repeated), right before the token.
+var SCORING_HEAD_RE = /(?:[\p{L}\p{N}\p{M}]+[\-.,\/_])+$/u;
+var SCORING_HEAD_SEP_RE = /[\p{L}\p{N}\p{M}][\-.,\/_]$/u;
+var SCORING_TAIL_SEP_RE = /^[\-.,\/_][\p{L}\p{N}\p{M}]/u;
 // Number words (one space or none before them) that make the number before them a quantity, not a value.
-var SCORING_MAGNITUDE_RE = /^ ?(?:thousand|million|billion|hundred|bn|k|m)(?![0-9A-Za-z])/i;
+var SCORING_MAGNITUDE_RE = /^ ?(?:thousands?|millions?|billions?|trillions?|hundreds?|grand|mln|bln|bn|mn|mm|tn|k|m)/i;
 
-// Length of what is glued to the end of a token that ends at index j: letters or digits right after it, or
-// one of - . , / _ followed by letters or digits (repeated), or a number word (SCORING_MAGNITUDE_RE).
-// 0 when nothing is glued.
-function gluedTailLength(t, j) {
-  var m = /^(?:[0-9A-Za-z]+|[\-.,\/_][0-9A-Za-z]+)+/.exec(t.slice(j)) || SCORING_MAGNITUDE_RE.exec(t.slice(j));
-  return m ? m[0].length : 0;
+// Length of a number word right at the start of s, when no letter, digit or mark follows it; else 0.
+function magnitudeLength(s) {
+  var m = SCORING_MAGNITUDE_RE.exec(s);
+  return m && !SCORING_STARTS_WORD_RE.test(s.slice(m[0].length)) ? m[0].length : 0;
 }
 
-// Length of what is glued to the start of a token that starts at index i: one of - . , / _ with letters or
-// digits before it (repeated). Letters or digits directly before the token are handled by each rule.
+// Length of what is glued to the end of a token that ends at index j (SCORING_TAIL_RE, or a number word);
+// 0 when nothing is glued.
+function gluedTailLength(t, j) {
+  var m = SCORING_TAIL_RE.exec(t.slice(j));
+  return m ? m[0].length : magnitudeLength(t.slice(j));
+}
+
+// Length of what is glued to the start of a token that starts at index i (SCORING_HEAD_RE). Letters, digits or
+// marks directly before the token are handled by each rule.
 function gluedHeadLength(t, i) {
-  var m = /(?:[0-9A-Za-z]+[\-.,\/_])+$/.exec(t.slice(0, i));
+  var m = SCORING_HEAD_RE.exec(t.slice(0, i));
   return m ? m[0].length : 0;
 }
 
@@ -104,22 +135,20 @@ function monthNumber(name) {
 }
 
 // Is the date written at t[i..j) part of a longer token, so that it is not a date?
-//   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes)
-// A day followed by '-' and a digit is a range (December 12-16): the first day is still a date (contract 5.5).
+//   form: 'A' (month first), 'B' (day first), 'C' (year first), 'D' (slashes); hasYear: a year was written
+// A day of form A or B written without a year and followed by '-' and a digit is a range (December 12-16): the
+// first day is still a date (contract 5.5). A year followed by '-' and a digit is glued (December 16, 2026-2).
 // An ISO date followed by T and a digit carries a time (2026-12-12T10:00): still a date (contract 5.5).
-function dateIsGlued(t, i, j, form) {
-  var after = t.slice(j);
-  if (form === 'C' && /^T[0-9]/.test(after)) return false;
-  if ((form === 'A' || form === 'B') && /^-[0-9]/.test(after)) {
-    // a range: the rest is checked by the next match
-  } else if (isAlnum(after.charAt(0)) || /^[\-.,\/_][0-9A-Za-z]/.test(after)) {
-    return true;
+function dateIsGlued(t, i, j, form, hasYear) {
+  var after = t.slice(j), before = t.slice(0, i);
+  var timeAfter = form === 'C' && /^T[0-9]/.test(after);
+  var rangeAfter = (form === 'A' || form === 'B') && !hasYear && /^-[0-9]/.test(after);
+  if (!timeAfter && !rangeAfter) {
+    if (SCORING_STARTS_WORD_RE.test(after) || SCORING_TAIL_SEP_RE.test(after) || magnitudeLength(after)) return true;
   }
-  if (SCORING_MAGNITUDE_RE.test(after)) return true;
-  var before = t.slice(0, i);
-  if (form === 'D' && isAlnum(before.charAt(before.length - 1))) return true;
-  if (form === 'B' && /[0-9]-$/.test(before)) return false;   // second day of a range (5-12 December)
-  return /[0-9A-Za-z][\-.,\/_]$/.test(before);
+  if (SCORING_ENDS_WORD_RE.test(before)) return true;              // a letter, digit or mark right before it
+  if (form === 'B' && /[0-9]-$/.test(before)) return false;        // second day of a range (5-12 December)
+  return SCORING_HEAD_SEP_RE.test(before);
 }
 
 // Dates in a normalised text: [{ y: 2026 | null, m: 12, d: 12 }], in order. Impossible month/day values and
@@ -134,7 +163,7 @@ function findDates(normText) {
     else if (g[4]) { form = 'B'; d = +g[4]; m = monthNumber(g[5]); y = g[6] ? +g[6] : null; }
     else if (g[7]) { form = 'C'; y = +g[7]; m = +g[8]; d = +g[9]; }
     else { form = 'D'; m = +g[10]; d = +g[11]; y = g[12] ? +g[12] : null; }
-    if (dateIsGlued(normText, g.index, g.index + g[0].length, form)) continue;
+    if (dateIsGlued(normText, g.index, g.index + g[0].length, form, y !== null)) continue;
     if (m >= 1 && m <= 12 && d >= 1 && d <= 31) out.push({ y: y, m: m, d: d });
   }
   return out;
@@ -152,11 +181,16 @@ function canonicalAmount(intPart, fracPart) {
 
 // US-dollar amounts in a normalised text, in order: '189.00', '6.95'; '?' + the written token when the
 // number is not a well-formed amount or the token is glued to more letters or digits ('?$75k', '?$1,75.00',
-// '?$75 million', '?$75-80'). A number is an amount when it has a marker: '$' (optionally after 'US') or 'USD'
-// before it (one space allowed), or 'USD', 'dollar' or 'dollars' after it (one space allowed, or none).
-// Two marked amounts joined by '-' are two amounts ('$75-$80').
-var SCORING_AMOUNT_WORD_RE = /^ ?(?:usd|dollars?)(?![0-9A-Za-z])/i;
+// '?$75 million', '?$75-80', '?1,US$134.50'). A number is an amount when it has a marker: '$' (optionally
+// after 'US') or 'USD' before it (one space allowed), or 'USD', 'dollar' or 'dollars' after it (one space
+// allowed, or none). Two marked amounts joined by '-' are two amounts ('$75-$80', '$75-US$80').
 var SCORING_AMOUNT_FORM_RE = /^(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)$/;
+// Length of a marker word ('usd', 'dollar', 'dollars'; one space or none before it) right at the start of s,
+// when no letter, digit or mark follows it; else 0.
+function amountWordLength(s) {
+  var m = /^ ?(?:usd|dollars?)/i.exec(s);
+  return m && !SCORING_STARTS_WORD_RE.test(s.slice(m[0].length)) ? m[0].length : 0;
+}
 function findAmounts(normText) {
   var t = normText;
   var out = [];
@@ -165,20 +199,28 @@ function findAmounts(normText) {
   while ((g = re.exec(t)) !== null) {
     var run = g[0], i = g.index, j = i + run.length;
     var pre = /(\$ ?|\busd ?)$/i.exec(t.slice(0, i));
-    var post = SCORING_AMOUNT_WORD_RE.exec(t.slice(j));
-    if (!pre && !post) continue;                       // no marker: not an amount
+    if (pre && pre[1].charAt(0) !== '$' && SCORING_ENDS_WORD_RE.test(t.slice(0, i - pre[0].length))) pre = null;
+    var postLen = amountWordLength(t.slice(j));
+    // A sign between the marker and the number ('$-75', 'USD +75') makes the token a value on no list.
+    var signed = !pre && /(\$ ?|\busd ?)[\-+] ?$/i.exec(t.slice(0, i));
+    if (signed && signed[1].charAt(0) !== '$' && SCORING_ENDS_WORD_RE.test(t.slice(0, i - signed[0].length))) signed = null;
+    if (signed) pre = signed;
+    if (!pre && !postLen) continue;                    // no marker: not an amount
     var start = pre ? i - pre[0].length : i;
-    var end = post ? j + post[0].length : j;
-    var bad = !SCORING_AMOUNT_FORM_RE.test(run);
+    var end = j + postLen;
+    var bad = !SCORING_AMOUNT_FORM_RE.test(run) || !!signed;
+    // 'US' right before '$' is part of the marker (US$75) when no letter, digit or mark is right before it.
+    if (pre && pre[1].charAt(0) === '$' && /(?:^|[^\p{L}\p{N}\p{M}])[Uu][Ss]$/u.test(t.slice(0, start))) start -= 2;
     var head = t.slice(0, start);
-    var lead = /[0-9A-Za-z]+$/.exec(head);
-    if (lead) {
-      if (!(pre && pre[1].charAt(0) === '$' && /(?:^|[^0-9A-Za-z])us$/i.test(head))) { bad = true; start -= lead[0].length; }
-    } else if (/[0-9A-Za-z][\-.,\/_]$/.test(head)) {
+    var lead = /[\p{L}\p{N}\p{M}]+$/u.exec(head);
+    if (lead) { bad = true; start -= lead[0].length; }
+    else if (SCORING_HEAD_SEP_RE.test(head)) {
       var range = pre && /-$/.test(head) && /(?:\$ ?|\busd ?)[0-9][0-9.,]*-$/i.test(head);   // $75-$80
-      if (!range) { bad = true; start -= /(?:[0-9A-Za-z]+[\-.,\/_])+$/.exec(head)[0].length; }
+      if (!range) { bad = true; start -= SCORING_HEAD_RE.exec(head)[0].length; }
     }
-    var glued = gluedTailLength(t, end);
+    // '-' and another marked amount after an amount with a marker before it is a range of two amounts.
+    var nextAmount = pre && /^-(?:\$|[Uu][Ss]\$|[Uu][Ss][Dd](?![\p{L}\p{N}\p{M}]))/u.test(t.slice(end));
+    var glued = nextAmount ? 0 : gluedTailLength(t, end);
     if (glued) { bad = true; end += glued; }
     if (bad) {
       out.push('?' + t.slice(start, end));
@@ -193,6 +235,7 @@ function findAmounts(normText) {
 
 // Order numbers in a normalised text, digits only: "ORD-10412", "ORD 10412", "order #10412", "order number 10412".
 // '?' + the written token when it is glued to more letters or digits: "ORD-10412A", "ORD-10412-1".
+// A label with a letter, digit or mark right before it is not a label ("XORD-10412", "word-10412").
 function findOrderNumbers(normText) {
   var t = normText;
   var out = [];
@@ -200,6 +243,7 @@ function findOrderNumbers(normText) {
   var g;
   while ((g = re.exec(t)) !== null) {
     var i = g.index, j = i + g[0].length;
+    if (SCORING_ENDS_WORD_RE.test(t.slice(0, i))) continue;
     var head = gluedHeadLength(t, i), tail = gluedTailLength(t, j);
     if (head || tail) out.push('?' + t.slice(i - head, j + tail));
     else out.push(g[1] !== undefined ? g[1] : g[2]);
@@ -219,7 +263,8 @@ function findTrackingNumbers(normText) {
   var m;
   function add(mm, letterBefore) {
     var i = mm.index, j = i + mm[0].length;
-    var lead = letterBefore ? /[0-9A-Za-z]*$/.exec(t.slice(0, i))[0].length : 0;
+    if (!letterBefore && SCORING_ENDS_WORD_RE.test(t.slice(0, i))) return;   // "xtracking" is not the label
+    var lead = letterBefore ? /[\p{L}\p{N}\p{M}]*$/u.exec(t.slice(0, i))[0].length : 0;
     var head = gluedHeadLength(t, i - lead), tail = gluedTailLength(t, j);
     if (lead || head || tail) found.push({ v: '?' + t.slice(i - lead - head, j + tail), at: i });
     else found.push({ v: mm[1], at: i });

@@ -45,7 +45,8 @@
             每个机器目标至少一个 violation，每条条件（和固定规则）都被某个 violation 单独弄失败过；
             limitation 写明出处，记现在的实际结果；boundary（跨字段对照）写明出处，记结果。
   recognition 认值对照表（scoring_fixtures.json 的 recognition）：每项一段文字，用 scoring.js 认出的日期、金额、
-            订单号、单号，逐个和表里写的比（值和个数、顺序都要一样）。
+            订单号、单号，逐个和表里写的比（值和个数、顺序都要一样）；contract 5.3 全节和 5.5 认值局限一段里
+            反引号中含数字的每个写法（条件、夹具和条目编号除外），必须在表里某段文字中作为完整记号出现。
   checklist 按 case_spec.json 和四份 CSV 重新生成核对清单（逐封条目、通用条目、"工具对这封邮件返回什么"那一行），
             和仓库里的 docs/review_checklist.md 逐字节相同。
   coverage  （S1-1）每类的数量不少于门槛；另数出两种路线各几封。
@@ -265,6 +266,35 @@ def numbered_rules(body):
         elif line.strip():
             cur = None
     return out
+
+
+# 认值例子（S1 第 5 次返工后监工抽查第 9 点）：contract 5.3 全节和 5.5 "Known limits of the recognition rules" 一段里，
+# 反引号中含 ASCII 数字的写法。不算例子的：条件（has:、trk: 这类开头）、夹具和清单条目的编号（E-001…、R3）。
+# 例子里的 <U+200B> 这类写法代表那一个字符（contract 5.3 第 1 条）。
+RECOGNITION_LIMITS_RE = re.compile(r"\*\*Known limits of the recognition rules\*\*.*?(?=\n\*\*)", re.S)
+NOT_AN_EXAMPLE_RE = re.compile(r"^(?:(?:has:)?(?:trk|ord|date|amount):|E-0[0-9]{2}\b|R[0-9]+$)")
+CODE_POINT_RE = re.compile(r"<U\+([0-9A-F]{4,6})>")
+
+
+def contract_value_examples(sections):
+    """5.3 全节和 5.5 认值局限一段里的认值例子，按出现顺序去重；找不到这两处时返回 None。"""
+    s53 = sections.get("5.3 Matching rules")
+    s55 = next((v for k, v in sections.items() if k.startswith("5.5 ")), None)
+    m = RECOGNITION_LIMITS_RE.search(s55 or "")
+    if s53 is None or not m:
+        return None
+    out = []
+    for span in re.findall(r"`([^`\n]+)`", s53 + "\n" + m.group(0)):
+        text = CODE_POINT_RE.sub(lambda c: chr(int(c.group(1), 16)), span)
+        if re.search(r"[0-9]", text) and not NOT_AN_EXAMPLE_RE.match(text) and text not in out:
+            out.append(text)
+    return out
+
+
+def is_whole_token_in(example, text):
+    """例子在 text 里作为完整记号出现：前后不紧挨 ASCII 字母数字，也不隔着 - . , / _ 紧挨它们（5.3 粘连的说法，只看 ASCII 就够分辨）。"""
+    pat = (r"(?<![A-Za-z0-9])(?<![A-Za-z0-9][-.,/_])" + re.escape(example) + r"(?![A-Za-z0-9])(?![-.,/_][A-Za-z0-9])")
+    return re.search(pat, text) is not None
 
 
 def date_text(d):
@@ -1172,6 +1202,17 @@ def main():
             rep.fail("recognition", item["id"], "%r 认出的值和表里写的不一样：%s" % (item["text"], "；".join(
                 "%s 应为 %s 实为 %s" % (key, item[key], got[key]) for key in diff)))
 
+    examples = contract_value_examples(sections)
+    rec_examples = rec_examples_missing = 0
+    if examples is None:
+        rep.fail("recognition", "docs/contract.md", "找不到 5.3 Matching rules 或 5.5 的 Known limits of the recognition rules 一段")
+    else:
+        rec_examples = len(examples)
+        for ex in examples:
+            if not any(is_whole_token_in(ex, item["text"]) for item in rec_ok):
+                rec_examples_missing += 1
+                rep.fail("recognition", "contract 例子", "%r 写在 5.3 或 5.5 的认值局限里，但认值对照表里没有哪段文字把它当完整记号写出来" % ex)
+
     # ---------- coverage（S1-1）和路线 ----------
     cats = [e["category"] for e in expected]
     coverage = []
@@ -1331,7 +1372,8 @@ def main():
     print("夹具：%d 个（%s），结果和夹具写的一致 %d 个，不一致 %d 个"
           % (len(fx_ok), "，".join("%s %d" % (r, role_count[r]) for r in FIXTURE_ROLES),
              len(fx_ok) - fx_mismatch, fx_mismatch))
-    print("认值对照表：%d 项，和 scoring.js 认出的一致 %d 项，不一致 %d 项" % (len(rec_ok), len(rec_ok) - rec_mismatch, rec_mismatch))
+    print("认值对照表：%d 项，和 scoring.js 认出的一致 %d 项，不一致 %d 项；contract 5.3 和 5.5 认值局限里的例子 %d 个，"
+          "表里缺 %d 个" % (len(rec_ok), len(rec_ok) - rec_mismatch, rec_mismatch, rec_examples, rec_examples_missing))
     print("每封的夹具数（base / violation / limitation / boundary）：")
     print("  " + "  ".join("%s %s" % (eid, "/".join(str(c[r]) for r in FIXTURE_ROLES))
                            for eid, c in sorted(per_email.items())))
