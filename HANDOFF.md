@@ -1,6 +1,6 @@
 # HANDOFF：现状
 
-> 2026-12-11 19:30 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-11 19:37 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - S2（Agent 核心）进行中，分支 `s2`（从 main 的 `0bcac7d` 开出）。S0、S1 已合并到 main，没有远端。
@@ -9,8 +9,8 @@
 - **监工已恢复**：你 18:03 UTC 叫停，之后精简了文档、定了 D-017（审查最多 2 轮完整审查，之后只复核），约 19:20 UTC 说可以继续。文档按新写法更新：这里只写现状，经过进 `evidence/S{n}/history.md`，细节进 `evidence/carryover.md`。
 
 ## 在跑的工作者
-- S2 执行者 18:43 UTC 交了（提交 `a8cb5c9`，自评 6 条通过）。监工 19:27 UTC 抽查完，对得上（`evidence/S2/supervisor_check.md`）。
-- **S2 审查第 1 轮在跑**：Codex（gpt-6.2-sol / xhigh），19:30 UTC 前后派出，编号见 `.local/supervisor_state.md`。报告会写到 `reviews/S2_r1.md`，由监工提交。
+- **S2 第 1 次返工在跑**：原执行者（Opus 5.5 / xhigh），19:36 UTC 派出，只改两处证据文字，不动 n8n。说明在 `evidence/S2/brief_rework1.md`，编号见 `.local/supervisor_state.md`。
+- 审查第 1 轮 19:34 UTC 交了：不通过，P0 1，P1 0，P2 1，P3 2（`reviews/S2_r1.md`）。P0 是证据里把"两个工具节点"写成了"三个"，验收 6 条逐条复核都符合。审查者现在没在跑。
 
 ## 未关问题
 级别：P2＝审查留下的；局限＝已知、不再修；待定＝要你定；待核＝没验证；门槛＝某一步之前必须做。
@@ -45,8 +45,9 @@
 3. 不急：Q3、Q4、Q5；Q6 到推送前再批。
 
 ## 下一步
-1. 等 S2 审查第 1 轮的报告。核对它自报的模型，提交报告。
-2. 按 D-017 判：没有 P0 和 P1 就收尾合并（SUPERVISOR.md 第 6 步）；有就返工，第 2 轮起只复核点名的条目。
-3. 合并后给你一行进展，启动 S3 监工（新对话，D-012）。S3 简报第 0 步要做的事在 `evidence/carryover.md` 的 Q21。
-4. 界面试跑结果来了记进 Q2。要重新导出 `99 Spike`，派给 S3 执行者顺手做。
-5. 监工对话断了：按 SUPERVISOR.md 的"接手时按这个顺序读"接手。`orca orchestration worker-list --environment local` 看在跑的工作者。
+1. 等返工交。看它的提交只含那两个文件、红线自检通过。
+2. 让第 1 轮的审查者只复核 P0 那一条（D-017 第 2 点；对它发跟进，编号见本机状态文件），报告写到 `reviews/S2_r2.md`。
+3. P0 关了就收尾合并（SUPERVISOR.md 第 6 步）。P2、P3 的提示词措辞已在 `evidence/carryover.md` 的 Q21，S3 第 0 步做。
+4. 合并后给你一行进展，启动 S3 监工（新对话，D-012）。
+5. 界面试跑结果来了记进 Q2。要重新导出 `99 Spike`，派给 S3 执行者顺手做。
+6. 监工对话断了：按 SUPERVISOR.md 的"接手时按这个顺序读"接手。`orca orchestration worker-list --environment local` 看在跑的工作者。
