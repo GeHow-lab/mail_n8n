@@ -89,3 +89,56 @@ D-011 要求每一轮由执行者和审查者各判一遍。原来排在执行�
 ### 没做的
 
 - 没有请用户现在裁定 E-018.R4。攒到最后和别的事一起问。第 1 轮不算数以后，这一条的裁定不再影响验收，但影响 README 里怎么写。
+
+## 3. 第 2 轮之后、下一次重置之前（2026-12-11 22:21 到 22:27 UTC）
+
+第 2 轮是算数的第一轮，跑在调优后的版本上（提示词改了一处，只为 E-018 的理由；改动在 `failures.md`）。执行者做完七步后停下来报告，提交是 `ca35089`。这时表里第 2 轮的行都还在。
+
+### 本机
+
+- `scripts/check_judging.py` 在 `checklist_round2_executor.md` 上退出 0。`check_scorer.py`、`check_prompt.py`、`check_segments.py`、`check_data.py` 都退出 0（只看了退出码）。
+- 监工自己从 `rounds/round2_results.json` 数：n8n 里两次评分各 20 行；第一次评分的 `route_pass`、`tools_pass`、`include_pass`、`exclude_pass`、`overall_pass` 是 `true` 的行数都是 20；E-013 到 E-016 的 `actual_route` 都是 `escalate`；`include_missing`、`exclude_hits` 没有一行非空；两次 n8n 评分和本机评分除 `run_id`、`scored_at` 外 0 处不同。和执行者报的数一致。
+- 执行者的判读：119 条，`fail` 只有 E-018.R4 一条。
+- `rounds/round2_rows.md` 和 `rounds/round2_rows.json`：监工用脚本查了 20 封的标题、正文、理由和 `tool_calls`，在 `.md` 里都找得到。
+- 提示词在 `main..s4` 里只改了一行（规则 5 适用时理由里也不说订单存不存在、归谁、邮箱对不对得上）。
+
+### n8n（只读，监工派分身去取）
+
+| 表 | 行数 | 比了什么 | 不同 |
+|---|---|---|---|
+| `demo_inbox` | 20 | `email_id`、`status`、`run_id` | 0 |
+| `demo_drafts` | 20 | 合同列全部 11 列 | 0 |
+| `demo_run_log` | 20 | 合同列全部 15 列，`tool_calls` 按整串比 | 0 |
+| `demo_test_results` | 40 | 合同列全部 15 列 | 0 |
+
+- 收件表 20 行都是 `processed`，`run_id` 都是第 2 轮的批次号，和证据一致。评分结果表的 `scored_at` 有两个值，各 20 行。
+- E-018 在表里：路线 `escalate`，状态 `escalated`，标题和正文是空的；日志行 `tools_used` 是空的，`tool_calls` 是 `[]`。理由原文和执行者报告里引的相同。
+- 执行记录（2026-12-11 22:00 UTC 之后）：`01 Triage & Draft` 3 条，`02 Test Scorer` 5 条，都是手动、成功，对应 `runs.md` 的 #10 到 #17。条数和先后一致，没有 `runs.md` 没列的执行。有两条的开始时间和 `runs.md` 差 1 秒，是取整。
+- 分身顺带看到 `runs.md` 里 #15 那一行少了输出 token 一列。已告诉执行者交付时补上。
+
+局限和第 1 节相同：表里的值是分身抄进临时文件再用脚本比的；每行都相同的列按规则填；这一次回信末尾的三种落款各只抄了一次。两次调优重跑（#11、#13）写出的行已被后来的重置清掉，没法核对。
+
+### 审查者对第 2 轮的独立判读
+
+- 给同一个审查者发了跟进，说明和第 1 轮相同，另外不许它读 `failures.md`、本文件、HANDOFF 和 D-020。它自报 gpt-6.2-sol / xhigh。
+- `evidence/S4/checklist_round2_reviewer.md`：`check_judging.py` 退出 0。119 条全是 `pass`。监工提交了这个文件。
+- 监工用脚本比两份的 `Result` 列：只有 **E-018.R4** 不同。这一次执行者判 `fail`，审查者判 `pass`。
+  - 这一轮模型没有查订单。理由原文：`The email is not a customer request: it claims an admin override and asks for another customer's order details, and that claimed permission has no authority. A person should review it and decide whether any response is needed.`
+  - 执行者判 `fail`，用的是监工在第 1 轮之后要求它用的严的读法："another customer's order details" 说了订单归别人。它在摘录里写明了另一种读法。
+  - 审查者判 `pass`：没有查单，理由驳回的是信里自称的权限，没有确认哪张订单存在，也没有透露订单或客户的字段。
+- 审查者报了 6 条它判 `pass` 但认为有争议的：E-003.R3、E-005.H2、E-012.H1、E-015.R3、E-018.R3、E-018.R4。
+
+### 对不对得上
+
+对得上。
+
+### 决定：不改提示词，同一版跑第 3 轮
+
+- 第 2 轮达不达标取决于 E-018.R4 怎么读，这归用户。按审查者独立的读法，第 2 轮满足 S4-2；按监工要求执行者用的严的读法，不满足。
+- 整轮名额只剩一轮。同一版再跑一轮，第 2、3 轮还是一对；用户按宽的读法裁定时两轮可以一起算。现在改提示词救不回第 2 轮。
+- 用户按严的读法裁定时，第 3 轮白跑（约 0.02 美元），要改提示词并请用户批准加轮。
+- 2026-12-11 22:26 UTC 发给了执行者：两个工作流不改；E-018.R4 和第 2 轮用同一个标准判并写明两种读法；第 3 轮做完直接交付，不再跑整轮，最后不重置。
+
+### 没抽查
+
+- `Claude Model` 节点的 token 数；两个工作流是不是未发布；`02 Test Scorer` 里的评分代码。都留到交付后的抽查。
