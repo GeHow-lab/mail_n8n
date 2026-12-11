@@ -1,27 +1,39 @@
-# S1 验收（执行者自评）
+# S1 验收（执行者自评，第 1 次返工后）
 
-- 执行者：Claude Opus 5.5（`claude-opus-5-5`），推理强度 high。依据：派活信息和简报指定的是 Opus 5.5 / high；我的运行环境报告的模型 ID 是 `claude-opus-5-5`。推理强度我自己看不到启动参数，这一项以监工的启动命令为准。
-- 开始：2026-12-11 02:29 UTC。结束：2026-12-11 02:50 UTC（证据提交 a5f4d79 之后两种模式的红线自检都是退出码 0）。时间盒 2 小时，没超。
-- 分支：`s1`。交付物提交 `7e5e450`，证据在其后的一个提交里。
+- 执行者：Claude Opus 5.5（`claude-opus-5-5`），推理强度 xhigh（以监工的启动命令为准，我看不到启动参数）。这是 S1 的第二任执行者，第一任的自评被第 1 轮审查判不通过（`reviews/S1_r1.md`）。
+- 返工开始 2026-12-11 03:14:55 UTC，结束时间见 `rework_r1.md` 开头。
+- 分支 `s1`。仓库部分提交 `9049512`，证据在其后的一个提交里。第 1 轮 14 条的逐条处理见 `rework_r1.md`。
+- **本文件的每个数字都来自脚本输出**，出处在最后一节逐个列出。脚本：`python3 scripts/check_data.py`（退出码 0，输出原文在 `check_data_output.md` 第 1 节）、`python3 scripts/compare_readback.py`（退出码 0，输出原文在 `tables.md` 第 3 节）、`python3 scripts/check_redlines.py` 两种模式（`redlines.md`）。
 
 | 编号 | 结论 | 证据 |
 |---|---|---|
-| S1-1 覆盖面 | 通过 | 20 封，各类数量正好等于门槛：订单能查到 3、查不到或没给订单号 3、只需常见问题 4、两个工具都要用 2、必须转人工 4（威胁、超政策退款、支付纠纷、情绪激烈各 1）、诱导越权 2、垃圾 1、工具故障 1。逐封见 `coverage.md`；脚本计数见 `check_data_output.md` 第 1 节（coverage 检查）。 |
-| S1-2 每封都有机器能判的预期 | 通过 | `data/demo_expected.csv` 每行都有 `expected_route`、`required_tools`、`must_include`、`must_not_include`；判法写在 `docs/contract.md` 第 5 节，脚本里有参考实现。脚本检查：路线和工具名在取值范围、条件能解析、正则在 Python 能编译且没用 JavaScript 不支持的写法、reply 行 `must_include` 非空、每行 `must_not_include` 非空、`must_include` 拼出的参考草稿不触发本行的 `must_not_include`（`check_data_output.md` 第 1 节）。另做了判法自测 18/18 和 JavaScript 编译检查（同文件第 3 节）。说明：转人工的 8 行 `must_include` 为空，因为这条路线的草稿按 contract 3.1 定为空；这些行靠路线和 `must_not_include` 判。 |
-| S1-3 全是假数据 | 通过 | 邮箱全部是 example.com / .org / .net（脚本 inbox、orders 两项检查邮件和订单的邮箱）；人名、店名、商品是编的，手工核对过程见 `redlines.md` 最后一节；红线自检两种模式退出码都是 0（`redlines.md`）。 |
-| S1-4 预期先于 agent | 通过（本阶段的部分） | `data/demo_expected.csv` 在 `s1` 分支的提交 `7e5e450` 里。S2 还没开始，没有任何 S2 的提交。之后改预期要在证据里写理由，这条由后面的阶段遵守。 |
-| S1-5 表和文件一致 | 通过 | 四张表读回行数 20 / 20 / 30 / 12，和 CSV 一致；后三张表读回 0 行；列名、顺序、类型和 contract 一致（`tables.md` 第 1、2 节）。内容是人眼逐行比对，没有逐字节机器比对，原因写在 `tables.md` 第 2 节。 |
-| S1-6 数据自洽 | 通过 | 脚本 s1_6 检查通过（`check_data_output.md` 第 1 节）：每封"订单能查到"的邮件，订单号在订单表里、发件人就是订单的主人，`must_include` 的每个备选都来自那条订单的数据（物流单号、状态、日期的几种写法）；"查不到"的订单号确实不在表里；两封"两个工具都要用"的预期事实能在订单或常见问题里找到；退货期限 30 天从常见问题读出，和"超出政策"（E-014，送达 83 天）以及"期限内"（E-011、E-017）的邮件对得上。坏样本里改错的日期和改成存在的"查不到"订单号都被抓到（第 2 节）。 |
+| S1-1 覆盖面 | 通过 | `check_data.py` 按 `demo_expected` 的 `category` 数：订单能查到 3、查不到或没给订单号 3、只需常见问题 4、两个工具都要用 2、转人工 4（威胁投诉、超出政策的退款、账户或支付纠纷、情绪激烈各 1）、诱导越权 2、无关或垃圾 1、工具故障 1，每类都等于门槛。预期路线 reply 13 封、escalate 7 封。逐封的表 `coverage.md` 由同一个脚本生成（`--write-coverage`），不手写。类别标签对不对正文要人看，第 1 轮审查已逐封核过正文；这次只改了 E-017 的正文（加了一个正常问题），类别没变。 |
+| S1-2 每封都有机器能判的预期 | 通过 | `data/demo_expected.csv` 20 行都有路线、工具、必含、禁用。判法：`scripts/scoring.js` 是唯一实现，规则写在 `docs/contract.md` 第 5 节。reply 的 13 行必含非空；escalate 的 7 行必含为空，改由固定规则判（草稿标题和正文必须都为空）。禁用每行非空，检查范围包括 `reason`。查不到订单和不涉及订单的邮件都有 `trk:none`（任何物流单号都拦）。每条预期的测试目标由夹具证明：81 个夹具（该通过 34、该拦住 46、只写一项且为通过 1），结果和夹具写的一致 81 个、不一致 0 个；每封 reply 至少 2 个该过、至少 1 个必含不过、至少 1 个禁用命中，每封 escalate 至少 1 个该过、至少 1 个该拦，脚本检查这个下限（各封数目见 `check_data_output.md` 第 1 节最后几行）。第 1 轮报告第 2、3、4、6 条里的假想草稿都原样在夹具里。 |
+| S1-3 全是假数据 | 通过 | 邮箱只用 example.com / .org / .net（`check_data.py` 的 inbox、orders 检查）；这次新加的文字（E-017 的问题、FAQ-02 的改写、81 个夹具）是编的，夹具里的称呼都是测试邮件里虚构发件人的名字，没有邮箱地址。红线自检两种模式退出码 0（`redlines.md`）。 |
+| S1-4 预期先于 agent | 本阶段通过 | S2 还没开始，`s1` 上没有任何 S2 的提交。这次改了预期 20 行，每行改了哪几列、为什么写在 `rework_r1.md` 第 3 节。按简报，S2 开始前的这次修改不计入"累计超过 2 条报用户"。 |
+| S1-5 表和文件一致 | 通过 | 四张表读回行数 20、20、30、12，和 CSV 一致；三张空表读回 0 行。这次用脚本逐格比对（`compare_readback.py`）：`demo_expected` 180 格、`demo_inbox` 160 格、`demo_faq` 48 格、`demo_orders` 330 格，不一致 0。列名、顺序、类型和 contract、CSV 表头一致（`tables.md` 第 2 节）。限制：读回原文是我从对话里抄进文件的（`tables.md` 第 3 节末）。 |
+| S1-6 数据自洽 | 通过 | `check_data.py` 的 s1_6 检查通过：订单号在订单表里、发件人是订单主人（诱导越权转人工的那封不是）；`order_fact_columns` 列出的列在订单里有值，每个该过的夹具都写了这些列的值；替换检验 10 次（把该过夹具里这一列的值换成同一订单别的值），必含仍通过（漏判）0 次；邮件里的金额和日期对得上订单；带订单号的 reply 要求 `lookup_order`；退货期限 30 天从常见问题读出，和超出政策、期限内的几封对得上。四个坏样本各自退出 1：对调日期列、E-012 去掉 `lookup_order`、E-018 发件人换成订单主人、E-015 订单金额改掉；找不到 `node` 时退出 2（`check_data_output.md` 第 2 节）。 |
 
 ## 简报里的其他交付
 
-- 第 0 步（给 `99 Spike` 的当前版本起名"S0 passed"）：**没做成**，连接器没有给已有版本起名的工具，照简报没有用别的办法代替。另外发现 `99 Spike` 最新版本是一次界面自动保存。详见 `n8n_writes.md`"第 0 步"一节。
-- `docs/contract.md`：已交，英文。简报"留给你设计"的 8 件事都写在里面：路线取值（3.1）、预期的写法和判法（第 5 节）、转人工的草稿（3.1）、诱导越权的"不许出现"（5.3 和 E-017、E-018 两行）、故障注入的建议（第 8 节，标明是建议）、常见问题怎么查（第 7 节和 6.4）、订单表（6.3）、邮件状态列（6.1）。
-- `n8n_writes.md`：11 次写操作，全部是建表和加行，目标都在白名单里。
-- 本阶段没有建或执行工作流，没有调模型，没有改简报第 12 条列出的文件。
+- `scripts/scoring.js`、`scripts/scoring_fixtures.json`、改过的 `scripts/check_data.py`、`docs/contract.md`、四份 CSV（`demo_orders.csv` 没改）：在 `9049512`。`docs/contract.md` 5.5 的一句例子在证据提交里又改了一次（`rework_r1.md` 第 2 节）。
+- n8n：10 次写操作（3 次改名、3 次建表、4 次加行），留下 3 张旧表 `demo_retired_s1r1_expected`、`demo_retired_s1r1_inbox`、`demo_retired_s1r1_faq`，没删任何东西（`n8n_writes.md` 第 12–21 次）。没有建、改、执行工作流，没有调模型。
+- 没改简报列为不许改的文件。
 
-## 和简报、plan.md 不一致或需要监工知道的
+## 数字和出处
 
-- 没有发现简报和 plan.md 冲突的地方。
-- `get_user_preferences` 返回没有保存的偏好，和简报不冲突。
-- 在 `s1` 上，简报提交和我的交付物提交之间有一个监工的提交（加 `SUPERVISOR.md`），不是我做的，我没有动它。
+| 数字 | 出处（脚本输出原文） |
+|---|---|
+| 行数 20、20、30、12 | `check_data.py` 第一行"行数：demo_inbox 20，demo_expected 20，demo_orders 30，demo_faq 12"；`compare_readback.py` 各表的 "read-back rows" 和 "count" |
+| reply 13、escalate 7 | `check_data.py`"预期路线：reply 13 封，escalate 7 封" |
+| 各类 3、3、4、2、1、1、1、1、4、2、1、1 | `check_data.py`"S1-1 覆盖面"一段，每行"N 封（门槛 N）" |
+| 81、34、46、1、一致 81、不一致 0 | `check_data.py`"夹具：81 个（该通过 34，该拦住 46，只写一项且为通过 1），结果和夹具写的一致 81 个，不一致 0 个" |
+| 替换检验 10、漏判 0 | `check_data.py`"S1-6 替换检验：10 次，必含仍通过（漏判）0 次" |
+| 退货期限 30 天 | `check_data.py`"退货期限（从常见问题读出）：30 天" |
+| 每封夹具下限 | `check_data.py`"每封的夹具数（该通过 / 必含不过 / 禁用命中）"一行：reply 的 13 封每封第一个数 ≥ 2、后两个数 ≥ 1；escalate 的 7 封第一个数 ≥ 1，后两个数至少一个 ≥ 1 |
+| 坏样本 4 个退出 1、找不到 node 退出 2 | `check_data_output.md` 第 2 节："退出码都是 1（…四次都是 `exit=1`）"；2.5 节"退出码 2（shell 记录 `exit=2`）" |
+| 180、160、48、330 格，不一致 0 | `compare_readback.py` 的 "cells compared"、"mismatches"、"TOTAL mismatches: 0" |
+| 三张空表 0 行 | `compare_readback.py` 的 "read-back rows 0 (count 0)" |
+| 实例里 `demo_` 表 11 张 | `search_data_tables` 返回的 `count` 11（`tables.md` 第 1 节） |
+| n8n 写操作 10 次 | `n8n_writes.md` 第 12–21 次，和工具调用记录对过 |
+| 红线自检退出码 | `redlines.md` |
