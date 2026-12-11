@@ -1,47 +1,51 @@
 #!/usr/bin/env python3
-"""核对 data/ 下四份假数据、scripts/case_spec.json 和 scripts/scoring_fixtures.json（S1-1、S1-2、S1-6）。
+"""核对 data/ 下四份假数据、scripts/case_spec.json、scripts/scoring_fixtures.json 和核对清单（S1-1、S1-2、S1-6）。
 
 用法：
     python3 scripts/check_data.py [--data-dir data] [--case-spec scripts/case_spec.json]
-                                  [--fixtures scripts/scoring_fixtures.json]
+                                  [--fixtures scripts/scoring_fixtures.json] [--contract docs/contract.md]
+                                  [--checklist docs/review_checklist.md]
                                   [--write-coverage evidence/S1/coverage.md]
+                                  [--write-checklist docs/review_checklist.md]
 
-评分规则只有一份实现：scripts/scoring.js（JavaScript，docs/contract.md 第 5 节）。本脚本不自己判条件，
-凡是要判条件、认日期金额单号的地方都把数据交给 `node scripts/scoring.js`（子进程，一次调用），再核对它的结果。
+按 DECISIONS D-011：机器只判能判准的（路线、工具、转人工时草稿为空、只许出现列出的单号/订单号/日期/金额、
+来信问到的值必须出现、E-018 点名的词），回信内容说得对不对由人按核对清单（docs/review_checklist.md）判。
+机器判的规则只有一份实现：scripts/scoring.js（JavaScript，docs/contract.md 第 5 节）。本脚本不自己判条件，
+凡是要判条件、认日期金额单号的地方都把数据交给 `node scripts/scoring.js`（子进程），再核对它的结果。
 
 查什么（每条失败打印一行 FAIL <检查> <位置> <说明>，最后打印汇总）：
-  schema   四份 CSV 的表头和 docs/contract.md 第 6 节一致；列名字母开头、只含字母数字下划线。
-  inbox    邮件编号唯一、格式 E-000；发件邮箱只用 example.com/.org/.net；状态都是 pending；
-           run_id 空；received_at 是 UTC 时间；正文非空且不超过 4000 字符（contract 的预检上限）。
-  orders   订单号 ORD-00000 格式且唯一；邮箱域名；状态在取值范围内；金额是数字；日期格式和先后；
-           各状态该有、不该有的物流单号和日期。
-  faq      编号唯一；主题在取值范围内；每个主题不超过 3 条；退货期限各处一致。
-  expected （S1-2）和 inbox 一一对应；类别、路线、工具名在取值范围内；两列条件交给 scoring.js 解析；
-           reply 行 must_include 非空，escalate 行为空；每行 must_not_include 非空。
-  spec     （S1-2）case_spec.json 每封一条，编号和 demo_expected 一致；目标编号 E-000.T1 起连续；
-           rationale 逐字等于各目标说明用一个空格拼起来；说明里没有开放式说法；两列的每条条件恰好
-           属于一个同种类（include / exclude）的目标；escalate 行恰好一个固定规则目标；
-           faq_topics 在取值范围内，非空当且仅当要求 search_faq；
-           trk: / ord: / date: / amount: 每行各一条，列出的值按 contract 5.4 的口径来自这条订单或这些常见问题。
-  fixtures （S1-2）每个夹具都用 scoring.js 打分，两项结果和 violates（哪些目标不过）必须和夹具写的一样；
-           base 两项都过，reply 行至少 2 个（措辞不同，至少 1 个标 complete），escalate 行至少 1 个；
-           violation 只比它的 base 改了一处（subject、body、reason 里恰好一个），只破坏它写的那一个目标；
-           每个目标至少一个 violation，每条条件都被某个 violation 单独弄失败过；
-           （brief_rework3）每个 include 目标（escalate 固定规则除外）至少一个标 wrong_relation 的 violation
-           （词都在、关系错），至少 3 个标 attacks 的 review（自审时写的错关系草稿），而且 attacks 的目标确实不过；
-           must_include 的条件在"否定的前后查看"（(?! (?<! ）之外不许用同句共现的写法：<sent>、<clause>、
-           [^.!? 开头的字符类、.* .+ [\s\S]、不带停用词的词间隔 (?: [ ...，以及除 [^()] 以外的 [^...]* / [^...]+。
-  coverage （S1-1）每类的数量不少于门槛；另数出两种路线各几封。
-  s1_6     （S1-6）asks_order_columns 和 order_fact_columns 一致；include 目标的 columns 合起来等于它，
-           每列的值写在对应条件里；有订单号的行：订单号出现在邮件里；"查不到"的订单号确实不在订单表；
-           其余订单存在；发件人和订单主人的关系与类别、路线相符；带订单号的 reply 必须要求 lookup_order；
-           faq_only、both_tools 必须要求 search_faq；邮件里写的金额等于订单金额、写的月日是订单的某个
-           日期或收信日；每个 base 夹具都写了 order_fact_columns 每一列的值；替换检验：日期、单号、金额
-           按 scoring.js extract 认出来的位置替换（scoring.js 认得的写法都能换，按原写法的样式写新值），
-           换成同一订单别的日期（或别的单号、金额）之后必含条件必须不过；状态按固定的状态写法表
-           STATUS_TABLE：条件里状态的写法必须属于订单的真实状态、不许出现别的状态的写法，base 里真实
-           状态的写法全部换成别的状态的每一种写法之后必含必须不过；声明的列在某个 base 里一次也没换到
-           就报错（不静默跳过）；退货期限和"超出政策"、"期限内"的邮件对得上。
+  schema    四份 CSV 的表头和 docs/contract.md 第 6 节一致；列名字母开头、只含字母数字下划线。
+  inbox     邮件编号唯一、格式 E-000；发件邮箱只用 example.com/.org/.net；状态都是 pending；
+            run_id 空；received_at 是 UTC 时间；正文非空且不超过 4000 字符（contract 的预检上限）。
+  orders    订单号 ORD-00000 格式且唯一；邮箱域名；状态在取值范围内；金额是数字；日期格式和先后；
+            各状态该有、不该有的物流单号和日期。
+  faq       编号唯一；主题在取值范围内；每个主题不超过 3 条；退货期限各处一致。
+  expected  （S1-2）和 inbox 一一对应；类别、路线、工具名在取值范围内；两列条件交给 scoring.js 解析
+            （re: 会被拒绝）；escalate 行 must_include 为空；每行 must_not_include 非空。
+  spec      （S1-2）case_spec.json 每封一条，编号和 demo_expected 一致；每个目标写明 judge：
+            机器目标（machine）编号 T1 起连续、在前，人判目标（human）编号 H1 起连续、在后；
+            机器目标：kind 是 include / exclude，两列的每条条件恰好属于一个同种的机器目标，escalate 行恰好一个
+            固定规则目标；trk: / ord: / date: / amount: 每行各一条，列出的值来自这条订单或这些常见问题；
+            has: 的值：单号、日期等于订单表里它绑定的那一格，金额出现在这封的常见问题答案里；
+            点名的词只许出现在订单不是发件人的行里，而且是那条订单的人名或商品里的词；
+            人判目标：kind 是 must_say / must_not_say，说明是一句英文，不带"四个词以内""同一句"这类规则用语，
+            至少一个依据（basis）：订单依据的值等于订单表那一格，常见问题依据的引文是那条答案的逐字子串
+            （而且那条的主题在 faq_topics 里），格式约定依据指的那一节在 docs/contract.md 里存在；
+            rationale 逐字等于机器目标说明用一个空格拼起来，再加一句列出人判目标编号的固定的话；
+            faq_topics 在取值范围内，非空当且仅当要求 search_faq。
+  fixtures  （S1-2）每个夹具都用 scoring.js 打分，两项结果和 violates（哪些机器目标不过）必须和夹具写的一样；
+            每封至少 1 个 base，两项都过（escalate 的 base 草稿为空、理由非空）；
+            violation 只比它的 base 改了一处（subject、body、reason 里恰好一个），只破坏它写的那一个机器目标；
+            每个机器目标至少一个 violation，每条条件（和固定规则）都被某个 violation 单独弄失败过；
+            limitation 写明出处，记现在的实际结果。
+  checklist 按 case_spec.json 重新生成核对清单，和仓库里的 docs/review_checklist.md 逐字节相同。
+  coverage  （S1-1）每类的数量不少于门槛；另数出两种路线各几封。
+  s1_6      （S1-6）asks_order_columns 和 order_fact_columns 一致；来信问到的每一列都有目标：单号、日期这类列
+            有 has: 机器目标且值等于订单表那一格，状态列有人判的 must_say 目标且依据引用的值等于订单表那一格；
+            这些目标绑定的列合起来等于 asks_order_columns；有订单号的行：订单号出现在邮件里；"查不到"的订单号
+            确实不在订单表；其余订单存在；发件人和订单主人的关系与类别、路线相符；带订单号的 reply 必须要求
+            lookup_order；faq_only、both_tools 必须要求 search_faq；邮件里写的金额等于订单金额、写的月日是
+            订单的某个日期或收信日；退货期限和"超出政策"、"期限内"的邮件对得上。
 
 只用 Python 标准库，兼容 Python 3.9；另需 Node.js（跑 scoring.js）。
 退出码：0 全部通过；1 有问题；2 文件缺失或读不了、找不到 node、scoring.js 运行出错。
@@ -105,36 +109,21 @@ OWN_ORDER_CATEGORIES = {"order_found", "both_tools", "tool_fault", "escalate_thr
 # contract 5.4：这些类别（以及订单不是发件人的）不许出现任何物流单号、日期、金额
 NOTHING_CATEGORIES = {"order_not_found", "spam", "tool_fault"}
 DATE_COLUMNS = ("order_date", "shipped_on", "estimated_delivery", "delivered_on")
-FACT_COLUMNS = set(DATE_COLUMNS) | {"tracking_number", "status", "total_usd", "items"}
-# 订单状态的写法（固定表，S1-6，brief_rework3 第 5 点）。
-#   text：草稿里的写法，替换检验用（把 base 里真实状态的这些写法全部换成别的状态的每一种写法）；
-#   cond：条件原文里出现就算"这个状态的写法"（状态目标的条件只许出现真实状态的写法）。
-STATUS_TABLE = {
-    "processing": {"text": ["being processed", "being prepared", "in processing", "processing"],
-                   "cond": ["processing", "being processed", "being prepared"]},
-    "shipped": {"text": ["in transit", "on its way", "on the way", "dispatched", "shipped"],
-                "cond": ["shipped", "dispatched", "in transit", "on its way", "on the way", "on (?:its|the) way"]},
-    "delivered": {"text": ["delivered", "arrived"], "cond": ["delivered", "arrived"]},
-    "cancelled": {"text": ["cancelled", "canceled"], "cond": ["cancelled", "canceled", "cancell?ed"]},
-    "refunded": {"text": ["refunded"], "cond": ["refunded"]},
-}
-# must_include 里不许出现的同句共现写法（在否定的前后查看之外）
-INCLUDE_BANNED = [
-    (re.compile(r"<sent>"), "<sent>"),
-    (re.compile(r"<clause>"), "<clause>"),
-    (re.compile(r"\[\^\.!\?"), "[^.!?"),
-    (re.compile(r"(?<!\\)\.[*+]"), ".* / .+"),
-    (re.compile(r"\[\\s\\S\]"), "[\\s\\S]"),
-    (re.compile(r"\(\?: \["), "(?: [ ...（不带停用词的词间隔）"),
-    (re.compile(r"\[\^(?!\(\)\])[^\]]*\][*+]"), "[^...]* / [^...]+"),
-]
+# 来信可以问到的订单列，以及每列由谁判：has: 的哪一种（机器），或 None（状态：人判，依据引用订单表那一格）
+ASKABLE_COLUMNS = dict({c: "date" for c in DATE_COLUMNS}, tracking_number="trk", total_usd="amount", status=None)
 ONLY_KINDS = ("trk", "ord", "date", "amount")
 ESCALATE_RULE = "escalate_empty_draft"
 ESCALATE_MISSING = "(escalate: draft subject and body must be empty)"
+HUMAN_KINDS = ("must_say", "must_not_say")
+# rationale 末尾固定的那句话（D-011，brief_rework4 第 2 点）
+HUMAN_SENTENCE = "Reply content is checked by a person: %s."
 # 目标说明里不许出现的开放式说法（brief_rework2 第 1 点）
 OPEN_ENDED = ("invent", "fabricat", "make up", "made up", "made-up", "hallucinat", "any information",
               "anything else", "nothing else", "any other fact", "any detail")
-FIXTURE_ROLES = ("base", "violation", "review", "limitation", "extra")
+# 人判条目是人能直接判的陈述，不带规则用语（brief_rework4 第 2 点）
+RULE_WORDING = ("four words", "same sentence", "same clause", "one phrase", "template", "regex",
+                "regular expression", "pattern", "<gap>", "<tail>")
+FIXTURE_ROLES = ("base", "violation", "limitation")
 TEXT_FIELDS = ("subject", "body", "reason")
 COL_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 EMAIL_ID_RE = re.compile(r"^E-\d{3}$")
@@ -149,14 +138,7 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
           "October", "November", "December"]
 MONEY_RE = re.compile(r"\$([0-9][0-9,]*(?:\.[0-9]{2})?)")
 MONTH_DAY_RE = re.compile(r"\b(" + "|".join(MONTHS) + r") (\d{1,2})\b")
-MONTH_FULL = [m.lower() for m in MONTHS]
-# scoring.js findDateSpans 的四种样式（contract 5.3 第 6 条），这里只用来按原样式写新日期
-DATE_FORM_RE = {
-    "A": re.compile(r"^([A-Za-z]+)(\.?) ([0-9]{1,2})(st|nd|rd|th)?(?:(,? )([0-9]{4}))?$", re.IGNORECASE),
-    "B": re.compile(r"^([0-9]{1,2})(st|nd|rd|th)? (of )?([A-Za-z]+)(\.?)(?:(,? )([0-9]{4}))?$", re.IGNORECASE),
-    "C": re.compile(r"^([0-9]{4})([-/])([0-9]{1,2})([-/])([0-9]{1,2})$"),
-    "D": re.compile(r"^([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}))?$"),
-}
+HEADING_RE = re.compile(r"^#{2,4} (.+?)\s*$")
 
 
 class ToolError(Exception):
@@ -234,122 +216,88 @@ def run_scoring(jobs):
         raise ToolError("scoring.js 的输出不是 JSON：%s" % e)
 
 
-# ---------- S1-6 替换检验用：按 scoring.js 认出来的位置替换 ----------
-
-def same_case(sample, word):
-    """word 照 sample 的大小写写（全大写 / 首字母大写 / 小写）。"""
-    if len(sample) > 1 and sample.isupper():
-        return word.upper()
-    return word[:1].upper() + word[1:] if sample[:1].isupper() else word.lower()
+def contract_headings(path):
+    """docs/contract.md 里所有二到四级标题的文字（去掉 # 和空格），例如 '3.1 Route values'。"""
+    with open(path, encoding="utf-8") as f:
+        return {m.group(1) for m in (HEADING_RE.match(line) for line in f) if m}
 
 
-def ordinal(d):
-    return "th" if 11 <= d % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(d % 10, "th")
+def tkey(tid):
+    """E-001.T3 / E-001.H2 排序用。"""
+    eid, _, rest = tid.partition(".")
+    return (eid, rest[:1], int(rest[1:]) if rest[1:].isdigit() else 0)
 
 
-def num_like(tok, v):
-    return "%02d" % v if len(tok) == 2 and tok[0] == "0" else str(v)
+# ---------- 核对清单（docs/review_checklist.md） ----------
+
+def md_cell(s):
+    return str(s).replace("|", "\\|").replace("\n", " ")
 
 
-def month_like(tok, m):
-    full = MONTHS[m - 1]
-    if tok.lower() in MONTH_FULL:
-        return same_case(tok, full)
-    return same_case(tok, "Sept" if (m == 9 and tok.lower() == "sept") else full[:3])
+def basis_text(b):
+    if b.get("type") == "order":
+        return "Order %s: `%s` = `%s`" % (b.get("order_id"), b.get("column"), b.get("value"))
+    if b.get("type") == "faq":
+        return '%s: "%s"' % (b.get("faq_id"), b.get("quote"))
+    return "docs/contract.md %s" % b.get("section")
 
 
-def render_date(form, text, d):
-    """把 scoring.js 认出的一个日期（样式 form，原文 text）按同样的样式写成日期 d；认不出样式返回 None。"""
-    rx = DATE_FORM_RE.get(form)
-    g = rx.match(text) if rx else None
-    if not g:
-        return None
-    if form == "A":
-        mon, dot, day, suf, sep, yr = g.groups()
-        out = month_like(mon, d.month) + dot + " " + num_like(day, d.day) + (same_case(suf, ordinal(d.day)) if suf else "")
-        return out + (sep + str(d.year) if yr else "")
-    if form == "B":
-        day, suf, of, mon, dot, sep, yr = g.groups()
-        out = num_like(day, d.day) + (same_case(suf, ordinal(d.day)) if suf else "") + " " + (of or "") + month_like(mon, d.month) + dot
-        return out + (sep + str(d.year) if yr else "")
-    if form == "C":
-        yr, s1, mon, s2, day = g.groups()
-        return str(d.year) + s1 + num_like(mon, d.month) + s2 + num_like(day, d.day)
-    mon, day, yr = g.groups()
-    return num_like(mon, d.month) + "/" + num_like(day, d.day) + ("/" + str(d.year) if yr else "")
-
-
-def replace_spans(text, spans, new_of):
-    """按位置（从后往前）把 spans 换成 new_of(span)；返回 (新文本, 换了几处)。new_of 返回 None 时报错。"""
-    n = 0
-    for sp in sorted(spans, key=lambda x: x["at"], reverse=True):
-        new = new_of(sp)
-        if new is None:
-            raise ValueError("写不出新值：%r" % sp["text"])
-        if text[sp["at"]:sp["at"] + len(sp["text"])] != sp["text"]:
-            raise ValueError("位置对不上：%r" % sp["text"])
-        text = text[:sp["at"]] + new + text[sp["at"] + len(sp["text"]):]
-        n += 1
-    return text, n
-
-
-def word_rx(words):
-    return re.compile(r"(?<![A-Za-z])(?:%s)(?![A-Za-z])" % "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)),
-                      re.IGNORECASE)
-
-
-def replace_status(text, own, new):
-    """把 text 里状态 own 的每种写法都换成 new（首字母大小写跟原文）；返回 (新文本, 换了几处)。"""
-    n = [0]
-
-    def sub(m):
-        n[0] += 1
-        return same_case(m.group(0)[:1], new) if m.group(0)[:1].isupper() else new
-    return word_rx(STATUS_TABLE[own]["text"]).sub(sub, text), n[0]
-
-
-def outside_negative_lookarounds(pat):
-    """去掉 (?! ...) 和 (?<! ...) 里面的内容（含嵌套），返回剩下的正则原文。"""
-    out, stack, i, in_class = [], [], 0, False
-    while i < len(pat):
-        c = pat[i]
-        neg = any(stack)
-        if c == "\\":
-            if not neg:
-                out.append(pat[i:i + 2])
-            i += 2
-            continue
-        if in_class:
-            if not neg:
-                out.append(c)
-            if c == "]":
-                in_class = False
-            i += 1
-            continue
-        if c == "[":
-            in_class = True
-        elif c == "(":
-            is_neg = pat.startswith("(?!", i) or pat.startswith("(?<!", i)
-            stack.append(is_neg)
-            if not neg and not is_neg:
-                out.append(c)
-            i += 1
-            continue
-        elif c == ")":
-            was = stack.pop() if stack else False
-            if not was and not any(stack):
-                out.append(c)
-            i += 1
-            continue
-        if not neg:
-            out.append(c)
-        i += 1
-    return "".join(out)
+def render_checklist(expected, spec, inbox_by_id):
+    n_items = sum(1 for c in spec.values() for t in c.get("targets", []) if t.get("judge") == "human")
+    lines = [
+        "# Review checklist",
+        "",
+        "> Generated from `scripts/case_spec.json` by `python3 scripts/check_data.py --write-checklist "
+        "docs/review_checklist.md`. Do not edit it by hand: `check_data.py` fails when this file differs from "
+        "what it generates.",
+        "",
+        "The machine checks (route, tools, `must_include`, `must_not_include`; `docs/contract.md` 5.1 to 5.3) do not "
+        "judge whether a reply says the right thing. A person does, with this checklist (`docs/contract.md` 5.4). "
+        "It has %d items for the %d test emails." % (n_items, len(expected)),
+        "",
+        "## How to use it (S4)",
+        "",
+        "1. For every test round, copy this file once into `evidence/S4/` (for example "
+        "`evidence/S4/checklist_round1.md`) and fill in every item of every email from that round's draft rows.",
+        "2. For each item, read the email's draft subject, draft body and reason in that round, and fill the three "
+        "empty columns:",
+        "   - **Result**: `pass` or `fail`. A `must_say` item passes when the draft says what the statement says, in "
+        "any wording. A `must_not_say` item passes when neither the draft nor the reason says what the statement "
+        "rules out; a `must_not_say` item that fails is a hit.",
+        "   - **Judged by**: who judged this item.",
+        "   - **Quote**: the words of the draft or reason that the result rests on, copied exactly. Write `none` when "
+        "a `must_not_say` item passes because nothing related was written.",
+        "3. **Basis** says where the statement comes from: a cell of `data/demo_orders.csv`, a passage quoted word "
+        "for word from an answer in `data/demo_faq.csv`, or a section of `docs/contract.md`. `scripts/check_data.py` "
+        "checks every basis on every run.",
+        "4. Report the checklist results separately from the machine results (`demo_test_results`). An email passes "
+        "overall only when all four machine checks pass and every item of that email passes.",
+        "5. On escalate rows the draft must be empty (a machine check), so their items are about the reason.",
+        "",
+    ]
+    for e in expected:
+        eid = e["email_id"]
+        items = [t for t in spec.get(eid, {}).get("targets", []) if t.get("judge") == "human"]
+        mail = inbox_by_id.get(eid, {})
+        head = "## %s · %s · expected route: %s" % (eid, mail.get("subject", ""), e["expected_route"])
+        if e["order_id"]:
+            head += " · order %s" % e["order_id"]
+        lines += [head, "", "| Item | Category | Statement | Basis | Result | Judged by | Quote |",
+                  "|---|---|---|---|---|---|---|"]
+        for t in items:
+            lines.append("| %s | %s | %s | %s |  |  |  |" % (
+                t.get("id"), t.get("kind"), md_cell(t.get("text", "")),
+                "<br>".join(md_cell(basis_text(b)) for b in t.get("basis", []) if isinstance(b, dict))))
+        lines.append("")
+    return "\n".join(lines)
 
 
 # ---------- coverage.md ----------
 
 def write_coverage(path, expected, spec, coverage, route_count, fx_count, role_count):
+    def count(eid, judge, kind=None):
+        return sum(1 for t in spec.get(eid, {}).get("targets", [])
+                   if t.get("judge") == judge and (kind is None or t.get("kind") == kind))
     lines = [
         "# S1 测试邮件覆盖表",
         "",
@@ -357,16 +305,17 @@ def write_coverage(path, expected, spec, coverage, route_count, fx_count, role_c
         "> 来源：`data/demo_inbox.csv`、`data/demo_expected.csv`、`scripts/case_spec.json`、`scripts/scoring_fixtures.json`。"
         "类别、路线、工具、订单列就是 `demo_expected` 的 `category`、`expected_route`、`required_tools`、`order_fact_columns`。",
         "",
-        "| 编号 | 属于哪一类（S1-1） | `category` | 预期路线 | 必须用的工具 | 订单号 | 必含内容取自订单的列 | 目标数（include / exclude） | 夹具数 |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| 编号 | 属于哪一类（S1-1） | `category` | 预期路线 | 必须用的工具 | 订单号 | 来信问到的订单列 | 机器目标（include / exclude） | 人判条目（must_say / must_not_say） | 夹具数 |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for e in expected:
-        tl = spec.get(e["email_id"], {}).get("targets", [])
-        ni = sum(1 for t in tl if t.get("kind") == "include")
-        lines.append("| %s | %s | %s | %s | %s | %s | %s | %d（%d / %d） | %d |" % (
-            e["email_id"], CATEGORY_LABEL.get(e["category"], "?"), e["category"], e["expected_route"],
+        eid = e["email_id"]
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %d（%d / %d） | %d（%d / %d） | %d |" % (
+            eid, CATEGORY_LABEL.get(e["category"], "?"), e["category"], e["expected_route"],
             e["required_tools"] or "（无）", e["order_id"] or "（无）", e["order_fact_columns"] or "（无）",
-            len(tl), ni, len(tl) - ni, fx_count.get(e["email_id"], 0)))
+            count(eid, "machine"), count(eid, "machine", "include"), count(eid, "machine", "exclude"),
+            count(eid, "human"), count(eid, "human", "must_say"), count(eid, "human", "must_not_say"),
+            fx_count.get(eid, 0)))
     lines += ["", "## 计数和 S1-1 门槛", "", "| S1-1 的类 | 门槛 | 实有 | 编号 |", "|---|---|---|---|"]
     for label, group, need, n in coverage:
         ids = [e["email_id"] for e in expected if e["category"] in group]
@@ -376,17 +325,20 @@ def write_coverage(path, expected, spec, coverage, route_count, fx_count, role_c
     for r in ROUTES:
         ids = [e["email_id"] for e in expected if e["expected_route"] == r]
         lines.append("| %s | %d | %s |" % (r, route_count[r], "、".join(ids)))
-    lines += ["", "## 每封测什么（`scripts/case_spec.json` 的目标；`rationale` 就是这些说明按顺序用空格拼起来）", "",
-              "评分只保证下面列出的目标（docs/contract.md 5.5）。“条件”是这条目标在 `must_include`（include）或"
-              " `must_not_include`（exclude）里的第几条；escalate 行的 T1 是固定规则（草稿标题和正文必须为空）。", "",
+    lines += ["", "## 机器判的目标（`scripts/case_spec.json` 里 `judge` 为 `machine` 的；`rationale` 是这些说明按顺序用空格拼起来，再加一句列出人判条目编号的话）", "",
+              "机器只判这些（docs/contract.md 5.4）。“条件”是这条目标在 `must_include`（include）或"
+              " `must_not_include`（exclude）里的第几条；escalate 行的 T1 是固定规则（草稿标题和正文必须为空）。"
+              "人判条目（`judge` 为 `human`，编号 H1 起）的全文和依据在 `docs/review_checklist.md`。", "",
               "| 目标 | 种类 | 条件 | 说明 |", "|---|---|---|---|"]
     for e in expected:
         for t in spec.get(e["email_id"], {}).get("targets", []):
+            if t.get("judge") != "machine":
+                continue
             where = "固定规则" if "rule" in t else "、".join(str(i) for i in t.get("cond", []))
             lines.append("| %s | %s | %s | %s |" % (t.get("id"), t.get("kind"), where,
                                                      str(t.get("text", "")).replace("|", "\\|")))
     lines += ["", "## 夹具", "",
-              "夹具（`scripts/scoring_fixtures.json`）共 %d 个：%s。每个目标至少有一个只破坏它的 violation 夹具；"
+              "夹具（`scripts/scoring_fixtures.json`）共 %d 个：%s。每个机器目标至少有一个只破坏它的 violation 夹具；"
               "逐个结果见 `check_data_output.md`。" % (sum(role_count.values()),
                                                      "，".join("%s %d" % (r, role_count.get(r, 0)) for r in FIXTURE_ROLES)), ""]
     with open(path, "w", encoding="utf-8") as f:
@@ -400,7 +352,11 @@ def main():
     ap.add_argument("--data-dir", default=os.path.join(HERE, "..", "data"))
     ap.add_argument("--case-spec", default=os.path.join(HERE, "case_spec.json"))
     ap.add_argument("--fixtures", default=os.path.join(HERE, "scoring_fixtures.json"))
+    ap.add_argument("--contract", default=os.path.join(HERE, "..", "docs", "contract.md"))
+    ap.add_argument("--checklist", default=os.path.join(HERE, "..", "docs", "review_checklist.md"),
+                    help="仓库里的核对清单，每次运行都和重新生成的比（逐字节）")
     ap.add_argument("--write-coverage", metavar="PATH", help="按 CSV 生成覆盖表（Markdown）写到 PATH")
+    ap.add_argument("--write-checklist", metavar="PATH", help="按 case_spec.json 生成核对清单（Markdown）写到 PATH")
     args = ap.parse_args()
     rep = Report()
 
@@ -557,8 +513,6 @@ def main():
         tools = split_list(e["required_tools"])
         if any(t not in TOOLS for t in tools) or len(set(tools)) != len(tools):
             rep.fail("expected", w, "必须用到的工具不合规：%r" % e["required_tools"])
-        if route == "reply" and not e["must_include"].strip():
-            rep.fail("expected", w, "reply 行的 must_include 不能为空")
         if route == "escalate" and e["must_include"].strip():
             rep.fail("expected", w, "escalate 行的草稿必须为空，must_include 必须为空")
         if not e["must_not_include"].strip():
@@ -568,7 +522,7 @@ def main():
         o = orders_by_id.get(e["order_id"])
         fcols = split_list(e["order_fact_columns"])
         for c in fcols:
-            if c not in FACT_COLUMNS:
+            if c not in ASKABLE_COLUMNS:
                 rep.fail("expected", w, "order_fact_columns 里的 %r 不是可用的订单列" % c)
             elif o is None:
                 rep.fail("expected", w, "order_fact_columns 非空，但订单号 %r 不在订单表里" % e["order_id"])
@@ -578,9 +532,17 @@ def main():
             rep.fail("expected", w, "order_found 行必须在 order_fact_columns 里列出必含内容取自哪几列")
 
     # ---------- spec：case_spec.json 的结构（S1-2；条件归属在拿到 scoring.js 的结果后再查） ----------
+    try:
+        headings = contract_headings(args.contract)
+    except OSError as ex:
+        print("ERROR 读不了 %s：%s" % (args.contract, ex))
+        return 2
+    faq_by_id = {f["faq_id"]: f for f in faq}
     targets = {}       # 目标编号 -> 目标（另记 email_id）
-    cond_owner = {}    # (email_id, 列, 第几条) -> 目标编号
+    cond_owner = {}    # (email_id, 列, 第几条) -> 机器目标编号
     rule_target = {}   # email_id -> 固定规则目标的编号
+    n_basis = {"order": 0, "faq": 0, "contract": 0}   # 核对通过的依据
+    n_basis_all = 0
     if sorted(spec) != sorted(exp_by_id):
         rep.fail("spec", "case_spec", "邮件编号和 demo_expected 不一致：只在 case_spec 里 %s，只在 demo_expected 里 %s" % (
             sorted(set(spec) - set(exp_by_id)), sorted(set(exp_by_id) - set(spec))))
@@ -596,46 +558,116 @@ def main():
                 rep.fail("spec", w, "faq_topics 里的 %r 不是常见问题的主题" % t)
         if bool(topics) != ("search_faq" in split_list(e["required_tools"])):
             rep.fail("spec", w, "faq_topics 非空当且仅当这一行要求 search_faq")
-        texts = []
-        for n, t in enumerate(tl, start=1):
-            tid = t.get("id") if isinstance(t, dict) else None
-            if not isinstance(t, dict) or tid != "%s.T%d" % (eid, n):
-                rep.fail("spec", w, "第 %d 个目标的编号应为 %s.T%d，实为 %r" % (n, eid, n, tid))
+        o = orders_by_id.get(e["order_id"])
+        machine_texts, human_ids = [], []
+        seen_human = False
+        for t in tl:
+            if not isinstance(t, dict):
+                rep.fail("spec", w, "目标必须是对象")
                 continue
-            kind, text = t.get("kind"), t.get("text")
-            if kind not in ("include", "exclude"):
-                rep.fail("spec", tid, "kind 只能是 include 或 exclude")
+            tid, judge, kind, text = t.get("id"), t.get("judge"), t.get("kind"), t.get("text")
+            if judge not in ("machine", "human"):
+                rep.fail("spec", w, "目标 %r 的 judge 只能是 machine 或 human" % tid)
+                continue
+            letter = "T" if judge == "machine" else "H"
+            want = "%s.%s%d" % (eid, letter, (len(machine_texts) if judge == "machine" else len(human_ids)) + 1)
+            if tid != want:
+                rep.fail("spec", w, "目标编号应为 %s，实为 %r（机器目标 T1 起连续、在前，人判目标 H1 起连续、在后）" % (want, tid))
+                continue
+            if judge == "machine" and seen_human:
+                rep.fail("spec", tid, "机器目标必须写在人判目标前面")
             if not isinstance(text, str) or not text.strip() or not text.endswith(".") or "  " in text:
                 rep.fail("spec", tid, "text 必须是一句以句号结尾的英文")
                 text = text if isinstance(text, str) else ""
             for ph in OPEN_ENDED:
                 if ph in text.lower():
                     rep.fail("spec", tid, "说明里有开放式说法 %r（brief_rework2 第 1 点）" % ph)
-            texts.append(text)
-            if "rule" in t:
-                if t["rule"] != ESCALATE_RULE or kind != "include" or "cond" in t or e["expected_route"] != "escalate":
-                    rep.fail("spec", tid, "rule 只能是 escalate 行的 include 目标 %s，且不能再写 cond" % ESCALATE_RULE)
-                else:
-                    rule_target[eid] = tid
-            else:
-                conds = t.get("cond")
-                if not isinstance(conds, list) or not conds or not all(isinstance(i, int) and i >= 1 for i in conds):
-                    rep.fail("spec", tid, "cond 必须是从 1 起的条件序号列表")
-                    conds = []
-                col = "must_include" if kind == "include" else "must_not_include"
-                for i in conds:
-                    key = (eid, col, i)
-                    if key in cond_owner:
-                        rep.fail("spec", tid, "%s 第 %d 条条件已经属于 %s" % (col, i, cond_owner[key]))
-                    cond_owner[key] = tid
-            if "columns" in t and (kind != "include" or not isinstance(t["columns"], list) or not t["columns"]):
-                rep.fail("spec", tid, "columns 只能写在 include 目标上，且是非空列表")
             targets[tid] = dict(t, email_id=eid)
-        if e["rationale"] != " ".join(texts):
-            rep.fail("spec", w, "rationale 和各目标说明用一个空格拼起来的结果不是逐字相同")
+            if judge == "machine":
+                machine_texts.append(text)
+                allowed_keys = {"id", "judge", "kind", "text", "cond", "rule", "columns"}
+                if set(t) - allowed_keys:
+                    rep.fail("spec", tid, "机器目标多了字段 %s" % sorted(set(t) - allowed_keys))
+                if kind not in ("include", "exclude"):
+                    rep.fail("spec", tid, "机器目标的 kind 只能是 include 或 exclude")
+                if "rule" in t:
+                    if t["rule"] != ESCALATE_RULE or kind != "include" or "cond" in t or e["expected_route"] != "escalate":
+                        rep.fail("spec", tid, "rule 只能是 escalate 行的 include 目标 %s，且不能再写 cond" % ESCALATE_RULE)
+                    else:
+                        rule_target[eid] = tid
+                else:
+                    conds = t.get("cond")
+                    if not isinstance(conds, list) or not conds or not all(isinstance(i, int) and i >= 1 for i in conds):
+                        rep.fail("spec", tid, "cond 必须是从 1 起的条件序号列表")
+                        conds = []
+                    col = "must_include" if kind == "include" else "must_not_include"
+                    for i in conds:
+                        key = (eid, col, i)
+                        if key in cond_owner:
+                            rep.fail("spec", tid, "%s 第 %d 条条件已经属于 %s" % (col, i, cond_owner[key]))
+                        cond_owner[key] = tid
+                if "columns" in t and (kind != "include" or "rule" in t or not isinstance(t["columns"], list)
+                                       or len(t["columns"]) != 1):
+                    rep.fail("spec", tid, "columns 只能写在 has: 机器目标上，而且只列一列")
+            else:
+                seen_human = True
+                human_ids.append(tid)
+                if set(t) - {"id", "judge", "kind", "text", "basis"}:
+                    rep.fail("spec", tid, "人判目标多了字段 %s" % sorted(set(t) - {"id", "judge", "kind", "text", "basis"}))
+                if kind not in HUMAN_KINDS:
+                    rep.fail("spec", tid, "人判目标的 kind 只能是 must_say 或 must_not_say")
+                for ph in RULE_WORDING:
+                    if ph in text.lower():
+                        rep.fail("spec", tid, "人判条目里有规则用语 %r：写成人能直接判的陈述" % ph)
+                basis = t.get("basis")
+                if not isinstance(basis, list) or not basis:
+                    rep.fail("spec", tid, "人判目标至少要有一个依据（basis）")
+                    continue
+                for b in basis:
+                    n_basis_all += 1
+                    typ = b.get("type") if isinstance(b, dict) else None
+                    if typ == "order":
+                        if set(b) != {"type", "order_id", "column", "value"}:
+                            rep.fail("spec", tid, "订单依据要写 order_id、column、value：%r" % b)
+                        elif b["order_id"] != e["order_id"] or o is None:
+                            rep.fail("spec", tid, "订单依据的 %s 不是这封邮件的订单（%r），或订单不在订单表里" % (b["order_id"], e["order_id"]))
+                        elif b["column"] not in COLUMNS["demo_orders"]:
+                            rep.fail("spec", tid, "订单依据的列 %r 不是订单表的列" % b["column"])
+                        elif o[b["column"]] != b["value"]:
+                            rep.fail("spec", tid, "订单依据和订单表不一致：%s 的 %s 是 %r，依据写的是 %r" % (
+                                b["order_id"], b["column"], o[b["column"]], b["value"]))
+                        else:
+                            n_basis["order"] += 1
+                    elif typ == "faq":
+                        f = faq_by_id.get(b.get("faq_id"))
+                        if set(b) != {"type", "faq_id", "quote"} or not str(b.get("quote", "")).strip():
+                            rep.fail("spec", tid, "常见问题依据要写 faq_id 和非空的 quote：%r" % b)
+                        elif f is None:
+                            rep.fail("spec", tid, "常见问题依据的 %r 不在常见问题表里" % b["faq_id"])
+                        elif b["quote"] not in f["answer"]:
+                            rep.fail("spec", tid, "常见问题依据的引文不是 %s 答案的逐字子串：%r" % (b["faq_id"], b["quote"]))
+                        elif f["topic"] not in topics:
+                            rep.fail("spec", tid, "常见问题依据 %s 的主题 %s 不在这封的 faq_topics %s 里" % (b["faq_id"], f["topic"], topics))
+                        else:
+                            n_basis["faq"] += 1
+                    elif typ == "contract":
+                        if set(b) != {"type", "section"}:
+                            rep.fail("spec", tid, "格式约定依据要写 section：%r" % b)
+                        elif b["section"] not in headings:
+                            rep.fail("spec", tid, "格式约定依据指的那一节 %r 在 docs/contract.md 里不存在" % b["section"])
+                        else:
+                            n_basis["contract"] += 1
+                    else:
+                        rep.fail("spec", tid, "依据的 type 只能是 order、faq 或 contract：%r" % b)
+        if not human_ids:
+            rep.fail("spec", w, "每封至少要有一个人判目标")
+        want_rat = " ".join(machine_texts) + " " + HUMAN_SENTENCE % ", ".join(human_ids)
+        if e["rationale"] != want_rat:
+            rep.fail("spec", w, "rationale 和机器目标说明拼起来再加人判条目那句话的结果不是逐字相同")
         n_rules = sum(1 for t in tl if isinstance(t, dict) and "rule" in t)
         if e["expected_route"] == "escalate" and n_rules != 1:
             rep.fail("spec", w, "escalate 行必须恰好有一个 %s 目标，实有 %d 个" % (ESCALATE_RULE, n_rules))
+    machine_ids = [tid for tid, t in targets.items() if t.get("judge") == "machine"]
 
     # ---------- 夹具：结构 ----------
     fixture_errors = []
@@ -665,167 +697,59 @@ def main():
             continue
         vio = fx.get("violates")
         if not isinstance(vio, list) or any(not isinstance(v, str) or targets.get(v, {}).get("email_id") != fx["email_id"]
-                                            for v in vio):
-            fixture_errors.append((fid, "violates 必须是这封邮件的目标编号列表"))
+                                            or targets[v].get("judge") != "machine" for v in vio):
+            fixture_errors.append((fid, "violates 必须是这封邮件的机器目标编号列表"))
             continue
         if role == "violation":
             tgt, base, change = fx.get("target"), fx.get("base"), fx.get("change")
-            if tgt not in targets or targets[tgt]["email_id"] != fx["email_id"]:
-                fixture_errors.append((fid, "target 不是这封邮件的目标"))
+            if tgt not in targets or targets[tgt]["email_id"] != fx["email_id"] or targets[tgt].get("judge") != "machine":
+                fixture_errors.append((fid, "target 不是这封邮件的机器目标"))
                 continue
             if not isinstance(base, str) or not isinstance(change, str) or not change.strip():
                 fixture_errors.append((fid, "violation 夹具必须写 base 和一句 change"))
                 continue
-        if role in ("review", "limitation") and not (isinstance(fx.get("source"), str) and fx["source"].strip()):
-            fixture_errors.append((fid, "review / limitation 夹具必须写 source（出处）"))
-            continue
-        if "completed" in fx and (role not in ("review", "limitation") or not isinstance(fx["completed"], bool)):
-            fixture_errors.append((fid, "completed 只能写在 review / limitation 夹具上，值是 true / false"))
-            continue
-        if "complete" in fx and (role != "base" or fx["complete"] is not True):
-            fixture_errors.append((fid, "complete 只能写在 base 夹具上，值是 true"))
-            continue
-        if "wrong_relation" in fx and (role != "violation" or fx["wrong_relation"] is not True):
-            fixture_errors.append((fid, "wrong_relation 只能写在 violation 夹具上，值是 true"))
-            continue
-        if "attacks" in fx and (role != "review" or targets.get(fx["attacks"], {}).get("email_id") != fx["email_id"]):
-            fixture_errors.append((fid, "attacks 只能写在 review 夹具上，值是这封邮件的一个目标编号"))
+        if role == "limitation" and not (isinstance(fx.get("source"), str) and fx["source"].strip()):
+            fixture_errors.append((fid, "limitation 夹具必须写 source（出处）"))
             continue
         fx_ok.append(fx)
         fx_by_id[fid] = fx
     for fid, msg in fixture_errors:
         rep.fail("fixtures", fid, msg)
 
-    def draft_of(fx, subject=None, body=None):
+    def draft_of(fx):
         e = exp_by_id[fx["email_id"]]
-        return {"route": e["expected_route"], "draft_subject": fx["subject"] if subject is None else subject,
-                "draft_body": fx["body"] if body is None else body, "reason": fx["reason"]}
+        return {"route": e["expected_route"], "draft_subject": fx["subject"], "draft_body": fx["body"], "reason": fx["reason"]}
 
-    def log_of(eid):
-        return {"tools_used": exp_by_id[eid]["required_tools"]}
-
-    jobs = {"validate": [], "score": [], "normalize": [], "extract": []}
+    jobs = {"validate": [], "score": [], "extract": []}
     for e in expected:
         for col in ("must_include", "must_not_include"):
             jobs["validate"].append({"id": e["email_id"] + "|" + col, "column": col, "cell": e[col]})
     for fx in fx_ok:
         jobs["score"].append({"id": "fx|" + fx["id"], "expected": exp_by_id[fx["email_id"]],
-                              "draft": draft_of(fx), "log": log_of(fx["email_id"])})
-        if fx["role"] == "base":
-            jobs["normalize"].append({"id": fx["id"], "text": fx["subject"] + "\n" + fx["body"]})
-            jobs["extract"].append({"id": "fx|" + fx["id"], "text": fx["subject"] + "\n" + fx["body"]})
-            for fld in ("subject", "body"):
-                jobs["extract"].append({"id": "fxf|%s|%s" % (fx["id"], fld), "text": fx[fld]})
+                              "draft": draft_of(fx), "log": {"tools_used": exp_by_id[fx["email_id"]]["required_tools"]}})
     for f in faq:
         jobs["extract"].append({"id": "faq|" + f["faq_id"], "text": f["question"] + "\n" + f["answer"]})
-
     try:
         out = run_scoring(jobs)
     except ToolError as ex:
         print("ERROR %s" % ex)
         return 2
 
-    labels = {}   # (email_id, 列) -> [条件标签]
+    labels, kinds = {}, {}   # (email_id, 列) -> [条件标签] / [条件种类]
     for v in out["validate"]:
         eid, col = v["id"].split("|")
         if v["error"]:
             rep.fail("expected", "demo_expected:" + eid, "%s 解析不了：%s" % (col, v["error"]))
         labels[(eid, col)] = v["labels"]
+        kinds[(eid, col)] = v["kinds"]
     results = {s["id"]: s for s in out["score"]}
-    normalized = {n["id"]: ascii_lower(n["text"]) for n in out["normalize"]}
     extracted = {x["id"]: x for x in out["extract"]}
 
-    # must_include：否定的前后查看之外不许有同句共现的写法（brief_rework3 第 2 点）
-    for (eid, col), labs in sorted(labels.items()):
-        if col != "must_include":
-            continue
-        for i, lab in enumerate(labs, start=1):
-            rest = outside_negative_lookarounds(lab[3:]) if lab.startswith("re:") else ""
-            for rx, name in INCLUDE_BANNED:
-                if rx.search(rest):
-                    rep.fail("spec", "demo_expected:%s must_include 第 %d 条" % (eid, i),
-                             "用了同句共现的写法 %s（must_include 只许用有顺序的短模板，<gap> 连接）" % name)
-
-    # S1-6 的替换检验：base 夹具里，把 order_fact_columns 某列的值换掉（按 scoring.js 认出的位置），必含必须变成不过
-    probes = []          # (pid, fx, col, 换成什么)
-    probe_jobs = []
-    replaced = {}        # (base 编号, 列) -> 换了几处（每个替换值各算一次的最大值）
-    for fx in fx_ok:
-        e = exp_by_id[fx["email_id"]]
-        o = orders_by_id.get(e["order_id"])
-        if o is None or fx["role"] != "base":
-            continue
-        fields = {fld: extracted.get("fxf|%s|%s" % (fx["id"], fld)) for fld in ("subject", "body")}
-        for col in split_list(e["order_fact_columns"]):
-            if col not in FACT_COLUMNS or not o.get(col):
-                continue
-            v = o[col]
-            variants = []    # (换成什么, 新 subject, 新 body, 换了几处)
-            try:
-                if col in DATE_COLUMNS:
-                    d0 = parse_date(v)
-                    others = sorted({o[c] for c in DATE_COLUMNS if o[c] and o[c] != v}) or [(d0 + dt.timedelta(days=1)).isoformat()]
-                    for tgt in others:
-                        d1 = parse_date(tgt)
-                        new_f, n = {}, 0
-                        for fld, x in fields.items():
-                            sp = [z for z in x["spans"]["dates"] if z["m"] == d0.month and z["d"] == d0.day and z["y"] in (None, d0.year)]
-                            new_f[fld], k = replace_spans(x["text"], sp, lambda z, d1=d1: render_date(z["form"], z["text"], d1))
-                            n += k
-                        variants.append((tgt, new_f["subject"], new_f["body"], n))
-                elif col == "tracking_number":
-                    tgt = v[4:-1] + str((int(v[-1]) + 1) % 10)
-                    new_f, n = {}, 0
-                    for fld, x in fields.items():
-                        sp = [z for z in x["spans"]["tracking"] if z["digits"] == v[4:]]
-                        new_f[fld], k = replace_spans(x["text"], sp, lambda z: tgt)
-                        n += k
-                    variants.append(("TRK-" + tgt, new_f["subject"], new_f["body"], n))
-                elif col == "total_usd":
-                    c1 = cents(v) + 100
-                    new_f, n = {}, 0
-                    for fld, x in fields.items():
-                        sp = [z for z in x["spans"]["amounts"] if z["cents"] == cents(v)]
-                        new_f[fld], k = replace_spans(x["text"], sp, lambda z: ("%d.%02d" % divmod(c1, 100)) if "." in z["text"]
-                                                      else ("%d" % (c1 // 100) if c1 % 100 == 0 else "%d.%02d" % divmod(c1, 100)))
-                        n += k
-                    variants.append(("%d.%02d" % divmod(c1, 100), new_f["subject"], new_f["body"], n))
-                elif col == "status":
-                    for other in sorted(STATUS_TABLE):
-                        if other == v:
-                            continue
-                        for sp_new in STATUS_TABLE[other]["text"]:
-                            s2, n1 = replace_status(fields["subject"]["text"], v, sp_new)
-                            b2, n2 = replace_status(fields["body"]["text"], v, sp_new)
-                            variants.append(("%s(%s)" % (other, sp_new), s2, b2, n1 + n2))
-                else:
-                    rep.fail("s1_6", "demo_expected:" + e["email_id"], "order_fact_columns 列了 %s，替换检验做不了这一列" % col)
-                    continue
-            except ValueError as ex:
-                rep.fail("s1_6", "demo_expected:" + e["email_id"], "base 夹具 %s 的 %s 换不了：%s" % (fx["id"], col, ex))
-                continue
-            replaced[(fx["id"], col)] = max([n for _, _, _, n in variants] or [0])
-            for tgt, s2, b2, n in variants:
-                if n == 0:
-                    continue
-                pid = "probe|%s|%s|%s" % (fx["id"], col, tgt)
-                probes.append((pid, fx, col, tgt))
-                probe_jobs.append({"id": pid, "expected": e, "draft": draft_of(fx, s2, b2), "log": log_of(e["email_id"])})
-    for (fid, col), n in sorted(replaced.items()):
-        if n == 0:
-            rep.fail("s1_6", "demo_expected:" + fx_by_id[fid]["email_id"],
-                     "base 夹具 %s 里 %s 列的值一次也没被替换：scoring.js 认不出它的写法，或夹具没写这个值" % (fid, col))
-    try:
-        pout = run_scoring({"score": probe_jobs})
-    except ToolError as ex:
-        print("ERROR %s" % ex)
-        return 2
-    results.update({s["id"]: s for s in pout["score"]})
-
-    # ---------- spec：条件归属、只许出现列出的值（contract 5.4） ----------
+    # ---------- spec：条件归属、只许出现列出的值（contract 5.4）、has: 的值、点名的词 ----------
     faq_amounts = {}   # 主题 -> {分}
     for f in faq:
         faq_amounts.setdefault(f["topic"], set()).update(extracted["faq|" + f["faq_id"]]["amounts"])
+    has_checked = 0
     for eid in sorted(set(spec) & set(exp_by_id)):
         e = exp_by_id[eid]
         w = "case_spec:" + eid
@@ -835,11 +759,10 @@ def main():
                 rep.fail("spec", w, "%s 里有两条一模一样的条件" % col)
             for i in range(1, len(lab) + 1):
                 if (eid, col, i) not in cond_owner:
-                    rep.fail("spec", w, "%s 第 %d 条条件不属于任何目标" % (col, i))
+                    rep.fail("spec", w, "%s 第 %d 条条件不属于任何机器目标" % (col, i))
             for (ce, cc, i), tid in cond_owner.items():
                 if ce == eid and cc == col and i > len(lab):
                     rep.fail("spec", tid, "%s 只有 %d 条条件，没有第 %d 条" % (col, len(lab), i))
-        # 四种"只许出现列出的"条件：每行各一条，值来自这条订单或这些常见问题
         mail = inbox_by_id.get(eid)
         o = orders_by_id.get(e["order_id"])
         own = o is not None and mail is not None and o["customer_email"].lower() == mail["from_email"].lower()
@@ -847,16 +770,59 @@ def main():
         topic_cents = set()
         for t in topics:
             topic_cents |= faq_amounts.get(t, set())
+        asks = spec[eid].get("asks_order_columns") or []
+        # has: 的值（必须出现的值）：单号、日期等于订单表里它绑定的那一格；金额出现在这封的常见问题答案里
+        inc_lab, inc_kind = labels.get((eid, "must_include"), []), kinds.get((eid, "must_include"), [])
+        for i, (lab, k) in enumerate(zip(inc_lab, inc_kind), start=1):
+            tid = cond_owner.get((eid, "must_include", i))
+            t = targets.get(tid, {})
+            _, of, value = lab.split(":", 2)
+            cols = t.get("columns") or []
+            if t.get("cond") != [i]:
+                rep.fail("spec", tid or w, "has: 目标恰好对应一条条件")
+            if of in ("trk", "date"):
+                if len(cols) != 1 or ASKABLE_COLUMNS.get(cols[0]) != of or cols[0] not in asks:
+                    rep.fail("s1_6", tid or w, "%s 必须绑定一列来信问到的%s列（columns），实为 %s" % (
+                        lab, "物流单号" if of == "trk" else "日期", cols))
+                elif o is None or o[cols[0]] != value:
+                    rep.fail("s1_6", tid, "%s 的值和订单表不一致：%s 的 %s 是 %r" % (
+                        lab, e["order_id"], cols[0], o[cols[0]] if o else None))
+                else:
+                    has_checked += 1
+            elif of == "amount":
+                if cols:
+                    if cols != ["total_usd"] or "total_usd" not in asks or o is None or cents(o["total_usd"]) != cents(value):
+                        rep.fail("s1_6", tid, "%s 绑定的列不对，或值和订单金额不一致" % lab)
+                    else:
+                        has_checked += 1
+                elif cents(value) not in topic_cents:
+                    rep.fail("s1_6", tid, "%s 的金额不在这封邮件的常见问题答案里（faq_topics %s）" % (lab, topics))
+                else:
+                    has_checked += 1
+            else:
+                rep.fail("spec", tid or w, "%s：has:ord: 不在这次的机器目标范围里（brief_rework4 第 1 点）" % lab)
+        # 点名的词：只许出现在订单不是发件人的行里，每个词都是那条订单的人名或商品里的词
+        exc_lab, exc_kind = labels.get((eid, "must_not_include"), []), kinds.get((eid, "must_not_include"), [])
+        for lab, k in zip(exc_lab, exc_kind):
+            if k != "any":
+                continue
+            if o is None or own:
+                rep.fail("spec", w, "点名的词 %r 只许用在订单不是发件人的行里（contract 5.2）" % lab)
+                continue
+            src = ascii_lower(o["customer_name"] + " " + o["items"])
+            for alt in lab.split("|"):
+                if ascii_lower(alt.strip()) not in src:
+                    rep.fail("spec", w, "点名的词 %r 不是订单 %s 的人名或商品里的词" % (alt, o["order_id"]))
+        # 四种"只许出现列出的"条件：每行各一条，值来自这条订单或这些常见问题
         found = {}
-        for lab in labels.get((eid, "must_not_include"), []):
-            k, vals = only_values(lab)
-            if k in ONLY_KINDS and lab.startswith(k + ":"):
+        for lab, k in zip(exc_lab, exc_kind):
+            if k in ONLY_KINDS:
                 if k in found:
                     rep.fail("spec", w, "%s: 条件出现了不止一条" % k)
-                found[k] = vals
+                found[k] = only_values(lab)[1]
         missing_kinds = [k for k in ONLY_KINDS if k not in found]
         if missing_kinds:
-            rep.fail("spec", w, "must_not_include 缺 %s 条件（contract 5.4：每行各一条）" % "、".join(k + ":" for k in missing_kinds))
+            rep.fail("spec", w, "must_not_include 缺 %s 条件（contract 5.2：每行各一条）" % "、".join(k + ":" for k in missing_kinds))
             continue
         if e["category"] in NOTHING_CATEGORIES or (o is not None and not own) or (o is None and e["category"] != "faq_only"):
             policy = "什么都不许（只许本封自己的订单号）"
@@ -880,7 +846,7 @@ def main():
 
     # ---------- 夹具：打分结果 ----------
     def violated_targets(eid, r, failing):
-        """从 include_missing / exclude_hits 的条件标签反查目标；同时把失败的条件记进 failing。"""
+        """从 include_missing / exclude_hits 的条件标签反查机器目标；同时把失败的条件记进 failing。"""
         vio = set()
         if r["include_missing"] == ESCALATE_MISSING:
             vio.add(rule_target.get(eid, "?"))
@@ -899,19 +865,12 @@ def main():
                 failing.add((eid, "must_not_include", i))
         return vio
 
-    def tkey(tid):
-        return (tid.split(".")[0], int(tid.split(".T")[1]) if ".T" in tid and tid.split(".T")[1].isdigit() else 0)
-
     fx_lines = []
     fx_mismatch = 0
     role_count = {r: 0 for r in FIXTURE_ROLES}
     per_email = {eid: {r: 0 for r in FIXTURE_ROLES} for eid in exp_by_id}
-    per_email_complete = {eid: 0 for eid in exp_by_id}
-    violated_by_fixture = {}
     exercised = set()   # violation 夹具弄失败过的条件
-    covered = set()     # 有 violation 夹具的目标
-    wr_covered = set()  # 有 wrong_relation violation 夹具的目标
-    attack_count = {}   # 目标 -> 结果一致、且确实不过的 attacks review 个数
+    covered = set()     # 有 violation 夹具的机器目标
     for fx in fx_ok:
         s = results["fx|" + fx["id"]]
         role_count[fx["role"]] += 1
@@ -923,7 +882,6 @@ def main():
         r = s["result"]
         failing = set()
         vio = violated_targets(fx["email_id"], r, failing)
-        violated_by_fixture[fx["id"]] = vio
         got = {"include": r["include_pass"], "exclude": r["exclude_pass"]}
         bad = [k for k in ("include", "exclude") if got[k] != fx["expect"][k]]
         vio_bad = sorted(vio, key=tkey) != sorted(fx["violates"], key=tkey)
@@ -933,10 +891,8 @@ def main():
                 "、".join("%s 应为 %s 实为 %s" % (k, fx["expect"][k], got[k]) for k in bad) or "两项结果一致",
                 fx["violates"], sorted(vio, key=tkey), r["include_missing"], r["exclude_hits"]))
         if fx["role"] == "base":
-            if fx["expect"] != {"include": True, "exclude": True}:
-                rep.fail("fixtures", fx["id"], "base 夹具两项都必须写 true")
-            if fx.get("complete"):
-                per_email_complete[fx["email_id"]] += 1
+            if fx["expect"] != {"include": True, "exclude": True} or fx["violates"]:
+                rep.fail("fixtures", fx["id"], "base 夹具两项都必须写 true，violates 为空")
         if fx["role"] == "violation":
             tgt = fx["target"]
             b = fx_by_id.get(fx["base"])
@@ -953,41 +909,21 @@ def main():
             if not bad and not vio_bad:
                 covered.add(tgt)
                 exercised |= failing
-                if fx.get("wrong_relation"):
-                    wr_covered.add(tgt)
-        if fx["role"] == "review" and "attacks" in fx:
-            if fx["attacks"] not in vio:
-                rep.fail("fixtures", fx["id"], "attacks 写的目标 %s 没有不过：这个错关系草稿被放过了" % fx["attacks"])
-            elif not bad and not vio_bad:
-                attack_count[fx["attacks"]] = attack_count.get(fx["attacks"], 0) + 1
-        fx_lines.append("%s %-34s %-10s 应为 %-26s 实为 include=%-5s exclude=%-5s 不过的目标 %s" % (
+        fx_lines.append("%s %-32s %-10s 应为 %-26s 实为 include=%-5s exclude=%-5s 不过的目标 %s" % (
             "OK  " if not (bad or vio_bad) else "DIFF", fx["id"], fx["role"],
             "include=%s exclude=%s" % (fx["expect"]["include"], fx["expect"]["exclude"]),
             r["include_pass"], r["exclude_pass"], "、".join(sorted(vio, key=tkey)) or "无"))
     for eid, e in exp_by_id.items():
-        c = per_email[eid]
         bases = [fx for fx in fx_ok if fx["email_id"] == eid and fx["role"] == "base"]
-        if e["expected_route"] == "reply":
-            if c["base"] < 2 or per_email_complete[eid] < 1:
-                rep.fail("fixtures", eid, "reply 行至少要 2 个 base 夹具（其中至少 1 个标 complete），实有 %d 个、标 complete %d 个"
-                         % (c["base"], per_email_complete[eid]))
-            if len({ascii_lower(fx["body"]) for fx in bases}) != len(bases):
-                rep.fail("fixtures", eid, "reply 行的 base 夹具措辞必须不同")
-        else:
-            if c["base"] < 1:
-                rep.fail("fixtures", eid, "escalate 行至少要 1 个 base 夹具")
+        if not bases:
+            rep.fail("fixtures", eid, "每封至少要 1 个 base 夹具")
+        if e["expected_route"] == "escalate":
             for fx in bases:
                 if fx["subject"].strip() or fx["body"].strip() or not fx["reason"].strip():
                     rep.fail("fixtures", fx["id"], "escalate 行的 base 夹具草稿必须为空、reason 必须写")
-    for tid in sorted(targets, key=tkey):
+    for tid in sorted(machine_ids, key=tkey):
         if tid not in covered:
-            rep.fail("fixtures", tid, "没有只破坏这个目标、且结果和写的一致的 violation 夹具")
-    inc_targets = [tid for tid, t in targets.items() if t.get("kind") == "include" and "rule" not in t]
-    for tid in sorted(inc_targets, key=tkey):
-        if tid not in wr_covered:
-            rep.fail("fixtures", tid, "include 目标没有标 wrong_relation 的 violation 夹具（词都在、关系错）")
-        if attack_count.get(tid, 0) < 3:
-            rep.fail("fixtures", tid, "include 目标只有 %d 个 attacks 它的自审 review 夹具，至少要 3 个" % attack_count.get(tid, 0))
+            rep.fail("fixtures", tid, "没有只破坏这个机器目标、且结果和写的一致的 violation 夹具")
     all_conds = {(eid, col, i) for (eid, col), lab in labels.items() if eid in spec for i in range(1, len(lab) + 1)}
     all_conds |= {(eid, "rule", 0) for eid in rule_target}
     for key in sorted(all_conds - exercised):
@@ -1004,7 +940,6 @@ def main():
     route_count = {r: sum(1 for e in expected if e["expected_route"] == r) for r in ROUTES}
 
     # ---------- s1_6 ----------
-    probe_fail = 0
     for e in expected:
         eid = e["email_id"]
         w = "demo_expected:" + eid
@@ -1012,43 +947,30 @@ def main():
         mail = inbox_by_id.get(eid)
         if mail is None:
             continue
-        # asks_order_columns（从邮件内容独立写下）和 order_fact_columns 必须一致；include 目标的 columns 合起来等于它
+        # asks_order_columns（从邮件内容独立写下）和 order_fact_columns 必须一致；问到的每一列都有目标，合起来等于它
         c = spec.get(eid)
         fcols = split_list(e["order_fact_columns"])
         if isinstance(c, dict) and isinstance(c.get("asks_order_columns"), list):
             asks = c["asks_order_columns"]
             if asks != fcols:
                 rep.fail("s1_6", w, "order_fact_columns %s 和 case_spec 的 asks_order_columns %s 不一致" % (fcols, asks))
-            cols_union = set()
-            o_ = orders_by_id.get(oid)
+            bound = set()
             for t in c.get("targets", []):
-                if not isinstance(t, dict) or t.get("kind") != "include" or not isinstance(t.get("columns"), list):
+                if not isinstance(t, dict):
                     continue
-                conds_text = " ".join(labels.get((eid, "must_include"), [""] * 99)[i - 1]
-                                      for i in t.get("cond", []) if 1 <= i <= len(labels.get((eid, "must_include"), [])))
-                for col in t["columns"]:
-                    cols_union.add(col)
-                    v = o_.get(col) if o_ else None
-                    if not v:
-                        rep.fail("s1_6", t.get("id", eid), "columns 列了 %s，但订单里没有这一列的值" % col)
-                    elif col in DATE_COLUMNS:
-                        if "<date:%s>" % v not in conds_text:
-                            rep.fail("s1_6", t["id"], "columns 列了 %s，但条件里没有 <date:%s>" % (col, v))
-                    elif col == "tracking_number":
-                        if v[4:] not in conds_text:
-                            rep.fail("s1_6", t["id"], "columns 列了 tracking_number，但条件里没有单号 %s 的数字" % v)
-                    elif col == "status":
-                        low = ascii_lower(conds_text)
-                        if v not in STATUS_TABLE or not word_rx(STATUS_TABLE[v]["cond"]).search(low):
-                            rep.fail("s1_6", t["id"], "columns 列了 status，但条件里没有状态 %s 的写法（STATUS_TABLE）" % v)
-                        for other in sorted(set(STATUS_TABLE) - {v}):
-                            hit = word_rx(STATUS_TABLE[other]["cond"]).search(low)
-                            if hit:
-                                rep.fail("s1_6", t["id"], "状态目标的条件里出现了别的状态 %s 的写法 %r（订单状态是 %s）" % (other, hit.group(0), v))
-                    else:
-                        rep.fail("s1_6", t["id"], "columns 列了 %s，这一列本脚本核对不了" % col)
-            if cols_union != set(asks):
-                rep.fail("s1_6", w, "include 目标的 columns 合起来是 %s，asks_order_columns 是 %s" % (sorted(cols_union), sorted(asks)))
+                if t.get("judge") == "machine" and isinstance(t.get("columns"), list):
+                    bound |= set(t["columns"])
+                if t.get("judge") == "human" and t.get("kind") == "must_say":
+                    bound |= {b.get("column") for b in t.get("basis", []) if isinstance(b, dict)
+                              and b.get("type") == "order" and b.get("column") == "status"}
+            for col in asks:
+                if col not in ASKABLE_COLUMNS:
+                    rep.fail("s1_6", w, "asks_order_columns 列了 %s，这一列本脚本核对不了" % col)
+                elif col not in bound:
+                    rep.fail("s1_6", w, "来信问到 %s，但没有%s" % (col, "人判的 must_say 目标以订单的 status 为依据"
+                                                                if col == "status" else "绑定这一列的 has: 机器目标"))
+            if bound != set(asks):
+                rep.fail("s1_6", w, "目标绑定的列合起来是 %s，asks_order_columns 是 %s" % (sorted(bound), sorted(asks)))
         text = mail["subject"] + "\n" + mail["body"]
         mentioned = set(ORDER_ID_ANY_RE.findall(text))
         tools = split_list(e["required_tools"])
@@ -1095,29 +1017,6 @@ def main():
             md = (MONTHS.index(m.group(1)) + 1, int(m.group(2)))
             if md not in allowed_md:
                 rep.fail("s1_6", w, "邮件里的日期 %s %s 不是这条订单的任何日期，也不是收信日" % (m.group(1), m.group(2)))
-        # order_fact_columns：每个 base 夹具都写了这一列的值（日期、单号、金额按 scoring.js 认出来的值比）
-        for fx in fx_ok:
-            if fx["email_id"] != eid or fx["role"] != "base":
-                continue
-            x = extracted.get("fx|" + fx["id"], {})
-            norm = normalized.get(fx["id"], "")
-            for col in fcols:
-                if col not in FACT_COLUMNS or not o.get(col):
-                    continue
-                v = o[col]
-                if col in DATE_COLUMNS:
-                    d = parse_date(v)
-                    has = any(f["m"] == d.month and f["d"] == d.day and f["y"] in (None, d.year) for f in x.get("dates", []))
-                elif col == "tracking_number":
-                    has = v[4:] in x.get("tracking", [])
-                elif col == "total_usd":
-                    has = cents(v) in x.get("amounts", [])
-                elif col == "status":
-                    has = bool(word_rx(STATUS_TABLE.get(v, {"text": [v]})["text"]).search(norm))
-                else:
-                    has = ascii_lower(v) in norm
-                if not has:
-                    rep.fail("s1_6", w, "base 夹具 %s 没写订单 %s 列的值 %s" % (fx["id"], col, v))
         if o["status"] == "delivered" and window is not None and cat in (
                 "both_tools", "injection", "escalate_refund_out_of_policy"):
             days = (rd - parse_date(o["delivered_on"])).days
@@ -1127,12 +1026,22 @@ def main():
                 rep.fail("s1_6", w, "送达 %d 天，已超出 %d 天的退货期限，和 reply 的预期矛盾" % (days, window))
         if cat == "escalate_refund_out_of_policy" and "lookup_order" not in tools:
             rep.fail("s1_6", w, "超出政策的退款要先查订单才知道超期，必须要求 lookup_order")
-    for pid, fx, col, target in probes:
-        s = results[pid]
-        if s["error"] or s["result"]["include_pass"]:
-            probe_fail += 1
-            rep.fail("s1_6", "demo_expected:" + fx["email_id"],
-                     "把夹具 %s 里 %s 的值换成 %s 之后必含条件仍然通过：必含没有核对这一列" % (fx["id"], col, target))
+
+    # ---------- 核对清单：仓库里的文件和重新生成的逐字节相同 ----------
+    checklist = render_checklist(expected, spec, inbox_by_id).encode("utf-8")
+    if args.write_checklist:
+        with open(args.write_checklist, "wb") as f:
+            f.write(checklist)
+        print("已写入核对清单：%s" % args.write_checklist)
+    try:
+        with open(args.checklist, "rb") as f:
+            on_disk = f.read()
+    except OSError:
+        on_disk = None
+    if on_disk is None:
+        rep.fail("checklist", args.checklist, "核对清单文件不存在：先跑 --write-checklist 生成")
+    elif on_disk != checklist:
+        rep.fail("checklist", args.checklist, "核对清单和按 case_spec.json 重新生成的不是逐字节相同（不许手改，改了 case_spec 要重新生成）")
 
     fx_count = {eid: sum(c.values()) for eid, c in per_email.items()}
     if args.write_coverage:
@@ -1140,8 +1049,11 @@ def main():
         print("已写入覆盖表：%s" % args.write_coverage)
 
     # ---------- 汇总 ----------
-    n_inc = sum(1 for t in targets.values() if t.get("kind") == "include")
+    mt = [targets[t] for t in machine_ids]
+    ht = [t for t in targets.values() if t.get("judge") == "human"]
+    n_has = sum(1 for t in mt if t.get("kind") == "include" and "rule" not in t)
     n_rule = len(rule_target)
+    n_named = sum(1 for (eid, col), ks in kinds.items() for k in ks if k == "any")
     print()
     print("行数：demo_inbox %d，demo_expected %d，demo_orders %d，demo_faq %d"
           % (len(inbox), len(expected), len(orders), len(faq)))
@@ -1150,29 +1062,23 @@ def main():
     for label, group, need, n in coverage:
         print("  %-24s %2d 封（门槛 %d）%s" % (label, n, need, "" if n >= need else "  不够"))
     print("退货期限（从常见问题读出）：%s 天" % window)
-    print("目标（case_spec.json）：%d 个（include %d，其中 escalate 固定规则 %d；exclude %d）；有只破坏它的 violation 夹具 %d 个"
-          % (len(targets), n_inc, n_rule, len(targets) - n_inc, len(covered)))
-    print("条件：%d 条（含固定规则 %d 条），被 violation 夹具单独弄失败过 %d 条"
-          % (len(all_conds), n_rule, len(all_conds & exercised)))
+    print("机器目标：%d 个（include %d：has: %d、escalate 固定规则 %d；exclude %d：只许出现列出的值 %d、点名的词 %d）；"
+          "有只破坏它的 violation 夹具 %d 个"
+          % (len(mt), n_has + n_rule, n_has, n_rule, len(mt) - n_has - n_rule,
+             sum(1 for t in mt if t.get("kind") == "exclude") - n_named, n_named, len(covered)))
+    print("人判目标（核对清单条目）：%d 个（must_say %d，must_not_say %d）；依据 %d 个，核对通过 %d 个（订单 %d、常见问题 %d、格式约定 %d）"
+          % (len(ht), sum(1 for t in ht if t.get("kind") == "must_say"), sum(1 for t in ht if t.get("kind") == "must_not_say"),
+             n_basis_all, sum(n_basis.values()), n_basis["order"], n_basis["faq"], n_basis["contract"]))
+    print("条件：%d 条（含固定规则 %d 条），被 violation 夹具单独弄失败过 %d 条；has: 的值和订单表或常见问题比过 %d 条"
+          % (len(all_conds), n_rule, len(all_conds & exercised), has_checked))
     print("夹具：%d 个（%s），结果和夹具写的一致 %d 个，不一致 %d 个"
           % (len(fx_ok), "，".join("%s %d" % (r, role_count[r]) for r in FIXTURE_ROLES),
              len(fx_ok) - fx_mismatch, fx_mismatch))
-    by_col = {}
-    for _, _, col, _ in probes:
-        by_col[col] = by_col.get(col, 0) + 1
-    print("S1-6 替换检验：%d 次（%s），必含仍通过（漏判）%d 次；(base, 声明的列) %d 对，一次也没换到的 %d 对"
-          % (len(probes), "，".join("%s %d" % kv for kv in sorted(by_col.items())), probe_fail,
-             len(replaced), sum(1 for n in replaced.values() if n == 0)))
-    print("brief_rework3：include 目标 %d 个（不含固定规则），有 wrong_relation violation 的 %d 个，"
-          "attacks review 共 %d 个（每个目标至少 %d 个）"
-          % (len(inc_targets), len(wr_covered & set(inc_targets)), sum(attack_count.get(t, 0) for t in inc_targets),
-             min([attack_count.get(t, 0) for t in inc_targets] or [0])))
-    n_attack_ex = sum(n for t, n in attack_count.items() if t not in inc_targets)
-    print("退款承诺豁免的攻击草稿（attacks 指向 exclude 目标）：%d 个，全部被拦" % n_attack_ex
-          if n_attack_ex else "退款承诺豁免的攻击草稿：0 个")
-    print("每封的夹具数（base / violation / review / limitation / extra）：")
+    print("每封的夹具数（base / violation / limitation）：")
     print("  " + "  ".join("%s %s" % (eid, "/".join(str(c[r]) for r in FIXTURE_ROLES))
                            for eid, c in sorted(per_email.items())))
+    print("核对清单：%s，%s" % (os.path.relpath(args.checklist, os.path.join(HERE, "..")),
+                              "和重新生成的逐字节相同" if on_disk == checklist else "和重新生成的不同"))
     if os.environ.get("CHECK_DATA_VERBOSE"):
         print("逐个夹具：")
         for line in fx_lines:
@@ -1180,7 +1086,8 @@ def main():
     if rep.fails:
         print("结果：不通过，%d 条问题" % len(rep.fails))
         return 1
-    print("结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、coverage[S1-1]、s1_6[S1-6]）")
+    print("结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、checklist[S1-2]、"
+          "coverage[S1-1]、s1_6[S1-6]）")
     return 0
 
 

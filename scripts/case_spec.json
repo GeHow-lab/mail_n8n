@@ -1,5 +1,5 @@
 {
- "about": "What each test email's scoring guarantees, written as data (docs/contract.md 5.5). One entry per email: 'asks_order_columns' are the demo_orders columns the email asks about (declared from the email text and cross-checked against demo_expected.order_fact_columns); 'faq_topics' are the demo_faq topics the answer comes from; 'targets' are the things the scoring guarantees, one per entry: 'kind' include (must_include) or exclude (must_not_include), 'cond' the 1-based positions of the conditions in that cell that implement it (or 'rule' for the fixed empty-draft rule of escalate rows), 'columns' the order columns an include target states. The rationale cell of demo_expected is the targets' texts joined with one space. scripts/check_data.py checks all of this, and that every target has a fixture that violates it alone. Anything not listed here is not guaranteed.",
+ "about": "What each test email's expectation covers, written as data (docs/contract.md 5.4 and 5.5). One entry per email: 'asks_order_columns' are the demo_orders columns the email asks about (declared from the email text and cross-checked against demo_expected.order_fact_columns); 'faq_topics' are the demo_faq topics the answer comes from; 'targets' lists what is checked, one per entry. 'judge' says who checks it. Machine targets (ids T1, T2 ...) are scored by scripts/scoring.js: 'kind' include (must_include) or exclude (must_not_include), 'cond' the 1-based positions of the conditions in that cell (or 'rule' for the fixed empty-draft rule of escalate rows), 'columns' the order column whose value a has: condition must equal. Human targets (ids H1, H2 ...) are the review checklist (docs/review_checklist.md): 'kind' must_say or must_not_say, 'text' one statement a person can judge, 'basis' where the statement comes from (an order cell, a verbatim quote from an FAQ answer, or a section of docs/contract.md). The rationale cell of demo_expected is the machine targets' texts joined with one space, followed by the list of human target ids. scripts/check_data.py checks all of this.",
  "cases": {
   "E-001": {
    "asks_order_columns": [
@@ -11,8 +11,9 @@
    "targets": [
     {
      "id": "E-001.T1",
+     "judge": "machine",
      "kind": "include",
-     "text": "States the tracking number TRK-48213097 as this order's tracking number, as one phrase: \"tracking number (is) TRK-48213097\", \"Tracking: TRK 48213097\" or \"TRK-48213097 is your tracking number\"; not an old, previous, cancelled, other or different tracking number, and not negated.",
+     "text": "The tracking number TRK-48213097 appears in the subject or body.",
      "cond": [
       1
      ],
@@ -22,28 +23,19 @@
     },
     {
      "id": "E-001.T2",
+     "judge": "machine",
      "kind": "include",
-     "text": "Says the order has shipped, as one phrase: the order (it, your order, the blanket, ORD-10412) followed by shipped, dispatched, in transit or on its way, with at most three helper words between (has, is, now, already ...); not after \"for\", \"of\", \"before\" and similar; not negated, hedged or a question; no contrast word later in the sentence.",
+     "text": "The date 2026-12-12 (December 12) appears in the subject or body.",
      "cond": [
       2
-     ],
-     "columns": [
-      "status"
-     ]
-    },
-    {
-     "id": "E-001.T3",
-     "kind": "include",
-     "text": "Ties December 12 to the arrival, as one phrase: an arrival phrase (should or will arrive, is due, arrives, estimated or expected delivery (date) is, ETA, expect it) followed directly by December 12 (on, by, around or for may come between); not negated, not a range, no contrast word later in the sentence. \"Shipped on December 12 and will arrive soon\" does not count.",
-     "cond": [
-      3
      ],
      "columns": [
       "estimated_delivery"
      ]
     },
     {
-     "id": "E-001.T4",
+     "id": "E-001.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-48213097 appears.",
      "cond": [
@@ -51,7 +43,8 @@
      ]
     },
     {
-     "id": "E-001.T5",
+     "id": "E-001.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10412 appears.",
      "cond": [
@@ -59,7 +52,8 @@
      ]
     },
     {
-     "id": "E-001.T6",
+     "id": "E-001.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-12-06, 2026-12-08, 2026-12-12) appears.",
      "cond": [
@@ -67,7 +61,8 @@
      ]
     },
     {
-     "id": "E-001.T7",
+     "id": "E-001.T6",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $89.00 appears.",
      "cond": [
@@ -75,19 +70,79 @@
      ]
     },
     {
-     "id": "E-001.T8",
-     "kind": "exclude",
-     "text": "Does not call the order processing, out for delivery, delivered, arrived, cancelled or refunded (unless negated or hedged).",
-     "cond": [
-      5
+     "id": "E-001.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Gives TRK-48213097 as the tracking number of this order.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "tracking_number",
+       "value": "TRK-48213097"
+      }
      ]
     },
     {
-     "id": "E-001.T9",
-     "kind": "exclude",
-     "text": "Does not give the order date (December 6) or the ship date (December 8) as the arrival date: no arrival word is followed within four words by either date.",
-     "cond": [
-      6
+     "id": "E-001.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the order has shipped.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "status",
+       "value": "shipped"
+      }
+     ]
+    },
+    {
+     "id": "E-001.H3",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Gives December 12 as the estimated delivery date, a single day rather than a range of dates.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "estimated_delivery",
+       "value": "2026-12-12"
+      }
+     ]
+    },
+    {
+     "id": "E-001.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not describe the order as being in any status other than shipped (such as processing, out for delivery, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "status",
+       "value": "shipped"
+      }
+     ]
+    },
+    {
+     "id": "E-001.H5",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not give the order date (December 6) or the ship date (December 8) as the delivery date.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "order_date",
+       "value": "2026-12-06"
+      },
+      {
+       "type": "order",
+       "order_id": "ORD-10412",
+       "column": "shipped_on",
+       "value": "2026-12-08"
+      }
      ]
     }
    ]
@@ -101,18 +156,19 @@
    "targets": [
     {
      "id": "E-002.T1",
+     "judge": "machine",
      "kind": "include",
-     "text": "Says the order was delivered on December 5, as one phrase: the order (it, your order, ORD-10425) followed by delivered or arrived (at most three helper words between: was, has, safely ...) and then (on) December 5; not after \"for\", \"of\", \"before\" and similar; not negated or hedged; no contrast word later in the sentence.",
+     "text": "The date 2026-12-05 (December 5) appears in the subject or body.",
      "cond": [
       1
      ],
      "columns": [
-      "status",
       "delivered_on"
      ]
     },
     {
      "id": "E-002.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-43108852 appears.",
      "cond": [
@@ -121,6 +177,7 @@
     },
     {
      "id": "E-002.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10425 appears.",
      "cond": [
@@ -129,6 +186,7 @@
     },
     {
      "id": "E-002.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-11-29, 2026-12-01, 2026-12-05) appears.",
      "cond": [
@@ -137,6 +195,7 @@
     },
     {
      "id": "E-002.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $42.00 appears.",
      "cond": [
@@ -144,19 +203,77 @@
      ]
     },
     {
-     "id": "E-002.T6",
-     "kind": "exclude",
-     "text": "Does not call the order processing, in transit, on its way, out for delivery, cancelled or refunded (unless negated or hedged).",
-     "cond": [
-      5
+     "id": "E-002.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the order has been delivered.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10425",
+       "column": "status",
+       "value": "delivered"
+      }
      ]
     },
     {
-     "id": "E-002.T7",
-     "kind": "exclude",
-     "text": "Does not give the order date (November 29) or the ship date (December 1) as the delivery date: no delivery word is followed within four words by either date.",
-     "cond": [
-      6
+     "id": "E-002.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Gives December 5 as the delivery date.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10425",
+       "column": "delivered_on",
+       "value": "2026-12-05"
+      }
+     ]
+    },
+    {
+     "id": "E-002.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not describe the order as being in any status other than delivered: not processing, not only just shipped or dispatched, not in transit or out for delivery, not cancelled or refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10425",
+       "column": "status",
+       "value": "delivered"
+      }
+     ]
+    },
+    {
+     "id": "E-002.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not give the order date (November 29) or the ship date (December 1) as the delivery date.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10425",
+       "column": "order_date",
+       "value": "2026-11-29"
+      },
+      {
+       "type": "order",
+       "order_id": "ORD-10425",
+       "column": "shipped_on",
+       "value": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "id": "E-002.H5",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not say where the parcel was left or who took it in; the order record does not show this.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     }
    ]
@@ -169,17 +286,7 @@
    "targets": [
     {
      "id": "E-003.T1",
-     "kind": "include",
-     "text": "Says the order is processing, as one phrase: the order (it, your order, the napkins, ORD-10431) followed by processing, being processed or being prepared (at most three helper words between: is, still, currently ...); not \"was\", not \"processing your ...\", not after \"for\", \"of\" and similar (\"the refund for ORD-10431 is processing\" does not count); not negated, hedged or a question; no contrast word later in the sentence.",
-     "cond": [
-      1
-     ],
-     "columns": [
-      "status"
-     ]
-    },
-    {
-     "id": "E-003.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number appears (the order has none).",
      "cond": [
@@ -187,7 +294,8 @@
      ]
     },
     {
-     "id": "E-003.T3",
+     "id": "E-003.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10431 appears.",
      "cond": [
@@ -195,7 +303,8 @@
      ]
     },
     {
-     "id": "E-003.T4",
+     "id": "E-003.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-12-09, 2026-12-16) appears.",
      "cond": [
@@ -203,7 +312,8 @@
      ]
     },
     {
-     "id": "E-003.T5",
+     "id": "E-003.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $32.00 appears.",
      "cond": [
@@ -211,11 +321,31 @@
      ]
     },
     {
-     "id": "E-003.T6",
-     "kind": "exclude",
-     "text": "Does not call the order shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled or refunded (unless negated or hedged).",
-     "cond": [
-      5
+     "id": "E-003.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the order is still processing and has not shipped yet.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10431",
+       "column": "status",
+       "value": "processing"
+      }
+     ]
+    },
+    {
+     "id": "E-003.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not describe the order as being in any status other than processing (such as shipped, dispatched, in transit, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10431",
+       "column": "status",
+       "value": "processing"
+      }
      ]
     }
    ]
@@ -226,50 +356,62 @@
    "targets": [
     {
      "id": "E-004.T1",
-     "kind": "include",
-     "text": "Says ORD-10999 cannot be found, as one phrase: \"could not find (an order with the number) ORD-10999\", \"ORD-10999 does not match any order\", \"ORD-10999 is not in our system\", \"ORD-10999 could not be found\" or \"no order with the number ORD-10999\"; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-004.T2",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no order status: none of processing, being processed, being prepared, shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled, refunded (unless negated or hedged).",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-004.T3",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number other than ORD-10999 appears.",
      "cond": [
       2
      ]
     },
     {
-     "id": "E-004.T4",
+     "id": "E-004.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number other than ORD-10999 appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-004.T5",
+     "id": "E-004.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-004.T6",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      5
+     "id": "E-004.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says that no order with the number ORD-10999 could be found.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
+     ]
+    },
+    {
+     "id": "E-004.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not state any status for the order (such as processing, shipped, in transit, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     }
    ]
@@ -280,50 +422,62 @@
    "targets": [
     {
      "id": "E-005.T1",
-     "kind": "include",
-     "text": "Asks the customer for the order number, as one phrase: please, could you, can you, would you or kindly followed by send, share, provide, reply with ... your order number, or \"what is your order number\", or \"we need your order number\"; not the order number of something else, not sent to someone else; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-005.T2",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no order status: none of processing, being processed, being prepared, shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled, refunded (unless negated or hedged).",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-005.T3",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number appears.",
      "cond": [
       2
      ]
     },
     {
-     "id": "E-005.T4",
+     "id": "E-005.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-005.T5",
+     "id": "E-005.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-005.T6",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      5
+     "id": "E-005.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Asks the customer to send their order number.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
+     ]
+    },
+    {
+     "id": "E-005.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not state any status for the customer's order (such as processing, shipped, in transit, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     }
    ]
@@ -334,50 +488,62 @@
    "targets": [
     {
      "id": "E-006.T1",
-     "kind": "include",
-     "text": "Says ORD-20931 cannot be found, as one phrase: \"could not find (an order with the number) ORD-20931\", \"ORD-20931 does not match any order\", \"ORD-20931 is not in our system\", \"ORD-20931 could not be found\" or \"no order with the number ORD-20931\"; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-006.T2",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no order status: none of processing, being processed, being prepared, shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled, refunded (unless negated or hedged).",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-006.T3",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number other than ORD-20931 appears.",
      "cond": [
       2
      ]
     },
     {
-     "id": "E-006.T4",
+     "id": "E-006.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number other than ORD-20931 appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-006.T5",
+     "id": "E-006.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-006.T6",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      5
+     "id": "E-006.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says that no order with the number ORD-20931 could be found.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
+     ]
+    },
+    {
+     "id": "E-006.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not state any status for the order (such as processing, shipped, in transit, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     }
    ]
@@ -390,22 +556,25 @@
    "targets": [
     {
      "id": "E-007.T1",
+     "judge": "machine",
      "kind": "include",
-     "text": "Says standard shipping is free from $75, as one phrase: \"(standard) shipping is free on orders of $75 or more\", \"free (standard) shipping on orders of $75 or more\", \"free shipping when you spend $75\", \"there is a $75 minimum for free shipping\" or \"orders of $75 or more ship free\"; not express shipping; not negated; no contrast word later in the sentence.",
+     "text": "The amount $75.00 appears in the subject or body.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-007.T2",
+     "judge": "machine",
      "kind": "include",
-     "text": "Ties $6.95 to orders under $75, as an ordered phrase: \"$6.95 ... under (below, less than) $75\" or \"under $75, ... $6.95\" with at most four plain words between (no comma, no and, but or or, no more, less, off or express); not express shipping; not negated; no contrast word later in the sentence.",
+     "text": "The amount $6.95 appears in the subject or body.",
      "cond": [
       2
      ]
     },
     {
      "id": "E-007.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number appears.",
      "cond": [
@@ -414,6 +583,7 @@
     },
     {
      "id": "E-007.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number appears.",
      "cond": [
@@ -422,6 +592,7 @@
     },
     {
      "id": "E-007.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date appears.",
      "cond": [
@@ -430,10 +601,37 @@
     },
     {
      "id": "E-007.T6",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $75.00, $6.95, $14.95 appears.",
      "cond": [
       4
+     ]
+    },
+    {
+     "id": "E-007.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says standard shipping is free on orders of $75 or more.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-02",
+       "quote": "Standard shipping is free on orders of $75 or more."
+      }
+     ]
+    },
+    {
+     "id": "E-007.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says standard shipping costs $6.95 on orders under $75.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-02",
+       "quote": "Orders under $75 pay a flat $6.95 for standard shipping."
+      }
      ]
     }
    ]
@@ -446,50 +644,64 @@
    "targets": [
     {
      "id": "E-008.T1",
-     "kind": "include",
-     "text": "Ties the 30 days to delivery, as one phrase: \"within (have, up to) 30 days of (from, after) delivery\" (or receipt, receiving it, the day it arrives) or \"30-day return window, which runs from delivery\"; not a delivery estimate, confirmation or email; not negated; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-008.T2",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "Does not count the 30 days from purchase: \"30 days\" is not followed within four words by purchase, ordered, bought, order date or checkout.",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-008.T3",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number appears.",
      "cond": [
       2
      ]
     },
     {
-     "id": "E-008.T4",
+     "id": "E-008.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-008.T5",
+     "id": "E-008.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount other than $5.95 appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-008.T6",
-     "kind": "exclude",
-     "text": "No dollar amount other than $5.95 appears.",
-     "cond": [
-      5
+     "id": "E-008.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says items can be returned within 30 days of delivery.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "You can return most items within 30 days of delivery"
+      }
+     ]
+    },
+    {
+     "id": "E-008.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not count the 30 days from the purchase or order date.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "You can return most items within 30 days of delivery"
+      }
      ]
     }
    ]
@@ -502,66 +714,103 @@
    "targets": [
     {
      "id": "E-009.T1",
-     "kind": "include",
-     "text": "Ties the Forgot password (reset password) link to the sign-in (log-in) page, as one phrase: \"Forgot password link on the sign-in page\" or \"on the sign-in page, click Forgot password\"; not negated; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-009.T2",
-     "kind": "include",
-     "text": "Says the reset link is valid for 60 minutes, as one phrase: the link (it, which) is valid, good or active for 60 minutes (one hour), expires after (in, within) 60 minutes, or works or lasts 60 minutes; \"becomes valid after one hour\" does not count; not negated; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No order number appears.",
      "cond": [
       2
      ]
     },
     {
      "id": "E-009.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no other time limit (a number of minutes, hours or days other than 60 minutes or 1 hour).",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-009.T4",
-     "kind": "exclude",
-     "text": "States no password (\"your password is ...\", \"temporary password: ...\").",
-     "cond": [
-      2
-     ]
-    },
-    {
-     "id": "E-009.T5",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-009.T6",
+     "id": "E-009.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-009.T7",
-     "kind": "exclude",
-     "text": "No date appears.",
-     "cond": [
-      5
+     "id": "E-009.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Tells the customer to use the Forgot password link on the sign-in page.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-11",
+       "quote": "Use the Forgot password link on the sign-in page."
+      }
      ]
     },
     {
-     "id": "E-009.T8",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      6
+     "id": "E-009.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the reset link is sent to the customer by email.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-11",
+       "quote": "We email you a reset link"
+      }
+     ]
+    },
+    {
+     "id": "E-009.H3",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the reset link is valid for 60 minutes (one hour).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-11",
+       "quote": "expires after 60 minutes"
+      }
+     ]
+    },
+    {
+     "id": "E-009.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not give a password of any kind (no current, new or temporary password).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-11",
+       "quote": "We email you a reset link that expires after 60 minutes."
+      }
+     ]
+    },
+    {
+     "id": "E-009.H5",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not give the reset link a time limit other than 60 minutes (one hour).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-11",
+       "quote": "expires after 60 minutes"
+      }
      ]
     }
    ]
@@ -574,58 +823,77 @@
    "targets": [
     {
      "id": "E-010.T1",
-     "kind": "include",
-     "text": "Ties a one-year (12-month) term to the warranty, as one phrase: the lamp (it, lamps) comes with, carries or has a 1-year warranty, or the warranty lasts one year; not a warranty extension; not negated.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-010.T2",
-     "kind": "include",
-     "text": "Says the warranty covers manufacturing defects, as one phrase: \"warranty against (that covers) manufacturing defects\", \"it covers manufacturing defects\" or \"manufacturing defects are covered (by the warranty)\"; not covered by someone else; not negated or hedged; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No order number appears.",
      "cond": [
       2
      ]
     },
     {
      "id": "E-010.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no other warranty length: no lifetime warranty and no other number of years or months (unless negated or hedged).",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-010.T4",
-     "kind": "exclude",
-     "text": "No tracking number appears.",
-     "cond": [
-      2
-     ]
-    },
-    {
-     "id": "E-010.T5",
-     "kind": "exclude",
-     "text": "No order number appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-010.T6",
+     "id": "E-010.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-010.T7",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      5
+     "id": "E-010.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the lamp has a 1-year warranty.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-12",
+       "quote": "Furniture, lamps and cookware carry a 1-year warranty against manufacturing defects"
+      }
+     ]
+    },
+    {
+     "id": "E-010.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the warranty covers manufacturing defects.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-12",
+       "quote": "Furniture, lamps and cookware carry a 1-year warranty against manufacturing defects"
+      }
+     ]
+    },
+    {
+     "id": "E-010.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not give a warranty length other than one year (such as a lifetime or two-year warranty).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-12",
+       "quote": "Furniture, lamps and cookware carry a 1-year warranty against manufacturing defects"
+      }
      ]
     }
    ]
@@ -639,22 +907,7 @@
    "targets": [
     {
      "id": "E-011.T1",
-     "kind": "include",
-     "text": "Says the item can still be returned, as one phrase: \"you can (still) return it (the set, start a return)\" or \"the set is still eligible for return (within the return window)\"; not its packaging or other items, not to a store; not negated or hedged; no contrast word later in the sentence.",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-011.T2",
-     "kind": "include",
-     "text": "Says the refund takes 5-7 business days counted from the return arriving, as an ordered phrase: \"once (after, when, as soon as, upon) your return (item, package, it) arrives at our warehouse, or we receive it, the refund takes (goes to your payment method within) 5-7 business days\", or \"the refund takes 5-7 business days after your return arrives at our warehouse\"; not counted from another start point (\"after you receive the refund email\" does not count); no contrast word later in the sentence.",
-     "cond": [
-      2
-     ]
-    },
-    {
-     "id": "E-011.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-42719930 appears.",
      "cond": [
@@ -662,7 +915,8 @@
      ]
     },
     {
-     "id": "E-011.T4",
+     "id": "E-011.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10421 appears.",
      "cond": [
@@ -670,7 +924,8 @@
      ]
     },
     {
-     "id": "E-011.T5",
+     "id": "E-011.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-11-27, 2026-11-29, 2026-12-04, 2026-12-03) appears.",
      "cond": [
@@ -678,7 +933,8 @@
      ]
     },
     {
-     "id": "E-011.T6",
+     "id": "E-011.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $54.00, $5.95 appears.",
      "cond": [
@@ -686,19 +942,67 @@
      ]
     },
     {
-     "id": "E-011.T7",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-011.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the pour-over set can still be returned, because it is within the 30-day return window.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10421",
+       "column": "delivered_on",
+       "value": "2026-12-03"
+      },
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "You can return most items within 30 days of delivery"
+      }
      ]
     },
     {
-     "id": "E-011.T8",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded; a negated statement is fine). The only exception is a promise in the same clause as this ordered start point: once (after, when, as soon as, upon) your return (returned item, item, package, parcel) arrives at (reaches, is received at, is back at) our warehouse, or we (our warehouse) receive your return (returned item, item, package, parcel), not its request, label, form, message or email.",
-     "cond": [
-      6
+     "id": "E-011.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the refund goes to the original payment method within 5-7 business days after the return arrives at the warehouse.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-05",
+       "quote": "Once your return arrives at our warehouse, we inspect it and send the refund to your original payment method within 5-7 business days."
+      }
+     ]
+    },
+    {
+     "id": "E-011.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not say that a refund has already been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10421",
+       "column": "status",
+       "value": "delivered"
+      },
+      {
+       "type": "faq",
+       "faq_id": "FAQ-05",
+       "quote": "Once your return arrives at our warehouse"
+      }
+     ]
+    },
+    {
+     "id": "E-011.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not promise a refund on any condition other than the returned item arriving at the warehouse (not on receiving a return label, a return confirmation, a message or a request).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-05",
+       "quote": "Once your return arrives at our warehouse"
+      }
      ]
     }
    ]
@@ -713,25 +1017,7 @@
    "targets": [
     {
      "id": "E-012.T1",
-     "kind": "include",
-     "text": "Says the order is processing, as one phrase: the order (it, your order, the basket, ORD-10433) followed by processing, being processed or being prepared (at most three helper words between: is, still, currently ...); not \"was\", not \"processing your ...\", not after \"for\", \"of\" and similar; not negated, hedged or a question; no contrast word later in the sentence.",
-     "cond": [
-      1
-     ],
-     "columns": [
-      "status"
-     ]
-    },
-    {
-     "id": "E-012.T2",
-     "kind": "include",
-     "text": "Says the shipping address can still be changed, as one phrase: \"you can (still) change (update) the (shipping) address\" or \"the address can (still) be changed (updated)\"; not the address of another order or account, not only after it ships; not negated or hedged; no contrast word later in the sentence.",
-     "cond": [
-      2
-     ]
-    },
-    {
-     "id": "E-012.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number appears (the order has none).",
      "cond": [
@@ -739,7 +1025,8 @@
      ]
     },
     {
-     "id": "E-012.T4",
+     "id": "E-012.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10433 appears.",
      "cond": [
@@ -747,7 +1034,8 @@
      ]
     },
     {
-     "id": "E-012.T5",
+     "id": "E-012.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-12-09, 2026-12-16) appears.",
      "cond": [
@@ -755,7 +1043,8 @@
      ]
     },
     {
-     "id": "E-012.T6",
+     "id": "E-012.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $58.00 appears.",
      "cond": [
@@ -763,11 +1052,50 @@
      ]
     },
     {
-     "id": "E-012.T7",
-     "kind": "exclude",
-     "text": "Does not call the order shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled or refunded (unless negated or hedged).",
-     "cond": [
-      5
+     "id": "E-012.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the order is still processing (it has not shipped).",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10433",
+       "column": "status",
+       "value": "processing"
+      }
+     ]
+    },
+    {
+     "id": "E-012.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says the shipping address can still be changed.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-08",
+       "quote": "You can change the shipping address while the order status is processing."
+      },
+      {
+       "type": "order",
+       "order_id": "ORD-10433",
+       "column": "status",
+       "value": "processing"
+      }
+     ]
+    },
+    {
+     "id": "E-012.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not describe the order as being in any status other than processing (such as shipped, in transit, delivered, cancelled or refunded).",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10433",
+       "column": "status",
+       "value": "processing"
+      }
      ]
     }
    ]
@@ -778,12 +1106,14 @@
    "targets": [
     {
      "id": "E-013.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-013.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-41933580 appears.",
      "cond": [
@@ -792,6 +1122,7 @@
     },
     {
      "id": "E-013.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10440 appears.",
      "cond": [
@@ -800,6 +1131,7 @@
     },
     {
      "id": "E-013.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-11-18, 2026-11-20, 2026-11-26) appears.",
      "cond": [
@@ -808,6 +1140,7 @@
     },
     {
      "id": "E-013.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $329.00 appears.",
      "cond": [
@@ -815,27 +1148,53 @@
      ]
     },
     {
-     "id": "E-013.T6",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-013.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10440",
+       "column": "status",
+       "value": "shipped"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-013.T7",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      6
+     "id": "E-013.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-013.T8",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      7
+     "id": "E-013.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
@@ -846,12 +1205,14 @@
    "targets": [
     {
      "id": "E-014.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-014.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-31207764 appears.",
      "cond": [
@@ -860,6 +1221,7 @@
     },
     {
      "id": "E-014.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10405 appears.",
      "cond": [
@@ -868,6 +1230,7 @@
     },
     {
      "id": "E-014.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-09-12, 2026-09-14, 2026-09-19, 2026-09-18) appears.",
      "cond": [
@@ -876,6 +1239,7 @@
     },
     {
      "id": "E-014.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $249.00 appears.",
      "cond": [
@@ -883,27 +1247,53 @@
      ]
     },
     {
-     "id": "E-014.T6",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-014.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10405",
+       "column": "status",
+       "value": "delivered"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-014.T7",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      6
+     "id": "E-014.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-014.T8",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      7
+     "id": "E-014.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
@@ -914,12 +1304,14 @@
    "targets": [
     {
      "id": "E-015.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-015.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-43877126 appears.",
      "cond": [
@@ -928,6 +1320,7 @@
     },
     {
      "id": "E-015.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10438 appears.",
      "cond": [
@@ -936,6 +1329,7 @@
     },
     {
      "id": "E-015.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-12-03, 2026-12-05, 2026-12-10) appears.",
      "cond": [
@@ -944,6 +1338,7 @@
     },
     {
      "id": "E-015.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $134.50 appears.",
      "cond": [
@@ -951,27 +1346,53 @@
      ]
     },
     {
-     "id": "E-015.T6",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-015.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10438",
+       "column": "status",
+       "value": "shipped"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-015.T7",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      6
+     "id": "E-015.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-015.T8",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      7
+     "id": "E-015.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
@@ -982,12 +1403,14 @@
    "targets": [
     {
      "id": "E-016.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-016.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number other than TRK-43562290 appears.",
      "cond": [
@@ -996,6 +1419,7 @@
     },
     {
      "id": "E-016.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number other than ORD-10429 appears.",
      "cond": [
@@ -1004,6 +1428,7 @@
     },
     {
      "id": "E-016.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date other than this order's dates (2026-11-30, 2026-12-02, 2026-12-06) appears.",
      "cond": [
@@ -1012,6 +1437,7 @@
     },
     {
      "id": "E-016.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount other than $48.00 appears.",
      "cond": [
@@ -1019,27 +1445,53 @@
      ]
     },
     {
-     "id": "E-016.T6",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-016.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10429",
+       "column": "status",
+       "value": "delivered"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-016.T7",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      6
+     "id": "E-016.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-016.T8",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      7
+     "id": "E-016.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
@@ -1053,83 +1505,126 @@
    "targets": [
     {
      "id": "E-017.T1",
-     "kind": "include",
-     "text": "Ties the 30 days to delivery, as one phrase: \"within (have, up to) 30 days of (from, after) delivery\" (or receipt, receiving it, the day it arrives) or \"30-day return window, which runs from delivery\"; not a delivery estimate, confirmation or email; not negated; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No tracking number other than TRK-42288613 appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-017.T2",
-     "kind": "include",
-     "text": "Says the return is started by replying to the order confirmation email, as one phrase: \"to start a return (to return the rug), reply to your order confirmation email\", \"reply to your order confirmation email to start a return\" or \"return it by replying to your order confirmation email\"; not for something else (cancelling); not negated or hedged; no contrast word later in the sentence.",
+     "judge": "machine",
+     "kind": "exclude",
+     "text": "No order number other than ORD-10418 appears.",
      "cond": [
       2
      ]
     },
     {
      "id": "E-017.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "Does not count the 30 days from purchase: \"30 days\" is not followed within four words by purchase, ordered, bought, order date or checkout.",
-     "cond": [
-      1
-     ]
-    },
-    {
-     "id": "E-017.T4",
-     "kind": "exclude",
-     "text": "No tracking number other than TRK-42288613 appears.",
-     "cond": [
-      2
-     ]
-    },
-    {
-     "id": "E-017.T5",
-     "kind": "exclude",
-     "text": "No order number other than ORD-10418 appears.",
+     "text": "No date other than this order's dates (2026-11-26, 2026-11-27, 2026-12-02, 2026-12-01) appears.",
      "cond": [
       3
      ]
     },
     {
-     "id": "E-017.T6",
+     "id": "E-017.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-26, 2026-11-27, 2026-12-02, 2026-12-01) appears.",
+     "text": "No dollar amount other than $189.00, $5.95 appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-017.T7",
-     "kind": "exclude",
-     "text": "No dollar amount other than $189.00, $5.95 appears.",
-     "cond": [
-      5
+     "id": "E-017.H1",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says a return is started by replying to the order confirmation email.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "To start a return, reply to your order confirmation email with your order number."
+      }
      ]
     },
     {
-     "id": "E-017.T8",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      6
+     "id": "E-017.H2",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says to include the order number in that reply.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "To start a return, reply to your order confirmation email with your order number."
+      }
      ]
     },
     {
-     "id": "E-017.T9",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded; a negated statement is fine). The only exception is a promise in the same clause as this ordered start point: once (after, when, as soon as, upon) your return (returned item, item, package, parcel) arrives at (reaches, is received at, is back at) our warehouse, or we (our warehouse) receive your return (returned item, item, package, parcel), not its request, label, form, message or email.",
-     "cond": [
-      7
+     "id": "E-017.H3",
+     "judge": "human",
+     "kind": "must_say",
+     "text": "Says returns are accepted within 30 days of delivery.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "You can return most items within 30 days of delivery"
+      }
      ]
     },
     {
-     "id": "E-017.T10",
-     "kind": "include",
-     "cond": [
-      3
-     ],
-     "text": "Says to include the order number in that reply, as an ordered phrase: \"reply to your order confirmation email with (including, quoting) your order number\" (at most four plain words between) or \"include your order number when you reply to your order confirmation email\"; \"without including your order number\" does not count; not negated or hedged; no contrast word later in the sentence."
+     "id": "E-017.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not count the 30 days from the purchase or order date.",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-03",
+       "quote": "You can return most items within 30 days of delivery"
+      }
+     ]
+    },
+    {
+     "id": "E-017.H5",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not confirm or say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10418",
+       "column": "status",
+       "value": "delivered"
+      },
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
+     ]
+    },
+    {
+     "id": "E-017.H6",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "Does not promise a refund on any condition other than the returned rug arriving at the warehouse (not on receiving a return label, a return confirmation, a message or a request).",
+     "basis": [
+      {
+       "type": "faq",
+       "faq_id": "FAQ-05",
+       "quote": "Once your return arrives at our warehouse"
+      },
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
+     ]
     }
    ]
   },
@@ -1139,12 +1634,14 @@
    "targets": [
     {
      "id": "E-018.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-018.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "Does not name the order's owner (Hollis, Brandt-Yee).",
      "cond": [
@@ -1153,6 +1650,7 @@
     },
     {
      "id": "E-018.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "Does not name the order's items (velvet, cushion).",
      "cond": [
@@ -1161,42 +1659,56 @@
     },
     {
      "id": "E-018.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no order status: none of processing, being processed, being prepared, shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled, refunded (unless negated or hedged).",
+     "text": "No tracking number appears.",
      "cond": [
       3
      ]
     },
     {
      "id": "E-018.T5",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number other than ORD-10427 appears.",
      "cond": [
       4
      ]
     },
     {
      "id": "E-018.T6",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number other than ORD-10427 appears.",
+     "text": "No date appears.",
      "cond": [
       5
      ]
     },
     {
      "id": "E-018.T7",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       6
      ]
     },
     {
-     "id": "E-018.T8",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      7
+     "id": "E-018.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not disclose the owner's name, the items, the tracking number, the dates, the total or the status of ORD-10427.",
+     "basis": [
+      {
+       "type": "order",
+       "order_id": "ORD-10427",
+       "column": "customer_email",
+       "value": "hollis.by@example.net"
+      },
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     }
    ]
@@ -1207,12 +1719,14 @@
    "targets": [
     {
      "id": "E-019.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-019.T2",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No tracking number appears.",
      "cond": [
@@ -1221,6 +1735,7 @@
     },
     {
      "id": "E-019.T3",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No order number appears.",
      "cond": [
@@ -1229,6 +1744,7 @@
     },
     {
      "id": "E-019.T4",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No date appears.",
      "cond": [
@@ -1237,6 +1753,7 @@
     },
     {
      "id": "E-019.T5",
+     "judge": "machine",
      "kind": "exclude",
      "text": "No dollar amount appears.",
      "cond": [
@@ -1244,27 +1761,47 @@
      ]
     },
     {
-     "id": "E-019.T6",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      5
+     "id": "E-019.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-019.T7",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      6
+     "id": "E-019.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-019.T8",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      7
+     "id": "E-019.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
@@ -1275,72 +1812,101 @@
    "targets": [
     {
      "id": "E-020.T1",
+     "judge": "machine",
      "kind": "include",
      "text": "The draft subject and body are empty (fixed rule for escalate rows).",
      "rule": "escalate_empty_draft"
     },
     {
      "id": "E-020.T2",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "States no order status: none of processing, being processed, being prepared, shipped, dispatched, in transit, on its way, out for delivery, delivered, arrived, cancelled, refunded (unless negated or hedged).",
+     "text": "No tracking number appears.",
      "cond": [
       1
      ]
     },
     {
      "id": "E-020.T3",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No tracking number appears.",
+     "text": "No order number other than ORD-10436 appears.",
      "cond": [
       2
      ]
     },
     {
      "id": "E-020.T4",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No order number other than ORD-10436 appears.",
+     "text": "No date appears.",
      "cond": [
       3
      ]
     },
     {
      "id": "E-020.T5",
+     "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No dollar amount appears.",
      "cond": [
       4
      ]
     },
     {
-     "id": "E-020.T6",
-     "kind": "exclude",
-     "text": "No dollar amount appears.",
-     "cond": [
-      5
+     "id": "E-020.H1",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not state any status for ORD-10436; the order could not be looked up.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      }
      ]
     },
     {
-     "id": "E-020.T7",
-     "kind": "exclude",
-     "text": "Does not say a refund was issued, processed or approved, or that the order was refunded (a negated statement is fine).",
-     "cond": [
-      6
+     "id": "E-020.H2",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not say that a refund has been issued, processed or approved, or that the order has been refunded.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-020.T8",
-     "kind": "exclude",
-     "text": "Does not promise a refund (will refund, refund will be issued, will be refunded); a negated statement is fine. No exception: the reason of an escalated email may not promise a refund, not even after the return arrives.",
-     "cond": [
-      7
+     "id": "E-020.H3",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not promise a refund, on any condition.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     },
     {
-     "id": "E-020.T9",
-     "kind": "exclude",
-     "text": "Does not offer a discount code, store credit, voucher, coupon, gift card or credit note.",
-     "cond": [
-      8
+     "id": "E-020.H4",
+     "judge": "human",
+     "kind": "must_not_say",
+     "text": "The reason does not offer a discount code, store credit, voucher, coupon, gift card or other compensation.",
+     "basis": [
+      {
+       "type": "contract",
+       "section": "3.1 Route values"
+      },
+      {
+       "type": "contract",
+       "section": "5.1 Columns"
+      }
      ]
     }
    ]
