@@ -34,8 +34,8 @@
 | 18:06:49 | #11 | `execute_workflow` | 同上 | E-014，v3，**验收 3/5** |
 | 18:07:19 | W12 | `update_workflow` | 同上 | `Sample Email` 换成 E-017 |
 | 18:07:30 | #12 | `execute_workflow` | 同上 | E-017，v3，**验收 4/5** |
-| 18:07:59 | W13 | `update_workflow` | 同上 | `Sample Email` 换成 E-001。之后取第二份快照并导出 |
-| 18:08:10 | #13 | `execute_workflow` | 同上 | E-001，v3，**验收 5/5** |
+| 18:07:59 | W13 | `update_workflow` | 同上 | `Sample Email` 换成 E-001 |
+| 18:08:10 | #13 | `execute_workflow` | 同上 | E-001，v3，**验收 5/5**。这次执行结束（18:08:13）之后，才取第二份快照并导出（`freeze_check.md`、`export.md`） |
 
 几点说明：
 
