@@ -46,3 +46,17 @@
 ## 3. 用户界面试用
 
 2026-12-12 02:05 UTC：还没做。监工在交付后请用户试一次，步骤写在给用户的消息里：只打开 `03 Draft Review`，先填一个不存在的编号看提示，再批准 E-007 那一条。结果到了记在这里。不挡审查和合并（D-022）。
+
+## 4. 第 1 轮审查和返工 1
+
+- 02:15：第 1 轮完整审查交了（`reviews/S5_r1.md`）：不通过，P0 1、P1 0、P2 2、P3 3。报告自报 gpt-6.2-sol / xhigh，和派工时指定的一致。四条验收的证据审查者独立核对都成立。
+- 监工抽查时没看出这条 P0：第 1 节第 8 项读过合同第 10 节，把 "with these values" 读成了编号、状态、时间，没有逐词对 `Updated One Row?` 的表达式。
+- 监工认可判级，没有争议。处理照 D-018 的口径：当场告诉用户，同时派返工，P0 关掉之前不合并。返工说明在 `brief_rework1.md`。
+- 报告第 3 条（`02 Test Scorer` 便签对一秒边界说得过满）要动 n8n，这一轮不改，留给 S6 第 0 步。报告第 6 条（交接里表的现状）和范围外备注里 Q4 的说法，监工已改。审查者点到 D-022 的“不影响线索台”说得宽，监工已限定到并发名额。
+- 02:20：执行者返工 1 交了（651e288）。监工抽查（02:21 做完）：
+  - 这个提交只动了 6 份文件：`docs/contract.md`、`evidence/S5/acceptance.md`、`design.md`、`make_runs.py`、`runs.md`、`compare_rows.py`。`workflows/` 和 `scripts/` 从交付那个提交（835e315）到现在没有差异。
+  - 检查按退出码看，都是 0：`check_data.py`、`check_review.py`、`check_scorer.py`、`compare_rows.py`、`make_runs.py`、红线自检两种模式。重新生成的 `rows/compare.md` 和 `runs.md` 都和仓库里的逐字节相同。
+  - 合同第 10 节改后的三处（Paths 表最后两行的 Case、"What an accepted request writes" 那一段）和 `design.md` 第 3 节，监工逐项对了导出里 `Updated One Row?` 的表达式：返回正好 1 项；这一项的 `draft_id` 等于表里查到的编号、`status` 等于新状态、`reviewed_at` 等于本次的时间；返回行的 `review_note` 不看；成立走 `Write Log`，不成立走 `Message Not Updated`。四处说法和表达式一致。
+  - 再搜一遍那几种说法：剩下的只有 `Message Not Updated` 的提示原文（导出里的文字，不改）和 `design.md` 里已经写对的两句。
+- 没抽查的：执行者说两个脚本的新判定用坏样本试过，监工没有重做。
+
