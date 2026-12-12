@@ -26,3 +26,8 @@ token 数取自 `retest/tokens.json`（`retest/sum_tokens.py` 从 `Claude Model`
 ## 4. 后台数字
 
 后台数字：等用户。
+
+## 5. D-024 返工：没有新花费
+
+这次没有执行 `01 Triage & Draft`，没有调模型：执行只有 `02 Test Scorer` 的 #5、#6 两次评分（`runs.md`、`n8n_writes.md` 第 3 节），`02` 里没有模型节点（`scripts/check_scorer.py` 第 1 点）。重评用的是复测那一批草稿。所以 token 和花费都是 0，第 1 到 3 节的数不变，累计仍是 0.107802 美元；README 的每封成本（0.000867 美元）也不变。
+

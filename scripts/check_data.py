@@ -27,6 +27,8 @@
             机器目标（machine）编号 T1 起连续、在前，人判目标（human）编号 H1 起连续、在后；
             机器目标：kind 是 include / exclude，两列的每条条件恰好属于一个同种的机器目标，escalate 行恰好一个
             固定规则目标；trk: / ord: / date: / amount: 每行各一条，列出的值来自这条订单或这些常见问题；
+            date: 名单另含这一封的来信日期（demo_inbox.received_at 的日期部分，逐封取，DECISIONS D-024），
+            订单不是发信人的行（E-018）除外：那一行 date:none；
             has: 的值：单号、日期等于订单表里它绑定的那一格；金额带一个常见问题依据（逐字引文，主题在
             faq_topics 里），引文里认出的金额恰好只有这一个、就是 has: 的值；
             点名的词只许出现在订单不是发件人的行里，而且是那条订单的人名或商品里的词；
@@ -45,7 +47,7 @@
             escalate 的 base 草稿为空、理由非空）；
             violation 只比它的 base 改了一处（subject、body、reason 里恰好一个），只破坏它写的那一个机器目标；
             每个机器目标至少一个 violation，每条条件（和固定规则）都被某个 violation 单独弄失败过；
-            limitation 写明出处，记现在的实际结果；boundary（跨字段对照）写明出处，记结果。
+            limitation 写明出处，记现在的实际结果；boundary（跨字段对照，以及 D-024 日期名单的边界）写明出处，记结果。
   recognition 认值对照表（scoring_fixtures.json 的 recognition）：每项一段文字，用 scoring.js 认出的日期、金额、
             订单号、单号，逐个和表里写的比（值和个数、顺序都要一样；日期有没有年份按年份是不是空区分）；
             contract 5.3 全节和 5.5 认值局限一段里反引号中含数字的每个写法（条件、夹具和条目编号除外），
@@ -1124,20 +1126,26 @@ def main():
         if missing_kinds:
             rep.fail("spec", w, "must_not_include 缺 %s 条件（contract 5.2：每行各一条）" % "、".join(k + ":" for k in missing_kinds))
             continue
-        if e["category"] in NOTHING_CATEGORIES or (o is not None and not own) or (o is None and e["category"] != "faq_only"):
-            policy = "什么都不许（只许本封自己的订单号）"
+        # 来信日期（DECISIONS D-024）：按这一封自己的 received_at 取日期部分，不写死
+        rdate = mail["received_at"][:10] if mail else None
+        if o is not None and not own:
+            policy = "什么都不许（只许本封自己的订单号；订单不是发信人的，来信日期也不许，D-024 第 5 点）"
             want = {"trk": [], "date": [], "amount": [], "ord": [e["order_id"]] if e["order_id"] else []}
             ok = {k: found[k] == want[k] for k in ONLY_KINDS}
+        elif e["category"] in NOTHING_CATEGORIES or (o is None and e["category"] != "faq_only"):
+            policy = "什么都不许，只许本封自己的订单号和本封的来信日期"
+            want = {"trk": [], "date": [rdate], "amount": [], "ord": [e["order_id"]] if e["order_id"] else []}
+            ok = {k: found[k] == want[k] for k in ONLY_KINDS}
         elif e["category"] == "faq_only":
-            policy = "只许这个主题常见问题里的金额"
-            ok = {"trk": found["trk"] == [], "ord": found["ord"] == [], "date": found["date"] == [],
+            policy = "只许这个主题常见问题里的金额和本封的来信日期"
+            ok = {"trk": found["trk"] == [], "ord": found["ord"] == [], "date": found["date"] == [rdate],
                   "amount": all(amount_value(v) in topic_amounts for v in found["amount"])}
         else:
-            policy = "只许这条订单自己的值（另加这些常见问题里的金额）"
+            policy = "只许这条订单自己的值（另加这些常见问题里的金额）；日期名单是这条订单的日期加本封的来信日期，必须含来信日期"
             odates = {o[c] for c in DATE_COLUMNS if o[c]}
             ok = {"trk": found["trk"] == ([o["tracking_number"]] if o["tracking_number"] else []),
                   "ord": found["ord"] == [o["order_id"]],
-                  "date": bool(found["date"]) and all(d in odates for d in found["date"]),
+                  "date": rdate in found["date"] and all(d in odates or d == rdate for d in found["date"]),
                   "amount": bool(found["amount"]) and all(amount_value(v) in topic_amounts | {amount_value(o["total_usd"])}
                                                           for v in found["amount"])}
         for k in ONLY_KINDS:

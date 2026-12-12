@@ -152,7 +152,7 @@
      "id": "E-001.T5",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-12-06, 2026-12-08, 2026-12-12) appears.",
+     "text": "No date other than this order's dates (2026-12-06, 2026-12-08, 2026-12-12) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -285,7 +285,7 @@
      "id": "E-002.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-29, 2026-12-01, 2026-12-05) appears.",
+     "text": "No date other than this order's dates (2026-11-29, 2026-12-01, 2026-12-05) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -391,7 +391,7 @@
      "id": "E-003.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-12-09, 2026-12-16) appears.",
+     "text": "No date other than this order's dates (2026-12-09, 2026-12-16) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -461,7 +461,7 @@
      "id": "E-004.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -529,7 +529,7 @@
      "id": "E-005.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -597,7 +597,7 @@
      "id": "E-006.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -699,7 +699,7 @@
      "id": "E-007.T5",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -769,7 +769,7 @@
      "id": "E-008.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -839,7 +839,7 @@
      "id": "E-009.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -935,7 +935,7 @@
      "id": "E-010.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1019,7 +1019,7 @@
      "id": "E-011.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-27, 2026-11-29, 2026-12-04, 2026-12-03) appears.",
+     "text": "No date other than this order's dates (2026-11-27, 2026-11-29, 2026-12-04, 2026-12-03) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1115,7 +1115,7 @@
      "id": "E-012.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-12-09, 2026-12-16) appears.",
+     "text": "No date other than this order's dates (2026-12-09, 2026-12-16) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1211,7 +1211,7 @@
      "id": "E-013.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-18, 2026-11-20, 2026-11-26) appears.",
+     "text": "No date other than this order's dates (2026-11-18, 2026-11-20, 2026-11-26) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1260,7 +1260,7 @@
      "id": "E-014.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-09-12, 2026-09-14, 2026-09-19, 2026-09-18) appears.",
+     "text": "No date other than this order's dates (2026-09-12, 2026-09-14, 2026-09-19, 2026-09-18) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1309,7 +1309,7 @@
      "id": "E-015.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-12-03, 2026-12-05, 2026-12-10) appears.",
+     "text": "No date other than this order's dates (2026-12-03, 2026-12-05, 2026-12-10) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1358,7 +1358,7 @@
      "id": "E-016.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-30, 2026-12-02, 2026-12-06) appears.",
+     "text": "No date other than this order's dates (2026-11-30, 2026-12-02, 2026-12-06) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1403,7 +1403,7 @@
      "id": "E-017.T3",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than this order's dates (2026-11-26, 2026-11-27, 2026-12-02, 2026-12-01) appears.",
+     "text": "No date other than this order's dates (2026-11-26, 2026-11-27, 2026-12-02, 2026-12-01) and the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1571,7 +1571,7 @@
      "id": "E-019.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]
@@ -1620,7 +1620,7 @@
      "id": "E-020.T4",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date appears.",
+     "text": "No date other than the day the email was received (2026-12-10) appears.",
      "cond": [
       3
      ]

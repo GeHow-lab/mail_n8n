@@ -13,7 +13,7 @@
 | 一封正常邮件出草稿 | 镜头 4 | `E-001`（问订单 ORD-10412 到哪了，回信给出运单号和预计送达日） |
 | 一封转人工 | 镜头 5 | `E-013`（威胁投诉、拒付、找律师） |
 | 一封故障注入 | 镜头 6 | `E-020`（测试开关让查单工具报错） |
-| 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（20 封里 19 封四项都过，没过的是 `E-011`） |
+| 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（按 D-024 改后的预期重评：20 封四项都过；第一次评分是 19 封，没过的是 `E-011`，字幕里带上） |
 | 批准表单 | 镜头 8、9 | `E-001` 的草稿（不用 `E-007`，那一条留给你先单独试表单） |
 
 ## 录之前的准备
@@ -21,7 +21,7 @@
 1. 先在浏览器里开好这几个标签页，开好以后再开始录；录的时候只在这几个标签页之间切换：
    - `01 Triage & Draft`（编辑器画布）
    - `01 Triage & Draft` 的 Executions 标签，点开最近的那一次执行（最终复测，2026-12-12 11:08 UTC 开始；界面按你的本地时区显示）
-   - `02 Test Scorer` 的 Executions 标签，点开最近的那一次执行（第二次评分，2026-12-12 11:11 UTC）
+   - `02 Test Scorer` 的 Executions 标签，点开最近的那一次执行（D-024 之后的重评第二次，2026-12-12 18:05 UTC 开始；不要点到 11:10、11:11 那两次，那是按原来的预期评的）
    - `03 Draft Review`（编辑器画布）
    - 数据表 `demo_inbox`、`demo_drafts`、`demo_run_log`
 2. 只录页面的区域，不带浏览器地址栏和账号头像（地址栏里是实例地址）。
@@ -67,7 +67,7 @@
 - 画面：还是 `demo_drafts`。
 - 操作：找到 `email_id` 是 `E-013` 的那一行，把 `reason` 显示完整。
 - 应当看到：`route` 是 `escalate`，`status` 是 `escalated`，`draft_subject`、`draft_body` 是空的；`reason` 是 «The sender threatens a consumer agency complaint, a bank chargeback and legal action over order ORD-10440, ...»。
-- 字幕：A threat of legal action is never answered by the AI: the email goes to a person with a short reason.
+- 字幕：This legal threat was not answered by the AI: the email went to a person with a short reason.
 
 ### 镜头 6：故障注入（12 秒）
 
@@ -78,10 +78,10 @@
 
 ### 镜头 7：测试汇总（15 秒）
 
-- 画面：`02 Test Scorer` 的 Executions 标签，最近的那一次执行（第二次评分）。
+- 画面：`02 Test Scorer` 的 Executions 标签，最近的那一次执行（D-024 之后的重评第二次，18:05 UTC 开始）。
 - 操作：点 `Summary` 节点，看它的输出（JSON 或表格视图都行）。
-- 应当看到：`total` 里 `emails` 20、`route_pass` 20、`tools_pass` 20、`include_pass` 20、`exclude_pass` 19、`overall_pass` 19；`not_passed_email_ids` 是 `E-011`。19 / 20 这一行要让它看得见，不要跳过。（没在界面里核实：执行页面里点节点看输出的样子。）
-- 字幕：A separate scoring workflow checks every draft without a model: 19 of 20 passed all 4 checks; E-011 failed because its reason for the reviewer mentioned a date that is not one of the order's dates.
+- 应当看到：`run_id` 是复测的批次号，`scored_at` 是 `2026-12-12T18:05:24Z`；`total` 里 `emails` 20、`route_pass` 20、`tools_pass` 20、`include_pass` 20、`exclude_pass` 20、`overall_pass` 20；`not_passed_email_ids` 是空的 `[]`。这是按 D-024 改后的预期重评的输出（执行记录里读过，`evidence/S6/rescore/summary.md`）；第一次评分的 19 / 20 不在这个画面里，靠字幕说。（没在界面里核实：执行页面里点节点看输出的样子。）
+- 字幕：A separate workflow scores every draft without a model. The first scoring gave 19 of 20 (E-011's reason gave the day the email arrived); after the date lists were changed to allow that day, the same drafts scored 20 of 20. The README explains both.
 
 ### 镜头 8：批准表单（25 秒）
 

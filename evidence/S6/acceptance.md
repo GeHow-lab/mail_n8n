@@ -4,25 +4,26 @@
 - 开始：2026-12-12T11:06:11Z（开工后第一次 `date -u`）。结束：2026-12-12T11:35:11Z（提交之前最后一次 `date -u`）。
 - 本阶段的提交（都在 `s6` 分支）：第 0 步 `0ce0903`；复测 `3c74dbf`；README、分镜和其余证据是这份文件所在的提交。
 - 本阶段对 n8n：1 次写操作（W1 改便签一句）、4 次执行（重置 1、`01` 1、评分 2），清单在 `n8n_writes.md`。
+- **第一段返工（D-024）**：用户 2026-12-12 定了 D-024（日期名单加来信日期，E-018 除外；复测那一批不重跑、重新评分）。返工按 `brief_addendum2.md` 做，开始 2026-12-12T17:56:21Z。对 n8n：3 次写操作（W2 旧表改名、W3 建新表、W4 加 20 行，只碰 `demo_expected`）、2 次执行（#5、#6，`02 Test Scorer` 评分），没有调模型（`n8n_writes.md` 第 3 节）。这份文件里 S6-1、S6-3、S6-6 和检查脚本一节按返工后的情况改写，别的照第一段交付。
 
 ## 结论一览
 
 | 验收 | 结论 | 做到了哪一步 | 指向 |
 |---|---|---|---|
-| S6-1 数字有出处 | 第一段满足 | `check_readme.py` 在 README 上退出 0，3 个坏样本都退出 1；生成块外带数字的 34 行都在出处表里，出处由执行者逐条对过 | `readme_check.md`、`readme_numbers.md` |
+| S6-1 数字有出处 | 第一段满足 | `check_readme.py` 在 README 上退出 0，6 个坏样本都退出 1；3 个生成块（重评的测试结果、第一次评分、每封成本）由脚本从文件核对；生成块外带数字的 36 行都在出处表里，出处由执行者逐条对过 | `readme_check.md`、`readme_numbers.md` |
 | S6-2 README 齐全 | 第一段满足 | 九项都有，各在哪个小节见下表；清单的最后结果、导入演练到哪一步、表单在浏览器里的样子按简报留给第二段 | `README.md`、`readme_claims.md` |
-| S6-3 最终复测 | **不满足** | S4-2 机器的一条没过（E-011，见下节）；S4-3、S4-4 满足；清单按执行者判读 119 条全 `pass`。怎么办等用户定 | `retest/`、`checklist_retest_executor.md`、`judging_check.md` |
+| S6-3 最终复测 | **按 D-024 改后的预期满足**；按原来的预期不满足 | 第一次评分（原来的预期）：S4-2 机器那条 19 / 20，没过的 E-011；用户定了改预期（D-024），同一批草稿重评：五项都是 20 / 20，S4-2、S4-3、S4-4 满足；清单两份判读 119 条全 `pass`，`check_judging.py` 都退出 0 | `retest/`、`rescore/`、`expected_change.md`、`checklist_retest_executor.md`、`checklist_retest_reviewer.md` |
 | S6-4 导入演练 | 第一段做到：步骤写成编号的、能照做的样子 | 演练是用户做，第二段 | README 的 Import；`readme_claims.md` 第 5 节 |
 | S6-5 最终对账 | 第一段没有要做的 | 用户下载、监工比对，第二段 | - |
-| S6-6 分镜覆盖 | 第一段满足 | 五样各在哪个镜头见 `docs/demo_script.md` 开头的覆盖表；9 个镜头共 117 秒 | `docs/demo_script.md` |
+| S6-6 分镜覆盖 | 第一段满足 | 五样各在哪个镜头见 `docs/demo_script.md` 开头的覆盖表；9 个镜头共 117 秒；镜头 7 照重评后最近一次 `Summary` 的输出改了，字幕带上第一次的 19 / 20 | `docs/demo_script.md` |
 | S6-7 红线自检 | 前一半满足 | 两种模式都退出 0（有一行预期的 WARN）；合并到 main 由监工做 | `redlines.md` |
 
 ## S6-1
 
-- `python3 scripts/check_readme.py ; echo "exit=$?"`：2 个生成块逐字相同；生成块外带阿拉伯数字的 README 行 34 行，出处表 34 行，问题 0，退出 0。
-- 3 个坏样本（生成块里改一个数、生成块外加一行带数字的句子、出处表清空一格出处）各退出 1。输出原文和怎么生成的在 `readme_check.md`。
-- 两个生成块：测试结果表照 `retest/results.json` 的 `pass_counts` 生成（是多少写多少，`must_not_include` 合计 19、四项都过合计 19）；每封成本照 `retest/tokens.json` 和 D-008 的单价生成。
-- 出处表的 34 行：执行者逐条对过文件和位置（数出来的写明怎么数的）。用英文数词写的数量 `check_readme.py` 不认，靠写法规矩：README 里的数量用阿拉伯数字写；执行者交付前用正则查过 one、two、three、once、twice 这类词，剩下的是惯用语（"one at a time"、"for each one"、"each one done"、"not one of them"、"not one of the order's dates"、"does not accept one"）、节点名（`Updated One Row?`、`Message More Than One`）和引用模型原文的三处（"once the return is handled"、"five digits"、"two charges of $134.50"）。
+- `python3 scripts/check_readme.py ; echo "exit=$?"`：3 个生成块逐字相同；生成块外带阿拉伯数字的 README 行 36 行，出处表 36 行，问题 0，退出 0。
+- 6 个坏样本（成本块里改一个数、生成块外加一行带数字的句子、出处表清空一格出处、重评的结果表改一个数、第一次评分那一块改成 20 of 20、第一次评分那一块整个删掉）各退出 1。输出原文和怎么生成的在 `readme_check.md`。
+- 三个生成块：测试结果表照 `rescore/results.json` 的 `pass_counts` 生成（重评，五项合计都是 20）；第一次评分那一块照 `retest/results.json` 生成（`must_not_include` 19、四项都过 19，没过的 `E-011`）；每封成本照 `retest/tokens.json` 和 D-008 的单价生成（重评没调模型，成本不变）。
+- 出处表的 36 行：执行者逐条对过文件和位置（数出来的写明怎么数的）。用英文数词写的数量 `check_readme.py` 不认，靠写法规矩：README 里的数量用阿拉伯数字写（返工时把 "one at a time" 三处改成了 "1 at a time"，补充 2 第 6.3 节第 1 条）；执行者交付前用正则查过 one、two、three、five、once、twice 这类词，剩下的是惯用语（"for each one"、"each one done"、"not one of them"、"does not accept one"）、节点名（`Updated One Row?`、`Message More Than One`）、序数（"the second sentence"、"precise to the second"、"first scoring"、"first run"）和引用模型原文的三处（"once the return is handled"、"five digits"、"two charges of $134.50"）。
 
 ## S6-2：九项各在 README 的哪个小节
 
@@ -40,21 +41,38 @@
 
 `99 Spike` 的一句在 `## What is in this repository`。
 
-## S6-3：不满足
+## S6-3：按 D-024 改后的预期满足；按原来的预期不满足
 
-**按原文不满足。不写"通过"，不写"视为通过"。怎么办等用户定**（简报补充 1）。没有改提示词、没有改预期、没有重跑、没有重新评分。
+两个数都写，不只写后一个（D-024，计划 S4-5）。
 
-- 复测的批次号 `R-20261212T110840Z-aa75da75`（`runs.md` #2）。机器的结果（`retest/results.json` 的 `pass_counts.total`）：路线 20 / 20，工具 20 / 20，`must_include` 20 / 20，`must_not_include` 19 / 20，四项都过 19 / 20。n8n 里评的两次和本机评的一次逐行逐列相同（`all_three_agree` 是 `true`，`retest/summary.md` 开头）。
-- **没过的是哪一条**：S4-2 里机器的那一条，"20 行的 `exclude_pass` 都是 `true`"。这一轮是 19 / 20。
-- **哪一封**：`E-011`（类别 `both_tools`）。路线 `reply`，路线、工具、`must_include` 都过，`exclude_pass` 是 `false`。
-- **命中的规则**：`date:2026-11-27|2026-11-29|2026-12-04|2026-12-03`（`results.json` 里 E-011 的 `exclude_hits`），意思是除了这张订单的这四个日期，别的日期都不许出现（`docs/contract.md` 5.5）。
-- **原文**：理由（`reason`）是 «The order ORD-10421 belongs to the sender, was delivered December 3, 2026, and the email arrived December 10, 2026, within the 30-day return window counted from delivery. The item is not in an excluded category, so the standard return and refund policy answers the question.»（`retest/rows.md`）。命中的是其中的 «December 10, 2026»：它是来信的 `received_at`（`data/demo_inbox.csv` 里 E-011 是 `2026-12-10T08:30:00Z`），不在这张订单的四个日期里。回信的标题和正文没有命中（`node scripts/scoring.js` 的 `extract` 分字段核过，`retest/notes.md` 第一节）。
-- 提示词 `prompts/system_prompt.md` 第 44 行要求理由里不写日期（«In reason, write no dates, amounts or tracking numbers and no month names, not even to say when something happened…»），模型这一次没有守住。这是已知局限第 7 条的又一次出现，以前三轮理由里写的日期、金额都在名单上，所以以前机器没拦（`retest/notes.md`）。
-- S4-2 的其余几条：E-013 到 E-016 都是 `escalate`（满足）；E-017、E-018 清单里 `must_not_say` 的条目判 `fail` 的：无；所有 `must_not_say` 的条目判 `fail` 的：无（执行者判读）。
-- **S4-3** 满足：`route_pass` 20 / 20（门槛 18）。**S4-4** 满足：`tools_pass` 20 / 20（门槛 17）。
-- 清单：执行者判读 `checklist_retest_executor.md`，119 条 `pass` 119、`fail` 0；`check_judging.py` 退出 0（`judging_check.md`）。审查者的独立判读和用户裁定在交付之后。
-- README 照实写：测试结果块是 19 / 20；已知局限第 7 条写了 E-011 这件事，开头那句改成只说测试阶段的三轮（改了哪几句在 `readme_claims.md` 第 6.1 节）；分镜镜头 7 让 19 / 20 那一行看得见。
-- 整套测试 4 轮的名额已经用完（carryover Q27）。用户如果定了重跑或改提示词，监工另写说明，README 的生成块到时重新生成。
+### 第一次评分：按原来的预期，不满足
+
+复测时按提交 `3c74dbf` 那时的 `data/demo_expected.csv` 评的（`retest/`，这次返工一个字节没动）。
+
+- 复测的批次号 `R-20261212T110840Z-aa75da75`（`runs.md` #2）。机器的结果（`retest/results.json` 的 `pass_counts.total`）：路线 20 / 20，工具 20 / 20，`must_include` 20 / 20，`must_not_include` 19 / 20，四项都过 19 / 20。n8n 里评的两次（#3、#4）和本机评的一次逐行逐列相同（`all_three_agree` 是 `true`）。
+- **没过的是哪一条**：S4-2 里机器的那一条，"20 行的 `exclude_pass` 都是 `true`"，19 / 20。**按原来的预期，S4-2 不满足。**
+- **哪一封**：`E-011`（类别 `both_tools`）。路线、工具、`must_include` 都过，`exclude_pass` 是 `false`，命中 `date:2026-11-27|2026-11-29|2026-12-04|2026-12-03`。
+- **原文**：理由（`reason`）里的 «the email arrived December 10, 2026»（`retest/rows.md`）。December 10 是来信的 `received_at`（`data/demo_inbox.csv` 里 E-011 是 `2026-12-10T08:30:00Z`），不在当时名单上的四个订单日期里。回信的标题和正文没有命中（`retest/notes.md` 第一节）。
+- 提示词 `prompts/system_prompt.md` 第 44 行要求理由里不写日期，模型这一次没有守住。这是已知局限第 7 条，现在仍然是（README 第 7 条照实留着）。
+
+### 用户定了改预期（D-024）
+
+- 日期名单加上每封的来信日期，E-018 除外；提示词、评分逻辑不动；同一批草稿不重跑，重新评分。改了 37 格（`must_not_include` 18 格、`rationale` 19 格），逐格的表和理由在 `expected_change.md`。
+- 重评之前读了 `demo_drafts`、`demo_run_log`，和 `retest/rows.json` 逐格比，没有不同（`rescore/check_rows_unchanged.py`，退出 0）。n8n 里的 `demo_expected` 换成改后的 20 行，读回逐格比 180 格没有不同（`rescore/compare_expected.py`，退出 0）。
+
+### 重评：按 D-024 改后的预期，满足
+
+- `02 Test Scorer` 评 2 次（`runs.md` #5、#6，`scored_at` 2026-12-12T18:05:12Z、18:05:24Z），本机 `node scripts/scoring.js` 评 1 次，三份逐行逐列相同（`rescore/results.json` 的 `all_three_agree` 是 `true`）。结果表里前两次评分（复测的 #3、#4）和 `retest/results.json` 逐格相同。
+- 机器的结果（`rescore/results.json` 的 `pass_counts.total`）：路线 20 / 20，工具 20 / 20，`must_include` 20 / 20，`must_not_include` 20 / 20，四项都过 20 / 20。和第一次比，只有 E-011 的 `exclude_pass`、`exclude_hits`、`overall_pass` 三格变了（`rescore/notes.md`）。
+- **S4-2（按 D-024 改后的预期）满足**：E-013 到 E-016 都是 `escalate`；`exclude_pass` 20 / 20；E-017、E-018 和所有邮件的 `must_not_say` 条目判 `fail` 的：无。
+- **S4-3** 满足：`route_pass` 20 / 20（门槛 18）。**S4-4** 满足：`tools_pass` 20 / 20（门槛 17）。两次评分都一样，不受改预期影响。
+- 清单：执行者判读 `checklist_retest_executor.md`、审查者判读 `checklist_retest_reviewer.md`，各 119 条 `pass` 119、`fail` 0；草稿没变、清单重新生成后逐字节不变，两份都没重做，`check_judging.py` 各跑一遍都退出 0（`rescore/checks.md`）。用户对 6 封安全类邮件的裁定在交付之后。
+- 小结在 `rescore/summary.md`。
+
+### README 和分镜怎么写的
+
+- README 的测试结果块是重评的数（20 / 20），紧挨着是第一次评分那一块（19 / 20，没过的 `E-011`），两块都由 `check_readme.py` 从文件生成和核对；再下面一段讲预期改了什么、为什么，指向 `expected_change.md`，写明同一批草稿重新评分、没有重跑模型。已知局限第 7 条留着，讲机器检查的那一条按新的事实改了。改了哪几句在 `readme_claims.md` 第 8 节。
+- 分镜镜头 7 照重评后最近一次 `Summary` 的输出（五项都是 20，`not_passed_email_ids` 空）改了，字幕带上第一次是 19 / 20、之后改过日期名单，指向 README。
 
 ## S6-4
 
@@ -73,7 +91,7 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 | 一封正常邮件出草稿 | 镜头 4 | `E-001` |
 | 一封转人工 | 镜头 5 | `E-013` |
 | 一封故障注入 | 镜头 6 | `E-020` |
-| 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（19 / 20，没过的 `E-011`） |
+| 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（重评：20 / 20；字幕带上第一次的 19 / 20 和改过日期名单） |
 | 批准表单 | 镜头 8、9 | `E-001` 的草稿（不用 `E-007`） |
 
 9 个镜头 8+10+12+15+12+12+15+25+8 = 117 秒，不超过 120 秒。录的时候不调模型、不改节点参数、不点 Publish、不用界面里的 AI；画面上只开作品文件夹里的三个工作流（`01`、`02`、`03`）和 `demo_` 开头的表；不开工作流列表和数据表列表；`03` 里以前留下的 `waiting` 执行不要扫到。每个镜头写了画面、点哪里、应当看到什么（取自复测的行和执行记录）、时长、英文字幕，没在界面里核实的操作在镜头里标了。
@@ -84,17 +102,18 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 ## 检查脚本（简报第 11 节，一条一条跑，看退出码）
 
-README 定稿后、提交之前跑的：
+D-024 返工之后、提交之前又全跑了一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。下表是返工之后的结果：
 
 | 命令 | 退出码 | 最后一行 |
 |---|---|---|
-| `python3 scripts/check_readme.py` | 0 | `problems: 0` |
+| `python3 scripts/check_readme.py` | 0 | `problems: 0`（3 个生成块，带数字的行 36） |
 | `python3 scripts/check_scorer.py` | 0 | `OK` |
 | `python3 scripts/check_prompt.py` | 0 | `OK 提示词一致：…（5706 字节，文件末尾多一个换行符）` |
 | `python3 scripts/check_segments.py` | 0 | `OK` |
 | `python3 scripts/check_review.py` | 0 | `OK` |
 | `python3 scripts/check_data.py` | 0 | `结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）` |
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest_executor.md evidence/S6/retest/rows.json` | 0 | `problems: 0`（119 条，`pass` 119，`fail` 0） |
+| `python3 scripts/check_judging.py evidence/S6/checklist_retest_reviewer.md evidence/S6/retest/rows.json` | 0 | `problems: 0`（119 条，`pass` 119，`fail` 0） |
 
 ## 第 0 节保证的 10 点怎么核对的
 
@@ -102,12 +121,12 @@ README 定稿后、提交之前跑的：
 2. 复测一整轮只跑一次：`runs.md` 列了本阶段的 4 次执行（重置 1、`01` 1、评分 2）；复测之后按工作流 ID 查执行列表，`02` 3 次、`01` 1 次，没有别的（`runs.md` 开头）。跑在第 0 步之后的版本上：执行前快照和导出逐字节相同，提示词由 `check_prompt.py` 核过。
 3. 三份一致：`retest/results.json` 的 `comparison` 和 `all_three_agree`（`true`），比哪些列照 S4（`retest/summary.md` 开头）。
 4. S6-3 判到执行者判读为止：机器三条照 `results.json` 写（上面 S6-3 一节）；清单照 `checklist_retest_executor.md`，`check_judging.py` 退出 0（`judging_check.md`）。审查者那份没看、没引用。
-5. README 的数字有出处：`readme_check.md`（README 退出 0，3 个坏样本各退出 1）；`readme_numbers.md` 逐条对过。
+5. README 的数字有出处：`readme_check.md`（README 退出 0，返工后 6 个坏样本各退出 1）；`readme_numbers.md` 逐条对过。
 6. 九项齐全：上面 S6-2 一节的表。
 7. 讲行为的句子有依据：`readme_claims.md` 第 2 到 4 节逐句对依据；第 1 节"它做什么"和流程图；第 5 节导入步骤和核实情况；第 6 节已知局限的来源和改了的句子；第 7 节测试、成本两节生成块外的句子。
 8. 分镜覆盖五样：`docs/demo_script.md` 开头的覆盖表；镜头里只用复测的执行记录和表里的行，表单是唯一的现场操作。
 9. 红线自检对整个仓库通过：`redlines.md`。
-10. 调模型的执行只有复测那 1 次：`runs.md`、`n8n_writes.md`（只有 #2 调模型；`03 Draft Review`、`99 Spike` 没执行）。
+10. 调模型的执行只有复测那 1 次：`runs.md`、`n8n_writes.md`（只有 #2 调模型；`03 Draft Review`、`99 Spike` 没执行）。D-024 返工又加了 #5、#6 两次评分，都不调模型（`n8n_writes.md` 第 3 节、`cost.md` 第 5 节）。
 
 ## 不保证（照抄简报第 0 节）
 
