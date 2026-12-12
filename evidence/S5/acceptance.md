@@ -7,8 +7,8 @@
 ## 1. 逐条结论
 
 - **S5-1 批准一条、退回一条：通过。** V1（#9）批准 E-001，V2（#10）退回 E-002。T0 到 T1：`demo_drafts` 行数不变，只有这两行变了，变的列正好是 `status`、`reviewed_at`、`review_note`，`status` 分别是 `approved`、`rejected`，`reviewed_at` 是 UTC 时间，`review_note` 等于提交的备注；`demo_run_log` 正好多 2 行，原有的行一格不变，新行逐列符合 contract 第 4 节 "Review row"（`event` review、`email_id`、`draft_id`、`decision`、`note`、`logged_at` 等于 `reviewed_at`、`run_id` 格式、`status` ok、`duration_ms` 数字 0、其余 6 列空）。脚本判定见 `rows/compare.md` 第 3 节，执行记录见 `runs.md` #9、#10。
-- **S5-2 不存在的编号：通过。** V3（#11）走到 `Message Not Found`，标题 `Draft not found`，正文 `There is no draft with this id. Nothing was changed. Check the id in demo_drafts and try again.`；`Update Draft`、`Write Log` 没有运行（`runs.md`）。T1 到 T2 两张表一格不变（`rows/compare.md` 第 4 节）。
-- **S5-3 只有待批准的能批：通过。** V4（#12，E-001 已批准）、V5（#13，E-002 已退回）、V6（#14，E-013 已转人工）都走到 `Message Not Pending`，正文分别说这条草稿现在是 `approved`、`rejected`、`escalated`，只有 `pending_approval` 的能批，没有改动任何东西；`Update Draft`、`Write Log` 没有运行（`runs.md`）。表的证明同 S5-2。
+- **S5-2 不存在的编号：通过。** V3（#11）走到 `Message Not Found`，送到结束页的标题 `Draft not found`，正文 `There is no draft with this id. Nothing was changed. Check the id in demo_drafts and try again.`；`Update Draft`、`Write Log` 没有运行（`runs.md`）。T1 到 T2 两张表一格不变（`rows/compare.md` 第 4 节）。
+- **S5-3 只有待批准的能批：通过。** V4（#12，E-001 已批准）、V5（#13，E-002 已退回）、V6（#14，E-013 已转人工）都走到 `Message Not Pending`，送到结束页的正文分别说这条草稿现在是 `approved`、`rejected`、`escalated`，只有 `pending_approval` 的能批，没有改动任何东西；`Update Draft`、`Write Log` 没有运行（`runs.md`）。表的证明同 S5-2。
 - **S5-4 没有发送节点，未发布：通过。**
   - `python3 scripts/check_redlines.py .` 退出 0，`--range main..HEAD` 也退出 0（`redlines.md`）。
   - `python3 scripts/check_review.py` 在导出上退出 0，3 个坏样本都退出 1（`review_check.md`）。
@@ -29,7 +29,7 @@ V7（#15，空编号）走到 `Message Missing Id`，V8（#16，决定 `Delete`�
 2. **8 次验收提交的结果和第 5 节一致**：`make_runs.py` 拿每次执行走到的提示节点、改草稿和写日志的节点有没有运行、执行状态，和第 5 节的应有结果比，全部一致（`runs.md`）。8 次连着跑在同一个版本上：之前之后的快照相同，W3 之后没有写操作（`freeze_check.md`、`n8n_writes.md`）。8 次都经连接器提交（`execute_workflow`，`manual`，带 `inputs.formData`），V7、V8 连接器没有拦。
 3. **接受的提交只改一行草稿、只加一行日志**：`compare_rows.py` 比 T0 和 T1（第 3 节）：只有 E-001、E-002 两行变了，只变三列；日志只多 2 行、旧行不变、新行逐列照 contract。调试时的两次接受（#6、#7）用 start 和 T0 比也一样（第 2 节）。
 4. **拒绝的提交不写任何表**：T1 到 T2 两张表一格不变（`rows/compare.md` 第 4 节），V3 到 V8 的执行记录里 `Update Draft`、`Write Log` 都没有运行（`runs.md`）。
-5. **提示文字在执行记录里看得到**：每条路径的标题和正文由一个 `Message` 节点算出，`Show Result` 只显示这两个字段（`design.md` 第 2 节第 1 点）；`runs.md` 里的文字是 `make_runs.py` 从执行记录里结束页之前那个节点的输出照抄的。
+5. **提示文字在执行记录里看得到**：每条路径的标题和正文由一个 `Message` 节点算出，`Show Result` 的标题和正文只取这两个字段（`design.md` 第 2 节第 1 点）；`runs.md` 里"送到结束页的标题、正文"是 `make_runs.py` 从执行记录里结束页之前那个节点的输出照抄的。结束页停在 `waiting`，页面没有人看过；浏览器里页面显示什么，留给用户试用（第 3 节）。
 6. **只碰两张表，没有模型节点，没有发送节点，未发布**：`check_review.py`（`review_check.md`）、红线自检（`redlines.md`）、四个工作流的 `active`（`export.md` 第 4 节）。
 7. **`01 Triage & Draft` 没有动**：只读取一次，脱敏后和仓库里的导出逐字节相同（`step0.md` 第 6 节）；没有对它的写操作和执行（`n8n_writes.md`）。
 8. **不调模型，花费 0**：`01 Triage & Draft` 没有执行，`03 Draft Review` 没有模型节点（`check_review.py` 的 `model nodes: none`），`02 Test Scorer` 没有执行（`n8n_writes.md`）。

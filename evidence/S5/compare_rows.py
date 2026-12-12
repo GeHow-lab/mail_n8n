@@ -120,7 +120,7 @@ def check_review_rows(changed, new_log, ids_notes, label, a, b):
         expect(r.get("logged_at") == new.get("reviewed_at"), "%s %s log row: logged_at equals the draft's reviewed_at" % (label, e))
         expect(RUN_RE.match(r.get("run_id") or "") is not None, "%s %s log row: run_id has the form R-YYYYMMDDTHHMMSSZ-xxxxxxxx" % (label, e))
         expect(r.get("status") == "ok", "%s %s log row: status = ok" % (label, e))
-        expect(r.get("duration_ms") == 0 and isinstance(r.get("duration_ms"), int), "%s %s log row: duration_ms is the number 0" % (label, e))
+        expect(type(r.get("duration_ms")) is int and r.get("duration_ms") == 0, "%s %s log row: duration_ms is the number 0" % (label, e))
         expect(all(r.get(c) == "" for c in EMPTY_REVIEW), "%s %s log row: %s are empty" % (label, e, ", ".join(EMPTY_REVIEW)))
     if len({r.get("run_id") for r in new_log}) != len(new_log):
         expect(False, "%s: the added rows have different run_id values" % label)

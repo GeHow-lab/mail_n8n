@@ -41,14 +41,14 @@
 ## 3. 没测到的两条路径
 
 - `Message More Than One`（同一个编号查到不止一行）：`demo_drafts` 里每个编号只有一行，不能为了测它往表里加行（简报护栏 11），所以没测。这条路径的判法只有 `Check Draft` 第 2 个口的一个比较，读导出可以核对。
-- `Message Not Updated`（查到时是待批准，改的那一刻已经不是）：要两次提交同时进行才会出现，没测。
+- `Message Not Updated`：走这条路径的条件是 `Updated One Row?` 不成立，即 `Update Draft` 返回的不是正好 1 项，或者这一项的 `draft_id`、`status`、`reviewed_at` 有一个和预期不同（返回行的 `review_note` 不看）。一个会触发它的例子是两次提交同时进行：查到时是待批准，改的那一刻已经不是，`Update Draft` 改 0 行、只吐出一个空的项。这条路径没有实际跑过。
 
 ## 4. contract 的修改（简报第 7 节第 6 点）
 
 改了两处，`python3 scripts/check_data.py ; echo "exit=$?"` 退出 0（`acceptance.md`）。
 
 1. **第 7 行的状态说明**：`sections 1–9 are decided` 改成 `sections 1–10 are decided`，句末加一句：第 10 节（审批表单）是在人工批准这一阶段定的，和 `workflows/03_draft_review.json` 一致。理由：新加了第 10 节。
-2. **新加第 10 节 "Review form"**：三个字段的表；7 种情况各显示的标题和正文（照抄导出里 7 个 `Message` 节点的文字，可变部分写成 `<draft_id>` 这样的占位）、各写哪张表；接受时 `Update Draft` 改哪一行、写哪三列，`Write Log` 什么时候写、`logged_at` 和 `reviewed_at` 相同；未发布时怎么用；"不保证"7 条：简报第 0 节的 6 条照写，加上简报补充 1 要求的一句（经连接器提交的执行不会以 `success` 结束，会停在结束页）。理由：简报第 7 节第 6 点要求的内容。第 4 节和 6.5 原来就写了审批行和状态的规定，这次照它做，没有改。
+2. **新加第 10 节 "Review form"**：三个字段的表；7 种情况各自的标题和正文（照抄导出里 7 个 `Message` 节点的文字，可变部分写成 `<draft_id>` 这样的占位）、各写哪张表；接受时 `Update Draft` 改哪一行、写哪三列，`Write Log` 什么时候写（`Updated One Row?` 的条件逐项写：返回正好 1 行，且 `draft_id`、`status`、`reviewed_at` 和预期相同，返回行的 `review_note` 不核对；不成立走 `Message Not Updated`）、`logged_at` 和 `reviewed_at` 相同；未发布时怎么用；"不保证"7 条：简报第 0 节的 6 条照写，加上简报补充 1 要求的一句（经连接器提交的执行不会以 `success` 结束，会停在结束页）。理由：简报第 7 节第 6 点要求的内容。第 4 节和 6.5 原来就写了审批行和状态的规定，这次照它做，没有改。
 
 ## 5. 已知局限
 
