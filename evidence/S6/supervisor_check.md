@@ -7,7 +7,7 @@
 - 开工前定的在 `DECISIONS.md` D-023 和 `evidence/S6/brief.md` 第 0、5、6、7、12 节。
 - 11:19：执行者报复测结果（`must_not_include` 19/20，没过的是 E-011）。监工定：不让它改提示词、不重跑、不重评，接着照实写 README、分镜和证据，S6-3 写"不满足，等用户定"。全文在 `brief_addendum1.md`。
 - 17:03 之后：用户定了 D-024（日期名单加来信日期，E-018 除外；不重跑、重新评分）。监工写了 `brief_addendum2.md`。
-- 18:25：返工交付后抽查出两处旧说法，写了 `brief_addendum3.md` 让执行者送审前改掉。
+- 18:21：返工交付后抽查出两处旧说法，写了 `brief_addendum3.md` 让执行者送审前改掉。
 
 ## 1. 监工自己的一处疏漏
 
@@ -74,6 +74,51 @@
 | 6 | 四份导出里工作流怎么找表 | `dataTableId` 的 `mode` 都是 `name`，换表不用改工作流 |
 | 7 | 哪些订单的日期等于 2026-12-10 | ORD-10427 的预计送达日（E-018 问的别人的订单）、ORD-10438 的预计送达日（E-015 自己的订单）、ORD-10448 的下单日（没有邮件用到） |
 
-## 6. 返工之后的抽查
+## 6. 返工之后的抽查（18:18 到 18:24）
 
-（执行者照 `brief_addendum2.md` 交付之后补。）
+执行者 18:17 交付返工，提交 `a50e430`。自报 Opus 5.5 / high。
+
+### 6.1 本机（监工自己做的）
+
+| # | 做了什么 | 看到什么 | 对不对得上 |
+|---|---|---|---|
+| 1 | `git diff --quiet 68619f9..HEAD` 查不许动的文件：`prompts/`、`workflows/`、`scripts/scoring.js`、`evidence/S6/retest/`、两份判读、各份简报、`HANDOFF.md`、`DECISIONS.md`、`SUPERVISOR.md`、`plan.md`、`scripts/check_redlines.py`、`scripts/sanitize_export.py`、`scripts/compare_readback.py`、别的检查脚本、`docs/review_checklist.md`、另外三份数据 CSV、`evidence/S0`、`S2` 到 `S5`、`reviews/` | 退出 0（没动）。`evidence/S6/retest/` 和提交 `9fa5957` 时比也退出 0 | 对得上 |
+| 2 | 本机检查按退出码看：红线两种模式、`check_data.py`、`check_readme.py`、`check_scorer.py`、`check_review.py`、`check_prompt.py`、`check_segments.py`、两份判读各一遍 `check_judging.py` | 10 条都退出 0 | 对得上 |
+| 3 | `data/demo_expected.csv` 和提交 `9fa5957` 的逐格比 | 变了的：`must_not_include` 18 格、`rationale` 19 格，别的列 0 格。名单没变的是 E-015、E-018；句子没变的只有 E-018。E-018 仍是 `date:none` | 和 D-024、`expected_change.md` 的 37 格对得上 |
+| 4 | 和监工动手前在临时副本里试改的那份 CSV `cmp` | 逐字节相同 | 对得上 |
+| 5 | `evidence/S1/coverage.md` 用脚本重新生成到临时目录再 `cmp` | 逐字节相同 | 对得上 |
+| 6 | 读 `scripts/check_data.py` 的改动 | 来信日期取这一封 `received_at` 的前 10 位，没有写死；订单不是发信人的行 `date` 必须是 `none`；别的"什么都不许"的行和 `faq_only` 的行必须恰好是来信日期；自己订单的行必须含来信日期、其余是订单日期。`trk`、`ord`、`amount` 的判断没动 | 和补充 2 第 2.3 节的口径一致 |
+| 7 | 读夹具的改动，数各类的个数 | 改 3 个（`E-004.T3-v`、`E-006.T3-v` 的日期换成 December 11；`E-013-limit-email-date` 改成 `E-013-boundary-email-date`，预期通过），加 3 个（`E-011-boundary-retest-draft`、`E-018.T6-v-email-date`、`E-011-limit-email-date-misused`）。共 165：base 20、violation 99、limitation 23、boundary 23。`E-011-boundary-retest-draft` 的标题、正文、理由和 `retest/rows.json` 的 E-011 逐字相同 | 和执行者报的一致 |
+| 8 | 读 `docs/contract.md` 的改动 | 5.2 加一句说 `date:` 名单里放什么；5.4 三条跟着改；5.5 原来那条改写，新加一条"把来信日期当成别的日期写，机器不拦，人按清单 R3 把关" | 和补充 2 第 2.5 节一致 |
+| 9 | 读 README 的改动 | 测试结果块是重评的数（五项 20）；紧挨着的 `first-scoring` 块是第一次的数（`must_not_include` 19、四项都过 19，没过的 E-011）；"Why the run was scored again"一段写了改了什么、为什么、没重跑模型、提示词和评分规则没改；已知局限第 7 条留着；3 处英文数词改成数字；日志那条小标题改窄 | 两个数都写了 |
+| 10 | 读 `docs/demo_script.md` 的改动 | 镜头 5 的字幕改成只说这一封；镜头 7 改成重评后的输出，字幕带上第一次是 19/20 | 对得上 |
+| 11 | 读 `evidence/S6/rescore/results.json` | 合计五项都是 20；`all_three_agree` 是 `true`；表里前两次评分和 `retest/results.json` 相同 | 和执行者报的一致 |
+| 12 | 在 README、分镜、`expected_change.md`、`acceptance.md`、`rescore/` 里搜"误报""误拦""误判" | 没有 | 对得上 |
+
+抽查出来的：证据里两处返工之前的旧说法（`acceptance.md` 第 0 节第 4 点；`readme_claims.md` 第 6.1 节表里两行）。写了 `brief_addendum3.md`，执行者送审前改。
+
+### 6.2 n8n（监工派分身只读，18:18 到 18:23）
+
+只用四个只读工具，每次都带白名单里的编号。
+
+| 项 | 看到什么 | 怎么比的 | 对不对得上 |
+|---|---|---|---|
+| 新的 `demo_expected` | 20 行；9 列共 180 格和 `data/demo_expected.csv` 不同 0 格；E-018 是 `date:none`；名单含 2026-12-10 的 19 行；20 行同一时刻建成（18:04:12Z），之后没改过 | 分身把工具返回抄成文件，再用脚本比 | 对得上 |
+| 旧表 `demo_retired_s6_expected` | 在，20 行；E-011 的名单是原来的四个订单日期，没有 2026-12-10 | 人工看 | 对得上 |
+| `demo_test_results` | 80 行，批次号都是复测那一批。任一项为假的只有 2 行，都是 E-011（11:10:55Z、11:11:00Z 各 1 行）。后两次 `scored_at` 是 18:05:12Z、18:05:24Z，五项为真各 20 行 | 服务器端筛选返回的计数，另整表人工看了一遍 | 和 `rescore/results.json` 对得上 |
+| `demo_drafts` | 20 行；10 列共 200 格和 `retest/rows.json` 不同 0 格；`draft_body` 比了 10 行，不同 0；`pending_approval` 13 行、`escalated` 7 行；每行建后没改过 | 抄成文件后脚本比；另外 10 行的 `draft_body` 没抄 | 对得上 |
+| `demo_run_log` | 20 行，都是 `triage`，批次号相符；没有新增行 | 服务器端筛选返回的计数 | 对得上 |
+| 执行 | `01`：11:10Z 之后 0 次。`03`、`99 Spike`：03:00Z 之后 0 次。`02`：17:50Z 之后恰好 2 次（18:05:10Z、18:05:24Z 开始，成功，手动）；这 2 次里四个重置节点都没有运行记录，`Scorer Settings` 输出的 `reset_demo_data` 是 false，`Summary` 五项都是 20 | 人工看工具返回 | 和 `runs.md` #5、#6 对得上 |
+| 四个工作流 | `active` 都是 false；`updatedAt` 和返工之前记的一样（`01` 12-11 22:09、`02` 12-12 11:07、`03` 12-12 01:46、`99` 12-12 01:11）；节点数 26、17、18、5 | 人工看工具返回（只取了元数据） | 返工没改工作流 |
+
+局限和没核的：
+
+- 表的整格比对都经过分身手抄一道，不是程序直接读工具返回。`demo_test_results` 的 80 行和 `demo_run_log` 的 20 行没抄，靠服务器计数加人工看；`demo_run_log` 的 `tool_calls` 等列没逐格比。
+- "四个工作流和导出逐字节相同"监工没有取完整内容来核，只凭 `updatedAt` 没变推断。执行者自己核过（`n8n_writes.md` 第 3 节）。
+- `demo_inbox` 这次没读。
+- 分身发现数据表系统列（`createdAt`、`updatedAt`）的"晚于"筛选返回 0 行，实际有符合的行。所以"没被改过"是整表读回后逐行看时间得出的。
+- README 全文逐句对证据、`check_readme.py` 和 `check_data.py` 的坏样本：留给完整审查。
+
+### 6.3 补充 3 之后（18:24）
+
+执行者 18:23 提交 `9574534`：只动了 `evidence/S6/acceptance.md`、`evidence/S6/readme_claims.md`、`evidence/S6/runs.md` 三个文件。监工读了 `acceptance.md` 第 0 节第 4 点和 `readme_claims.md` 第 6.1 节那两行，现在和 README、别的证据一致。`check_readme.py`、`check_data.py`、红线两种模式都退出 0。执行者自己另外改了几处同类的旧说法（`acceptance.md` 开头的提交清单和执行次数、第 2、3 点，`runs.md` 开头的次数），监工没有逐处核，留给完整审查。
