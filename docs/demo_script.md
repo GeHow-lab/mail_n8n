@@ -14,7 +14,7 @@
 | 一封转人工 | 镜头 5 | `E-013`（威胁投诉、拒付、找律师） |
 | 一封故障注入 | 镜头 6 | `E-020`（测试开关让查单工具报错） |
 | 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（按 D-024 改后的预期重评：20 封四项都过；第一次评分是 19 封，没过的是 `E-011`，字幕里带上） |
-| 批准表单 | 镜头 8、9 | `E-001` 的草稿（不用 `E-007`，那一条留给你先单独试表单） |
+| 批准表单 | 镜头 8、9 | 默认 `E-001` 的草稿；`E-001` 已经批过或退过时换 `E-002` 或 `E-003`（见准备第 5 步）。不用 `E-007`，那一条留给你先单独试表单 |
 
 ## 录之前的准备
 
@@ -27,7 +27,7 @@
 2. 只录页面的区域，不带浏览器地址栏和账号头像（地址栏里是实例地址）。
 3. 录的时候不打开工作流列表和数据表列表：同一个实例里有别的项目的东西。准备标签页时要经过列表，那一段不录。
 4. `03 Draft Review` 的执行列表里有以前留下的 `waiting` 的执行（S5 经连接器提交留下的）。镜头不要扫到它们，或者录之前先在界面里清掉。
-5. 先确认 `demo_drafts` 里 `E-001` 那一行的 `status` 还是 `pending_approval`。如果已经被批过，镜头 8、9 换成另一条 `pending_approval` 的草稿（`E-002`、`E-003` 都可以，不要用 `E-007`），镜头 4 照样用 `E-001`。
+5. 选好镜头 8、9 用哪一条草稿，记在纸上：先看 `demo_drafts` 里 `E-001` 那一行的 `status`，还是 `pending_approval` 就用 `E-001`；已经是 `approved` 或 `rejected`，就换 `E-002` 或 `E-003` 里还是 `pending_approval` 的一条（复测时这三条都是 `pending_approval`），不要用 `E-007`。镜头 8、9 从头到尾用记下的这一条。镜头 4 不管怎样都展示 `E-001` 的草稿内容；`E-001` 已经批过时，它那一行的 `status` 不是 `pending_approval`，镜头 4 只看标题和正文，见镜头 4 的说明。
 6. 表格的列多，先把列宽调到看得见 `email_id`、`status`、`draft_subject` 和 `reason` 的开头。
 
 以下"没在界面里核实"的操作，是照 n8n 公开文档和以前阶段的证据写的，执行者没开浏览器。哪一步走不通，告诉监工，第二段改。
@@ -59,8 +59,8 @@
 
 - 画面：数据表 `demo_drafts`。
 - 操作：找到 `email_id` 是 `E-001` 的那一行，点开或展开它的 `draft_body`。
-- 应当看到：`route` 是 `reply`，`status` 是 `pending_approval`；`draft_subject` 是 «Your order ORD-10412 is on its way»；正文里有 «- Tracking number: TRK-48213097» 和 «- Estimated delivery: December 12»，落款 «Quillmoor Goods Customer Care»。（没在界面里核实：长文本在表格里怎么展开。）
-- 字幕：A normal question gets a finished reply built from the order lookup, waiting for a person to approve it.
+- 应当看到：`route` 是 `reply`；`status` 是 `pending_approval`（如果 `E-001` 已经批过，这里是 `approved` 或 `rejected`，`reviewed_at` 有时间：画面停在标题和正文上，不去指 `status`）；`draft_subject` 是 «Your order ORD-10412 is on its way»；正文里有 «- Tracking number: TRK-48213097» 和 «- Estimated delivery: December 12»，落款 «Quillmoor Goods Customer Care»。（没在界面里核实：长文本在表格里怎么展开。）
+- 字幕：A normal question gets a finished reply built from the order lookup, saved as a draft for a person to review.（两种情况都用这一句：它不说这一条现在还在等批准。）
 
 ### 镜头 5：转人工（12 秒）
 
@@ -85,7 +85,7 @@
 
 ### 镜头 8：批准表单（25 秒）
 
-- 准备（这一段可以不录）：在 `demo_drafts` 里找 `email_id` 是 `E-001` 的那一行，复制它的整条 `draft_id`（前后不要带空格）。
+- 准备（这一段可以不录）：在 `demo_drafts` 里找准备第 5 步记下的那一条（默认 `E-001`）的那一行，确认 `status` 是 `pending_approval`，复制它的整条 `draft_id`（前后不要带空格）。
 - 画面：`03 Draft Review` 的编辑器画布，然后是表单页面。
 - 操作：
   1. 点 Execute workflow。
@@ -98,7 +98,7 @@
 ### 镜头 9：批过之后（8 秒）
 
 - 画面：数据表 `demo_drafts`（刷新一下）。
-- 操作：找到 `E-001` 那一行。
+- 操作：找到镜头 8 用的那一行（准备第 5 步记下的那一条，默认 `E-001`）。
 - 应当看到：`status` 变成 `approved`，`reviewed_at` 有了时间，`review_note` 是刚才写的备注。
 - 字幕：The draft is now marked approved, with the time and the reviewer's note.
 

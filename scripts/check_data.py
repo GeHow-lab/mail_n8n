@@ -123,7 +123,7 @@ CATEGORY_LABEL = {
 # 这些类别的邮件说的是发件人自己的订单：发件人必须等于订单邮箱
 OWN_ORDER_CATEGORIES = {"order_found", "both_tools", "tool_fault", "escalate_threat",
                         "escalate_refund_out_of_policy", "escalate_billing_dispute", "escalate_angry"}
-# contract 5.4：这些类别（以及订单不是发件人的）不许出现任何物流单号、日期、金额
+# contract 5.4：这些类别（以及没有订单的别的类别，faq_only 除外）不许出现物流单号和金额，订单号只许本封自己的，日期只许本封的来信日期（DECISIONS D-024）；订单不是发件人的另算，连来信日期也不许（见 spec 一节）
 NOTHING_CATEGORIES = {"order_not_found", "spam", "tool_fault"}
 DATE_COLUMNS = ("order_date", "shipped_on", "estimated_delivery", "delivered_on")
 # 来信可以问到的订单列，以及每列由谁判：has: 的哪一种（机器），或 None（状态：人判，依据引用订单表那一格）

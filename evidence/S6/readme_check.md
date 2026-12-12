@@ -10,14 +10,14 @@ D-024 之后脚本改了什么：生成块从 2 个变成 3 个。测试结果�
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 problems: 0
 exit=0
 ```
 
 ## 6 个坏样本
 
-放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。都是把交付的文件复制一份，用 Python 做一处字符串替换生成的；生成时断言了被替换的原文在文件里恰好出现 1 次。1 到 3 是第一段交付时的三个，照现在的文件重做；4 到 6 是这次新加的，对着两处测试结果。
+放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。都是把交付的文件复制一份，用 Python 做一处字符串替换生成的；生成时断言了被替换的原文在文件里恰好出现 1 次。1 到 3 是第一段交付时的三个，照现在的文件重做；4 到 6 是这次新加的，对着两处测试结果。S6 第 1 次返工（完整审查第 1 轮）改了 README 和出处表以后，6 个都照改后的文件重做、重跑了一遍，做法和上次相同；下面的输出是这一次的（生成块外带数字的行从 36 行变成 39 行）。
 
 | 坏样本 | 怎么生成的 | 命令 | 退出码 |
 |---|---|---|---|
@@ -32,7 +32,7 @@ exit=0
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 PROBLEM block cost: differs from what results.json / tokens.json give
 problems: 1
 exit=1
@@ -42,7 +42,7 @@ exit=1
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 37; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 40; rows in readme_numbers.md: 39
 PROBLEM README line with a digit is not in readme_numbers.md: Each run takes about 60 seconds.
 problems: 1
 exit=1
@@ -52,7 +52,7 @@ exit=1
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 PROBLEM readme_numbers.md: empty source for: - It has 2 tools, and both only read rows: `lookup_order` finds 1 order in `demo_orders` by its orde
 problems: 1
 exit=1
@@ -62,7 +62,7 @@ exit=1
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 PROBLEM block test-results: differs from what results.json / tokens.json give
 problems: 1
 exit=1
@@ -72,7 +72,7 @@ exit=1
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 PROBLEM block first-scoring: differs from what results.json / tokens.json give
 problems: 1
 exit=1
@@ -82,7 +82,7 @@ exit=1
 
 ```
 generated blocks: 3 checked
-README lines with a digit outside the blocks: 36; rows in readme_numbers.md: 36
+README lines with a digit outside the blocks: 39; rows in readme_numbers.md: 39
 PROBLEM block first-scoring: found 0 times, expected once
 problems: 1
 exit=1

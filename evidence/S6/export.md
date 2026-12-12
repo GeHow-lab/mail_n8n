@@ -1,13 +1,13 @@
 # S6（第一段）导出说明
 
-**结论：`workflows/` 下四份导出都是 n8n 里现在的版本。**（D-024 返工之后又核了一遍，见第 4 节：没有重新导出，四份仍然逐字节相同。） 本阶段只重新导出了 `workflows/02_test_scorer.json`（第 0 步改了一句便签）；`01`、`03`、`99` 三份没动。用每个工作流最后一次取回的原始内容重跑脱敏脚本，四份都和仓库文件逐字节相同（第 2 节）。最后一次取回的原始内容里，四个工作流的 `active` 都是 `false`，发布状态都是 `not_published`，`activeVersionId` 都为空：都没有发布（第 3 节）。四份导出的 `pinData` 都是 `{}`。
+**结论：`workflows/` 下四份导出都是 n8n 里现在的版本。**（D-024 返工之后又核了一遍，见第 4 节：没有重新导出，四份仍然逐字节相同。） 本阶段只重新导出了 `workflows/02_test_scorer.json`（第 0 步改了一句便签）；`01`、`03`、`99` 三份没动。第一段交付时，用每个工作流当时最后一次取回的原始内容重跑脱敏脚本，四份都和仓库文件逐字节相同（第 2 节）；D-024 返工动手前后四个工作流又各取了一次，做完之后那一次（`*.d024_end`，2026-12-12 18:06:30–18:06:32）是现在最后一次取回的，脱敏后也都逐字节相同（第 4 节）。两次的原始内容里，四个工作流的 `active` 都是 `false`，发布状态都是 `not_published`，`activeVersionId` 都为空：都没有发布（第 3 节）。四份导出的 `pinData` 都是 `{}`。
 
-| 导出 | 节点 | sha256 | 最后一次取回的原始内容（`.local/raw/s6/`，不进 git） |
+| 导出 | 节点 | sha256 | 第一段交付时最后一次取回的原始内容（`.local/raw/s6/`，不进 git；返工时又取的见第 4 节） |
 |---|---|---|---|
 | `workflows/01_triage_and_draft.json` | 26（21 个功能节点、5 张便签） | `8041406e93b73739de32ff60707b598a963547318e0035a7d5df739cd59c2ab6` | `01.retest_after.get_workflow_details.json`（11:11:52 取，评分之后） |
 | `workflows/02_test_scorer.json` | 17（14 个功能节点、3 张便签） | `4f9c31c43809b8c3126d7475be140fbc7233251c7ec065f77f2282aee44c81a6` | `02.retest_after.get_workflow_details.json`（11:11:53 取，评分之后） |
-| `workflows/03_draft_review.json` | 18（17 个功能节点、1 张便签） | `66fe6bdc8652e5014097ab98b9407932bbdbfe52a23f0938bdfdf70ead5377e1` | `03.s6_start.get_workflow_details.json`（11:06:28 取，本阶段只读这一次） |
-| `workflows/99_spike.json` | 5（5 个功能节点、0 张便签） | `550e7c487eeb2c8ae2152990f17079338f7e584f48257e6f7af1c168a1e85c8e` | `99.s6_start.get_workflow_details.json`（11:06:29 取，本阶段只读这一次） |
+| `workflows/03_draft_review.json` | 18（17 个功能节点、1 张便签） | `66fe6bdc8652e5014097ab98b9407932bbdbfe52a23f0938bdfdf70ead5377e1` | `03.s6_start.get_workflow_details.json`（11:06:28 取，第一段只读这一次；D-024 返工又读了 2 次，第 4 节） |
+| `workflows/99_spike.json` | 5（5 个功能节点、0 张便签） | `550e7c487eeb2c8ae2152990f17079338f7e584f48257e6f7af1c168a1e85c8e` | `99.s6_start.get_workflow_details.json`（11:06:29 取，第一段只读这一次；D-024 返工又读了 2 次，第 4 节） |
 
 时间是 2026-12-12 的 UTC 时间（`n8n_writes.md`）。节点数取自脱敏脚本的输出（第 2 节），功能节点和便签的分法同 `evidence/S5/export.md`。
 
@@ -15,9 +15,9 @@
 
 - `02 Test Scorer`：第 0 步。W1 `update_workflow` 改便签 `Note Scoring` 的一句 → `get_workflow_details` 取回（`02.s6_step0`）→ `python3 scripts/sanitize_export.py .local/raw/s6/02.s6_step0.get_workflow_details.json workflows/02_test_scorer.json` → `python3 scripts/check_scorer.py` 退出 0 → `evidence/S4/diff_exports.py` 比改前改后，只差这张便签的 `content`。步骤和输出原文在 `step0.md` 第 3 到 5 节，导出随第 0 步的提交（`0ce0903`）进了仓库。复测之前（`02.retest_before`）和两次评分之后（`02.retest_after`）各取一次，脱敏后都和这份导出逐字节相同（`freeze_check.md`）。
 - `01 Triage & Draft`：第一段不动导出（简报第 2 节）。开工时（`01.s6_start`）、复测之前（`01.retest_before`）、两次评分之后（`01.retest_after`）各取一次，脱敏后都和导出逐字节相同（`step0.md` 第 1 节、`freeze_check.md`）。
-- `03 Draft Review`、`99 Spike`：开工时各只读一次，脱敏后和导出逐字节相同，按简报第 3 节第 1 点不重新导出（`step0.md` 第 1 节）。
+- `03 Draft Review`、`99 Spike`：第一段开工时各只读一次，脱敏后和导出逐字节相同，按简报第 3 节第 1 点不重新导出（`step0.md` 第 1 节）。D-024 返工动手前后又各读了一次（`*.d024_start`、`*.d024_end`），脱敏后仍和导出逐字节相同（第 4 节）。
 
-## 2. 脱敏脚本的输出（最后一次取回的原始内容）
+## 2. 脱敏脚本的输出（第一段交付时最后一次取回的原始内容）
 
 命令（`<tmp>` 是 `mktemp -d` 建的系统临时目录，四份各跑一次）：
 
@@ -121,7 +121,7 @@ exit=0
 cmp: identical
 ```
 
-## 3. 最后一次取回的原始内容里的发布状态
+## 3. 第一段交付时最后一次取回的原始内容里的发布状态
 
 | 工作流 | 原始内容 | `active` | `publicationStatus.status` | `activeVersionId` | `updatedAt` |
 |---|---|---|---|---|---|
@@ -130,7 +130,7 @@ cmp: identical
 | `03 Draft Review` | `03.s6_start` | `false` | `not_published` | 空 | 2026-12-12T01:46:20Z |
 | `99 Spike` | `99.s6_start` | `false` | `not_published` | 空 | 2026-12-12T01:11:50Z |
 
-`01` 的更新时间在复测前后都没变：执行工作流不改工作流本身。`03`、`99` 是开工时读的，本阶段之后没再读（简报第 3 节第 1 点"各只读取一次"），本阶段也没有对它们做任何写操作或执行（`n8n_writes.md`）。
+`01` 的更新时间在复测前后都没变：执行工作流不改工作流本身。`03`、`99` 这两行是第一段开工时读的：第一段只读了这一次（简报第 3 节第 1 点"各只读取一次"），也没有对它们做任何写操作或执行（`n8n_writes.md` 第 1 节）。D-024 返工动手前后又各读了一次，还是没有写操作或执行，`updatedAt` 没变（第 4 节、`n8n_writes.md` 第 3 节）。
 
 ## 4. D-024 返工（2026-12-12 18:01 到 18:12）
 

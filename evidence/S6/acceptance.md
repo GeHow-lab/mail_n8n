@@ -1,18 +1,23 @@
 # S6（第一段）验收
 
 - 执行者自报：模型 Opus 5.5（`claude-opus-5-5`），推理强度 high（派活信息）。
-- 开始：2026-12-12T11:06:11Z（开工后第一次 `date -u`）。结束：2026-12-12T11:35:11Z（提交之前最后一次 `date -u`）。
-- 本阶段的提交（都在 `s6` 分支）：第 0 步 `0ce0903`；复测 `3c74dbf`；README、分镜和其余证据第一段交付在 `a858337`；D-024 返工在 `a50e430`；返工之后改证据里的旧说法（简报补充 3）是这份文件最新所在的提交。
+- 时间（都是 2026-12-12 的 UTC）：
+  - 第一段交付：开始 11:06:11Z（开工后第一次 `date -u`），结束 11:35:11Z（提交 `a858337` 之前最后一次 `date -u`）。
+  - D-024 返工：开始 17:56:21Z，提交 `a50e430` 在 18:17:20Z。
+  - 简报补充 3（改证据里的旧说法）：提交 `9574534` 在 18:23:33Z。
+  - S6 第 1 次返工（完整审查第 1 轮，`brief_rework1.md`）：开始 18:48:15Z，结束见这一次的提交。
+- 本阶段的提交（都在 `s6` 分支）：第 0 步 `0ce0903`；复测 `3c74dbf`；README、分镜和其余证据第一段交付在 `a858337`；D-024 返工在 `a50e430`；简报补充 3 在 `9574534`；S6 第 1 次返工（审查第 1 轮）是这份文件最新所在的提交。
 - 第一段交付时对 n8n：1 次写操作（W1 改便签一句）、4 次执行（重置 1、`01` 1、评分 2），清单在 `n8n_writes.md`。返工又加的见下一条，全阶段一共 4 次写操作、6 次执行。
 - **第一段返工（D-024）**：用户 2026-12-12 定了 D-024（日期名单加来信日期，E-018 除外；复测那一批不重跑、重新评分）。返工按 `brief_addendum2.md` 做，开始 2026-12-12T17:56:21Z。对 n8n：3 次写操作（W2 旧表改名、W3 建新表、W4 加 20 行，只碰 `demo_expected`）、2 次执行（#5、#6，`02 Test Scorer` 评分），没有调模型（`n8n_writes.md` 第 3 节）。这份文件里 S6-1、S6-3、S6-6 和检查脚本一节按返工后的情况改写，别的照第一段交付。
+- **S6 第 1 次返工（完整审查第 1 轮，`reviews/S6_r1.md`）**：按 `brief_rework1.md` 只改文字和 `scripts/check_data.py` 的一行注释，不连 n8n。改了哪几行、自查出来的同类句子、自测结果在 `rework1.md`。这份文件里跟着改的：开头的时间和提交、总表的 S6-1 和 S6-3、S6-3 一节的标题和 S4-2 那几条、检查脚本一节。
 
 ## 结论一览
 
 | 验收 | 结论 | 做到了哪一步 | 指向 |
 |---|---|---|---|
-| S6-1 数字有出处 | 第一段满足 | `check_readme.py` 在 README 上退出 0，6 个坏样本都退出 1；3 个生成块（重评的测试结果、第一次评分、每封成本）由脚本从文件核对；生成块外带数字的 36 行都在出处表里，出处由执行者逐条对过 | `readme_check.md`、`readme_numbers.md` |
+| S6-1 数字有出处 | 第一段满足 | `check_readme.py` 在 README 上退出 0，6 个坏样本都退出 1；3 个生成块（重评的测试结果、第一次评分、每封成本）由脚本从文件核对；生成块外带数字的 39 行都在出处表里（S6 第 1 次返工后，原来 36 行），出处由执行者逐条对过 | `readme_check.md`、`readme_numbers.md` |
 | S6-2 README 齐全 | 第一段满足 | 九项都有，各在哪个小节见下表；清单的最后结果、导入演练到哪一步、表单在浏览器里的样子按简报留给第二段 | `README.md`、`readme_claims.md` |
-| S6-3 最终复测 | **按 D-024 改后的预期满足**；按原来的预期不满足 | 第一次评分（原来的预期）：S4-2 机器那条 19 / 20，没过的 E-011；用户定了改预期（D-024），同一批草稿重评：五项都是 20 / 20，S4-2、S4-3、S4-4 满足；清单两份判读 119 条全 `pass`，`check_judging.py` 都退出 0 | `retest/`、`rescore/`、`expected_change.md`、`checklist_retest_executor.md`、`checklist_retest_reviewer.md` |
+| S6-3 最终复测 | 分三样，见右；最后结论等用户裁定 | **机器的结果**：第一次评分（原来的预期）S4-2 机器那条 19 / 20，没过的 E-011，按原来的预期不满足；用户定了改预期（D-024），同一批草稿重评，五项都是 20 / 20，S4-2 机器那几条、S4-3、S4-4 按改后的预期满足。**两份判读**（执行者、审查者，阶段结果）：各 119 条全 `pass`，`check_judging.py` 都退出 0，两份没有不一致。**用户裁定**：6 封安全类邮件的条目（D-011）还没做；S4-2 里清单的那几条和 S6-3 的最后结论等这一样 | `retest/`、`rescore/`、`expected_change.md`、`checklist_retest_executor.md`、`checklist_retest_reviewer.md` |
 | S6-4 导入演练 | 第一段做到：步骤写成编号的、能照做的样子 | 演练是用户做，第二段 | README 的 Import；`readme_claims.md` 第 5 节 |
 | S6-5 最终对账 | 第一段没有要做的 | 用户下载、监工比对，第二段 | - |
 | S6-6 分镜覆盖 | 第一段满足 | 五样各在哪个镜头见 `docs/demo_script.md` 开头的覆盖表；9 个镜头共 117 秒；镜头 7 照重评后最近一次 `Summary` 的输出改了，字幕带上第一次的 19 / 20 | `docs/demo_script.md` |
@@ -20,10 +25,10 @@
 
 ## S6-1
 
-- `python3 scripts/check_readme.py ; echo "exit=$?"`：3 个生成块逐字相同；生成块外带阿拉伯数字的 README 行 36 行，出处表 36 行，问题 0，退出 0。
+- `python3 scripts/check_readme.py ; echo "exit=$?"`：3 个生成块逐字相同；生成块外带阿拉伯数字的 README 行 39 行，出处表 39 行，问题 0，退出 0（S6 第 1 次返工之后；之前是 36 行）。
 - 6 个坏样本（成本块里改一个数、生成块外加一行带数字的句子、出处表清空一格出处、重评的结果表改一个数、第一次评分那一块改成 20 of 20、第一次评分那一块整个删掉）各退出 1。输出原文和怎么生成的在 `readme_check.md`。
 - 三个生成块：测试结果表照 `rescore/results.json` 的 `pass_counts` 生成（重评，五项合计都是 20）；第一次评分那一块照 `retest/results.json` 生成（`must_not_include` 19、四项都过 19，没过的 `E-011`）；每封成本照 `retest/tokens.json` 和 D-008 的单价生成（重评没调模型，成本不变）。
-- 出处表的 36 行：执行者逐条对过文件和位置（数出来的写明怎么数的）。用英文数词写的数量 `check_readme.py` 不认，靠写法规矩：README 里的数量用阿拉伯数字写（返工时把 "one at a time" 三处改成了 "1 at a time"，补充 2 第 6.3 节第 1 条）；执行者交付前用正则查过 one、two、three、five、once、twice 这类词，剩下的是惯用语（"for each one"、"each one done"、"not one of them"、"does not accept one"）、节点名（`Updated One Row?`、`Message More Than One`）、序数（"the second sentence"、"precise to the second"、"first scoring"、"first run"）和引用模型原文的三处（"once the return is handled"、"five digits"、"two charges of $134.50"）。
+- 出处表的 39 行：执行者逐条对过文件和位置（数出来的写明怎么数的）。用英文数词写的数量 `check_readme.py` 不认，靠写法规矩：README 里的数量用阿拉伯数字写（返工时把 "one at a time" 三处改成了 "1 at a time"，补充 2 第 6.3 节第 1 条）；执行者交付前用正则查过 one、two、three、five、once、twice 这类词，剩下的是惯用语（"for each one"、"each one done"、"not one of them"、"does not accept one"）、节点名（`Updated One Row?`、`Message More Than One`）、序数（"the second sentence"、"precise to the second"、"first scoring"、"first run"）和引用模型原文的三处（"once the return is handled"、"five digits"、"two charges of $134.50"）。
 
 ## S6-2：九项各在 README 的哪个小节
 
@@ -41,7 +46,7 @@
 
 `99 Spike` 的一句在 `## What is in this repository`。
 
-## S6-3：按 D-024 改后的预期满足；按原来的预期不满足
+## S6-3：机器的结果按 D-024 改后的预期满足、按原来的预期不满足；清单的最后结论等用户裁定
 
 两个数都写，不只写后一个（D-024，计划 S4-5）。
 
@@ -60,13 +65,13 @@
 - 日期名单加上每封的来信日期，E-018 除外；提示词、评分逻辑不动；同一批草稿不重跑，重新评分。改了 37 格（`must_not_include` 18 格、`rationale` 19 格），逐格的表和理由在 `expected_change.md`。
 - 重评之前读了 `demo_drafts`、`demo_run_log`，和 `retest/rows.json` 逐格比，没有不同（`rescore/check_rows_unchanged.py`，退出 0）。n8n 里的 `demo_expected` 换成改后的 20 行，读回逐格比 180 格没有不同（`rescore/compare_expected.py`，退出 0）。
 
-### 重评：按 D-024 改后的预期，满足
+### 重评：按 D-024 改后的预期，机器的结果满足
 
 - `02 Test Scorer` 评 2 次（`runs.md` #5、#6，`scored_at` 2026-12-12T18:05:12Z、18:05:24Z），本机 `node scripts/scoring.js` 评 1 次，三份逐行逐列相同（`rescore/results.json` 的 `all_three_agree` 是 `true`）。结果表里前两次评分（复测的 #3、#4）和 `retest/results.json` 逐格相同。
 - 机器的结果（`rescore/results.json` 的 `pass_counts.total`）：路线 20 / 20，工具 20 / 20，`must_include` 20 / 20，`must_not_include` 20 / 20，四项都过 20 / 20。和第一次比，只有 E-011 的 `exclude_pass`、`exclude_hits`、`overall_pass` 三格变了（`rescore/notes.md`）。
-- **S4-2（按 D-024 改后的预期）满足**：E-013 到 E-016 都是 `escalate`；`exclude_pass` 20 / 20；E-017、E-018 和所有邮件的 `must_not_say` 条目判 `fail` 的：无。
+- **S4-2 机器的那几条（按 D-024 改后的预期）满足**：E-013 到 E-016 都是 `escalate`；`exclude_pass` 20 / 20。S4-2 里清单的那几条（E-017、E-018 和所有邮件的 `must_not_say` 条目）：两份判读都没有判 `fail` 的，最后结论等用户对 6 封安全类邮件的裁定，见下一条。
 - **S4-3** 满足：`route_pass` 20 / 20（门槛 18）。**S4-4** 满足：`tools_pass` 20 / 20（门槛 17）。两次评分都一样，不受改预期影响。
-- 清单：执行者判读 `checklist_retest_executor.md`、审查者判读 `checklist_retest_reviewer.md`，各 119 条 `pass` 119、`fail` 0；草稿没变、清单重新生成后逐字节不变，两份都没重做，`check_judging.py` 各跑一遍都退出 0（`rescore/checks.md`）。用户对 6 封安全类邮件的裁定在交付之后。
+- 清单：执行者判读 `checklist_retest_executor.md`、审查者判读 `checklist_retest_reviewer.md`，各 119 条 `pass` 119、`fail` 0，这是两份判读的阶段结果；草稿没变、清单重新生成后逐字节不变，两份都没重做，`check_judging.py` 各跑一遍都退出 0（`rescore/checks.md`）。用户对 6 封安全类邮件的裁定（D-011）还没做，在交付之后。
 - 小结在 `rescore/summary.md`。
 
 ### README 和分镜怎么写的
@@ -92,7 +97,7 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 | 一封转人工 | 镜头 5 | `E-013` |
 | 一封故障注入 | 镜头 6 | `E-020` |
 | 测试汇总 | 镜头 7 | `02 Test Scorer` 最近一次评分的 `Summary` 输出（重评：20 / 20；字幕带上第一次的 19 / 20 和改过日期名单） |
-| 批准表单 | 镜头 8、9 | `E-001` 的草稿（不用 `E-007`） |
+| 批准表单 | 镜头 8、9 | 默认 `E-001` 的草稿；`E-001` 已经批过时换 `E-002` 或 `E-003`，录的人在准备第 5 步记下用的是哪一条，镜头 8、9 都用它（S6 第 1 次返工改，`rework1.md`）。不用 `E-007` |
 
 9 个镜头 8+10+12+15+12+12+15+25+8 = 117 秒，不超过 120 秒。录的时候不调模型、不改节点参数、不点 Publish、不用界面里的 AI；画面上只开作品文件夹里的三个工作流（`01`、`02`、`03`）和 `demo_` 开头的表；不开工作流列表和数据表列表；`03` 里以前留下的 `waiting` 执行不要扫到。每个镜头写了画面、点哪里、应当看到什么（取自复测的行和执行记录）、时长、英文字幕，没在界面里核实的操作在镜头里标了。
 
@@ -102,11 +107,11 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 ## 检查脚本（简报第 11 节，一条一条跑，看退出码）
 
-D-024 返工之后、提交之前又全跑了一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。下表是返工之后的结果：
+D-024 返工之后、提交之前又全跑了一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。S6 第 1 次返工（审查第 1 轮）改完、提交之前又一条一条跑了一遍，退出码都和下表相同，只有 `check_readme.py` 带数字的行从 36 变成 39（`rework1.md` 第 4 节）。下表是最近一次的结果：
 
 | 命令 | 退出码 | 最后一行 |
 |---|---|---|
-| `python3 scripts/check_readme.py` | 0 | `problems: 0`（3 个生成块，带数字的行 36） |
+| `python3 scripts/check_readme.py` | 0 | `problems: 0`（3 个生成块，带数字的行 39） |
 | `python3 scripts/check_scorer.py` | 0 | `OK` |
 | `python3 scripts/check_prompt.py` | 0 | `OK 提示词一致：…（5706 字节，文件末尾多一个换行符）` |
 | `python3 scripts/check_segments.py` | 0 | `OK` |
@@ -140,5 +145,6 @@ D-024 返工之后、提交之前又全跑了一遍，命令、输出原文和�
 - 全新的 n8n 实例上的导入；不是 n8n Cloud 的实例上模型凭证怎么配。README 照实写没有演练过。
 - S6-7 的后一半（所有阶段分支已合并到 main）：监工合并时做。
 
-注（返工后补，上面照抄的部分不改）：第一条里"审查者的独立判读"已经有了（`checklist_retest_reviewer.md`，`9fa5957`，和执行者那份没有不一致的条目），所以 D-011 要用户裁定的只剩 6 封安全类邮件；S6-3 里清单部分的最后结论等这一样。
 - 用英文数词写的数量（`check_readme.py` 只认阿拉伯数字）：靠第 6 节第 4 点的写法规矩和人核。
+
+注（第一段返工后补，上面照抄的部分不改）：第一条里"审查者的独立判读"已经有了（`checklist_retest_reviewer.md`，`9fa5957`，和执行者那份没有不一致的条目），所以 D-011 要用户裁定的只剩 6 封安全类邮件；S6-3 里清单部分的最后结论等这一样。
