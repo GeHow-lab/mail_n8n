@@ -28,6 +28,7 @@
 ### Q4 给版本起名做不了
 
 - **给版本起名做不了**：plan.md 3.2 第 5 步要在 n8n 里给通过的版本起名"S{阶段} passed"，连接器没有给已有版本起名的工具。要不要你在界面的版本历史里手动起名，等你定；不做不影响验收。
+- 2026-12-12（S5）补：上面"连接器没有工具"不全对。连接器的 `update_workflow` 带两个可选参数 `versionName`、`versionDescription`，S5 的执行者在两次改工作流时都填了（`evidence/S5/step0.md` 末尾、`evidence/S5/n8n_writes.md` 的 W1、W3）。n8n 里有没有因此给版本起了名，没有核实。它只能在改工作流的同时带名字，给一个已有的版本补名字仍然没有工具。要不要起名、怎么起，仍然等你定。
 
 ### Q5 界面导入 CSV 建表没实测
 
@@ -192,3 +193,30 @@
 - 计划里 S4-6 写的是"在后台按工作流看一次花费"。用户 2026-12-12 报的是后台累计"已用 0.09"美元（D-021）。按 token 和公开价估算的累计是 0.090460 美元，在两位小数上对得上；这个精度只能说明相差在几个百分点以内（`evidence/S4/cost.md` 第 3 节）。第 2 轮审查在范围外备注里点了"按工作流"这一点（`reviews/S4_r2.md`）。
 - S0 时用户报过按型号的四位小数（Sonnet 5.5 0.0033、Haiku 5.5 0.0003，`evidence/S0/cost.md`）。后台有没有按工作流的视图，没核实。
 - 用户再看后台时：报按型号的两行。按 token 估算，Haiku 5.5 那一行现在约 0.0874 美元（0.0003 + S2 0.011712 + S3 0.022571 + S4 0.052577，加 12-12 界面试跑约 0.0002），Sonnet 5.5 仍是 0.0033 美元。数字来了记进这里和 `evidence/S4/cost.md`（后者归执行者，另派）。S6 写 README 的成本数字之前最好补上。
+
+### Q30 S5 留给 S6 的（2026-12-12，执行者报告、两轮审查和监工抽查）
+
+**S6 简报第 0 步要做的**：
+- 改 `02 Test Scorer` 的便签 `Note Scoring` 里 S5 补的那一句（`reviews/S5_r1.md` 第 3 条）。现在写的是 "`scored_at` is precise to the second, so leave at least one second between two scorings of the same run; otherwise their rows get the same `scored_at` and cannot be told apart."。"otherwise" 说得过满：两次隔不到一秒但跨了秒，`scored_at` 并不相同。改成条件句：同一批次的两次评分在同一个 UTC 秒内开始，`scored_at` 才相同、分不开；所以两次之间至少隔 1 秒。合同 6.7 已经写对。改完重新导出，`scripts/check_scorer.py` 要退出 0。
+- 用户在界面里打开过 `03 Draft Review` 的话，重新导出它（界面会自动保存）。做法照 `evidence/S1/spike_reexport.md`：只读取一次、脱敏、和仓库里的比，差异应当只有三类（去掉取默认值的参数、节点坐标吸附到网格、`binaryMode` 设置）。之后 `scripts/check_review.py` 要退出 0。有别的差异报监工。
+- 用户界面试用试出问题的话，在第 0 步修。
+- 给通过的版本起名：见 Q4 末尾 S5 补的一段。
+
+**用户界面试用（到 S5 合并时还没做）**：
+- 步骤在 `HANDOFF.md` 的"等你的事"里。结果到了记进 `evidence/S5/supervisor_check.md` 第 3 节。
+- 用户照步骤试完，表会变：E-007 那一条变成 `approved`，`demo_run_log` 多一行 `review`。
+
+**S6 要知道的**：
+- **经连接器提交表单数据，是把触发节点的输出钉住**（执行级的固定数据，`formMode` 是 `mcp`），表单触发节点自己收表单的那一段没有跑到。**执行会一直停在结束页 `Show Result`，状态 `waiting`**，连接器没有停止执行的工具。S5 留下 16 条。S6 再经连接器提交，每次还会留一条。录屏前请用户在界面里清一次。
+- 结束页节点有限时等待的选项（`limitWaitTime`），现在没开。开了以后浏览器里的表现没有人试过，不要顺手开。
+- 表的现状（S5 验收之后）：`demo_drafts` 20 行，`approved` 2 行（E-001、E-009）、`rejected` 2 行（E-002、E-010）、`pending_approval` 9 行（E-003 到 E-008、E-011、E-012、E-017）、`escalated` 7 行；`demo_run_log` 24 行（`triage` 20、`review` 4）。
+- S6-3 最终复测要先重置。重置会清空 `demo_drafts` 和 `demo_run_log`，审批过的状态和 `review` 行一起清掉。录屏里的审批表单要用复测那一批的新草稿，草稿编号里的批次号会变。
+- 评分只读 `event` 是 `triage` 的日志行（合同第 9 节），`review` 行不影响评分。
+- 编号不归一化：前后带空白按查不到处理。用户填编号要整条复制。
+- 没有实际跑过的：`Message More Than One`（同一个编号查到不止一行）、`Message Not Updated`（改行没有返回正好一行，或返回行的编号、状态、时间和预期不同）两条路径；`Check Input` 两个条件同时满足时走哪个口。README 的已知局限照写。
+- 合同第 10 节 "Not guaranteed" 的 7 条是能照抄进 README 的英文。
+- README 的安全设计里，审批表单这一段有证据的说法：接受的提交只改一行草稿的三列、只加一行日志；拒绝的提交不写表；拒绝的提示不回显表单里填的原文；空编号和表单外的决定由工作流自己拦。浏览器里的样子要等用户界面试用之后才能写。
+- "未发布时每次点执行只收一次提交"是按 n8n 的常规写进便签和合同的，没有在界面里核实。
+- `scripts/check_review.py` 查 `03 Draft Review` 的结构，S6 最终导出之后要退出 0。
+- S6-5 最终对账时用户从界面下载，会触发自动保存：`01 Triage & Draft`、`02 Test Scorer` 还没有被界面打开过，第一次打开会有那三类差异。
+- 第 2 轮复核备注的两处边角（不挡合并，`reviews/S5_r2.md` 备注）：`evidence/S5/make_runs.py` 在探路那一次的固定数据异常时，末行的措辞写成了"验收 V1 到 V8 有不一致"；监工抽查文件末尾多过一个空行（已改）。

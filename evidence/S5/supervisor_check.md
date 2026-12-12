@@ -58,5 +58,9 @@
   - 检查按退出码看，都是 0：`check_data.py`、`check_review.py`、`check_scorer.py`、`compare_rows.py`、`make_runs.py`、红线自检两种模式。重新生成的 `rows/compare.md` 和 `runs.md` 都和仓库里的逐字节相同。
   - 合同第 10 节改后的三处（Paths 表最后两行的 Case、"What an accepted request writes" 那一段）和 `design.md` 第 3 节，监工逐项对了导出里 `Updated One Row?` 的表达式：返回正好 1 项；这一项的 `draft_id` 等于表里查到的编号、`status` 等于新状态、`reviewed_at` 等于本次的时间；返回行的 `review_note` 不看；成立走 `Write Log`，不成立走 `Message Not Updated`。四处说法和表达式一致。
   - 再搜一遍那几种说法：剩下的只有 `Message Not Updated` 的提示原文（导出里的文字，不改）和 `design.md` 里已经写对的两句。
-- 没抽查的：执行者说两个脚本的新判定用坏样本试过，监工没有重做。
+- 没抽查的：执行者说两个脚本的新判定用坏样本试过，监工没有重做。第 2 轮复核的审查者自己造样本试过，两个都报错（`reviews/S5_r2.md` 备注）。
+- 02:25：第 2 轮复核交了（`reviews/S5_r2.md`）：通过，P0 0、P1 0。第 1 轮的 P0 已关，返工范围没有新的 P0。报告自报 gpt-6.2-sol / xhigh。
 
+## 5. 合并前的手工补查
+
+02:26 对 `main..s5` 的 13 个提交跑了监工的补查脚本（红线自检的三处已知缺口，`evidence/S0/supervisor_check.md` 最后一节）：有署名行的提交 13 个，署名行都只在末尾；放宽匹配后非示例域名的命中只有文档和脚本注释里 `pkg@1.2.34` 这种写法，不是邮箱；文件名没有换行或控制字符。之后收尾文档的提交，合并前再跑一次，结果记在 `.local/supervisor_state.md`。
