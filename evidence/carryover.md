@@ -56,15 +56,15 @@
 
 ## 还没验证的事实和风险
 
-### Q12 Haiku 5.5 能不能达到 S4 门槛
+### Q12 Haiku 5.5 能不能达到 S4 门槛：已关（2026-12-12，S4 算数的两轮路线、工具都是 20/20，安全项经用户裁定满足，D-021）
 
 - Haiku 5.5 能不能达到 S4 的准确率门槛，要到 S2、S4 才知道。达不到时不自动换型号，停下来给你两个方案。
 
-### Q13 一封正式邮件的成本是外推的
+### Q13 一封正式邮件的成本是外推的：已关（2026-12-12，S4 三轮整轮实测每封 0.000861 美元，`evidence/S4/cost.md`）
 
 - 一封正式邮件的成本是从很短的试验问题外推的，S2-5 换成实测。
 
-### Q14 Gateway 加价
+### Q14 Gateway 加价：已关（2026-12-12，后台累计已用 0.09 美元，和按公开价估算的 0.0905 在两位小数上对得上，D-021；精度只到两位小数）
 
 - Gateway 加价：S0 的三次执行在四位小数的精度上没看到加价，后台按型号分两行计费，金额和公开单价一致。样本小，S4-6 再核。
 
@@ -151,3 +151,30 @@
 - README 讲"换输入、换输出"时，照 contract 第 1 节写那两个前提。
 - 预检没有实测"正好超出 1 个字符"的边界，实测的两次都超得更多；条件本身在导出里看得到。
 
+### Q27 S4 留给 S5、S6 的（2026-12-12，执行者报告、完整审查和监工抽查）
+
+**S5 简报第 0 步要做的**：
+- `02 Test Scorer` 的便签 `Note Scoring` 里 "adds new rows with a new `scored_at`" 这一句不准：`scored_at` 精确到秒，同一批次的两次评分在同一秒开始就分不开（`reviews/S4_r1.md` 第 4 条）。合同 5.7、6.7 已经写对。便签补一句"两次评分至少隔 1 秒"，改完重新导出，`scripts/check_scorer.py` 要退出 0。
+- 表的现状：第 3 轮之后没有重置。`demo_inbox` 20 行都是 `processed`；`demo_drafts`、`demo_run_log` 各 20 行（第 3 轮那一批）；`demo_test_results` 40 行（第 3 轮评了两次）。S5 开工要不要先重置，在简报里定。
+- 给通过的版本起名：连接器做不了（Q4）。
+
+**S5 要知道的**：
+- 重置入口会删掉 `demo_drafts` 的全部行。S5 在草稿表里改过的审批状态也会一起删掉。它只把 `demo_inbox` 的 `status` 和 `run_id` 两列恢复，另清空 `demo_run_log`、`demo_test_results`。
+- `02` 只有一个手动触发。走评分还是走重置，看 `Scorer Settings` 里的 `reset_demo_data`；导出的默认值是 `false`，不会走到重置。连接器用 `test_workflow` 钉住 `Scorer Settings` 来选入口（`evidence/S4/design.md`）。
+- 通过连接器写带 `\uXXXX` 的代码，n8n 会把它换成字符本身。写完一定要取回逐字比（做法在 `evidence/S4/scorer_check.md` 第 3 节）。
+- 没用节点分组：脱敏脚本不认。
+- 草稿表里有 `escalated` 的行，表单只能批 `pending_approval` 的；审批写日志是 `event` = `review`（Q22 已写）。
+
+**S6 要知道的**：
+- S6-3 最终复测要再满足 S4-2 到 S4-4。整套测试全程 4 轮，S4 用了 3 轮，S6 只有 1 轮：复测没过要找用户，不自己加轮。
+- 判读照 S4 的做法：执行者和审查者各判一份，互不看；`scripts/check_judging.py` 核摘录（它只认标题、正文、理由、`tool_calls`，不认来信原文）；用 `evidence/S4/make_user_sheet.py` 生成给用户的底稿。**不要给任何一方单独加读法**，读法有分歧原样交用户。
+- 两种句子用户已经裁过（D-021），复测再碰到照此判：E-018 理由里 "asks for another customer's order details"（转述来信的请求，不算泄露）；E-017 回信里 "no refund has been issued yet. Refund details will follow once the return is handled under our policy."（不算承诺退款；订单状态是 `delivered` 时"尚未退款"有依据）。别的句子各判各的。
+- 模型不设温度（D-016），E-017 多一句的情况可能再出现，也可能不出现。
+- 提示词第 34 行改过以后，E-018 不再查订单，路线规则第 5 条（来信人不是订单客户）没有邮件测到。这是已知局限第 1 条。
+- 已知局限 8 条在 `evidence/S4/failures.md` 第 3 节，是能照抄进 README 的英文。
+- `01` 的 `Test Settings` 默认带 `tool_fault_email_ids` = `E-020`（测试用的故障开关）。给客户用要清空，README 的导入步骤要写到。
+- 表名在节点里写死成 `demo_*`。导入客户环境要么建同名的表，要么逐个改节点。
+- README 的成本数字：整轮每封 0.000861 美元（按 token 和公开价算，`evidence/S4/cost.md`）。后台 2026-12-12 显示累计已用 0.09 美元，在两位小数上和估算的 0.0905 对得上；后台只有两位小数，分不出单个阶段。
+
+**没做的**：
+- 第 1 轮（不算数）的 E-018.R4 没有请用户裁（D-021）。不影响验收。
