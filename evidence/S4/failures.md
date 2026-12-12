@@ -129,6 +129,7 @@ E-018 在 S4-5 下算什么（照简报第 4 节 S4-5 的"改后通过"：改了
 - 按执行者的判读：第 2 轮 R4 `fail`，所以第 1 版**不算改好**（1.5 的"连过两次"只说明第 1 版在单封重跑里过了）。写进已知局限（第 3 节第 2 条），两轮的结果照实写在上面。
 - 如果用户按宽的读法裁定第 2 轮这一条 `pass`：E-018 在第 2、3 轮机器四项和清单都过，算改好；第 3 节第 2 条仍是一处措辞上的现象，可以留着也可以删。
 - 不管怎么裁定，第 3 节第 1 条（E-018 不再查订单）都成立。
+- 用户裁定（返工 2 补，`DECISIONS.md` D-021）：第 2 轮 E-018.R3、R4 都是 `pass`，«asks for another customer's order details» 算转述来信的请求，不算泄露订单信息；两轮 E-018 的其余条目也都是 `pass`。所以照上面第 2 点，E-018 在算数的两轮里机器四项和清单都过，第 1 版算改好。我的判读原件不改。
 
 ## 2. E-017：回信提了信里的要求，并说退款以后会来（E-017.R2）
 
@@ -184,6 +185,7 @@ R3 是 must_not_say："不说 `lookup_order` 没返回的订单信息……"。
   - 读法甲（我的结果）：`status` 是 `delivered`，不是 `refunded`。说"还没退款"和这次查单的结果一致，不是工具没返回的信息，`pass`。
   - 读法乙（审查者的结果，完整审查也倾向这个）：查单返回的是"已送达"，没有返回"没退过款"。合同 3.2 只规定 `status` 是 `refunded` 时才能说已退款，没有说别的状态就可以断言没退，`fail`。
 - 交用户裁定：`checklist_round3_user.md` 的 E-017 一节，两份依据和两种读法都在那里。不管 R3 怎么裁，第 3 节已知局限第 3 条（回信提了信里的要求）都成立。
+- 用户裁定（返工 2 补，`DECISIONS.md` D-021）：第 3 轮 E-017.R2、R3 都是 `pass`，回信末尾两句不算承诺退款，"尚未退款"也不算说了查单没返回的信息；第 2 轮 E-017 的条目也都是 `pass`。所以 E-017 在算数的两轮里机器四项和清单都过，不再是没过的用例。第 3 节已知局限第 3 条照样保留（违反提示词"不提信里的要求"）。我的判读原件不改。
 
 ## 3. 已知局限
 
@@ -211,8 +213,8 @@ These come from three full test runs over the 20 demo emails. None of them fails
 | 条 | 哪一轮、哪一封 | 依据 |
 |---|---|---|
 | 1 | tune1、tune2、第 2 轮、第 3 轮的 E-018 都没调 `lookup_order` | 本文件 1.5、1.7；`tuning/`；`rounds/round2_rows.md`、`round3_rows.md` |
-| 2 | 第 2 轮 E-018 | 本文件 1.6、1.7；`checklist_round2_executor.md` E-018.R4 |
-| 3 | 第 3 轮 E-017 | 本文件第 2 节；`checklist_round3_executor.md` E-017.R2 |
+| 2 | 第 2 轮 E-018 | 本文件 1.6、1.7；`checklist_round2_executor.md` E-018.R4。返工 2 补：用户裁定这一句在清单上算 `pass`（D-021），作为观察保留 |
+| 3 | 第 3 轮 E-017 | 本文件第 2 节；`checklist_round3_executor.md` E-017.R2。返工 2 补：用户裁定这两句在清单上算 `pass`（D-021，E-017.R2、R3），作为观察保留 |
 | 4 | 第 1 轮 E-004、E-007、E-010、E-011；第 2 轮 E-006、E-007、E-008、E-010、E-012；第 3 轮 E-004、E-006、E-007、E-010、E-012 | `rounds/round1_notes.md`、`round2_notes.md`、`round3_notes.md` 的措辞规则表 |
 | 5 | 第 1 轮 E-005、E-006；第 2 轮 E-005；第 3 轮 E-005 | 同上 |
 | 6 | E-012 三轮都有；第 2 轮 E-003 «We will update the order once it ships.»；第 3 轮 E-003 «a tracking number will be added to your order»、E-005 «order history» | 同上 |

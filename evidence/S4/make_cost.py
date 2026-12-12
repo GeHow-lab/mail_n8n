@@ -81,7 +81,36 @@ def main():
     L.append("")
     L.append("## 3. 后台数字")
     L.append("")
-    L.append("后台数字：等用户（S4-6：用户在后台按工作流看一次花费）。")
+    # Earlier stages, each from its own evidence (returned to after the user's ruling, D-021).
+    earlier = [
+        ("S0", 0.0036, "后台数字，用户 2026-12-11 报的（`HANDOFF.md`、D-021）"),
+        ("S1", 0.0, "没调模型（`evidence/S2/cost.md` 开头）"),
+        ("S2", 0.011712, "`evidence/S2/cost.md` 第 5 节，13 次执行按 token 算"),
+        ("S3", 0.022571, "`evidence/S3/cost.md` 第 1 节，按 token 算"),
+    ]
+    BACKEND = 0.09
+    cum = sum(v for _, v, _ in earlier) + c_all
+    L.append("- 后台：用户 2026-12-12 在后台看到“已用 0.09”美元（`DECISIONS.md` D-021）。")
+    L.append("- 按 token 算到 S4 结束的累计，各段取自各自的证据：")
+    L.append("")
+    L.append("| 阶段 | 美元 | 出处 |")
+    L.append("|---|---|---|")
+    for name, v, src in earlier:
+        L.append("| %s | %s | %s |" % (name, "%.6f" % v if v else "0", src))
+    L.append("| S4 | %.6f | 本文件第 1 节，按 token 算 |" % c_all)
+    L.append("| **合计** | **%.6f** | |" % cum)
+    L.append("")
+    L.append("- 对得上：合计 %.6f 美元，保留两位小数是 %.2f，和后台的 %.2f 相同。" % (cum, cum, BACKEND))
+    L.append("- 精度：后台只显示到两位小数，0.01 美元相当于 S4 按 token 算的花费的 %.0f%%。"
+             "按四舍五入读，实际花费在 %.3f 到 %.3f 美元之间，和按 token 算的累计差 %+.0f%% 到 %+.0f%%；"
+             "后台是四舍五入还是截断我核不了，按截断读是 %.3f 到 %.3f 美元，差 %+.1f%% 到 %+.1f%%。"
+             % (0.01 / c_all * 100, BACKEND - 0.005, BACKEND + 0.005,
+                ((BACKEND - 0.005) / cum - 1) * 100, ((BACKEND + 0.005) / cum - 1) * 100,
+                BACKEND, BACKEND + 0.01, (BACKEND / cum - 1) * 100, ((BACKEND + 0.01) / cum - 1) * 100))
+    L.append("- 所以后台数字只能说明，实际花费和按 token 算的累计相差在几个百分点以内（按截断读最多约一成），"
+             "分不出 S4 单独花了多少。后台数字里也可能有这几段之外的用量（例如在 n8n 界面里自己试跑），我看不到。")
+    L.append("- 每封平均成本仍用按 token 算的数：整轮每封 %s 美元，和 S2 的预估 %.6f 美元比（第 2 节）。"
+             % ("%.6f" % avg if rounds else "-", S2_AVG))
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     print("wrote", OUT, "| emails %d, USD %.6f" % (tot["emails"], c_all))
