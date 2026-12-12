@@ -1,0 +1,1115 @@
+{
+  "name": "03 Draft Review",
+  "description": "Support Email Triage demo: a form to approve or reject one draft in demo_drafts and log the decision in demo_run_log. Fake data only. Nothing is sent.",
+  "nodes": [
+    {
+      "id": "3e4421cf-50e0-594b-b580-4efa17a7cd83",
+      "name": "Review Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formTitle": "Review a draft reply",
+        "formDescription": "Approve or reject one draft reply that is waiting in demo_drafts. Only drafts in status pending_approval can be reviewed. Nothing is sent: the decision is only recorded.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Draft ID",
+              "fieldName": "draft_id",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. R-20261211T091500Z-3f9a0c7e-E-001"
+            },
+            {
+              "fieldLabel": "Decision",
+              "fieldName": "decision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Note",
+              "fieldName": "note",
+              "fieldType": "textarea",
+              "requiredField": false,
+              "placeholder": "Optional note for the log"
+            }
+          ]
+        },
+        "options": {
+          "path": "draft-review",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "ab01f8a7-eae5-534b-92e4-fe7ba63edc18",
+      "name": "Show Result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}"
+      }
+    },
+    {
+      "id": "58689324-a292-5dca-9564-889d044c4d12",
+      "name": "Read Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "draft-id",
+              "name": "draft_id",
+              "value": "={{ $json.draft_id === undefined || $json.draft_id === null ? '' : String($json.draft_id) }}",
+              "type": "string"
+            },
+            {
+              "id": "decision",
+              "name": "decision",
+              "value": "={{ $json.decision === undefined || $json.decision === null ? '' : String($json.decision) }}",
+              "type": "string"
+            },
+            {
+              "id": "note",
+              "name": "note",
+              "value": "={{ $json.note === undefined || $json.note === null ? '' : String($json.note) }}",
+              "type": "string"
+            },
+            {
+              "id": "new-status",
+              "name": "new_status",
+              "value": "={{ $json.decision === 'Approve' ? 'approved' : ($json.decision === 'Reject' ? 'rejected' : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "run-id",
+              "name": "run_id",
+              "value": "=R-{{ $now.toUTC().toFormat(\"yyyyMMdd'T'HHmmss'Z'\") }}-{{ Math.floor(Math.random() * 4294967296).toString(16).padStart(8, '0') }}",
+              "type": "string"
+            },
+            {
+              "id": "reviewed-at",
+              "name": "reviewed_at",
+              "value": "={{ $now.toUTC().toFormat(\"yyyy-MM-dd'T'HH:mm:ss'Z'\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "db8e1e3e-be70-5dfa-8272-1dfda93e0ff4",
+      "name": "Check Input",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "draft-id-empty",
+                    "leftValue": "={{ $json.draft_id.trim() === '' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Missing draft id"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "decision-unknown",
+                    "leftValue": "={{ $json.new_status === '' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unknown decision"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Look up draft"
+        }
+      }
+    },
+    {
+      "id": "5c9e05e1-6c8b-5d0d-850c-767798727789",
+      "name": "Find Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_drafts"
+        },
+        "matchType": "allConditions",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "draft_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Read Input').first().json.draft_id }}"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "23bd0d62-8198-501e-b45a-be7b09aa7d14",
+      "name": "Count Matches",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "match-count",
+              "name": "match_count",
+              "value": "={{ $('Find Draft').all().filter(i => i.json.draft_id === $('Read Input').first().json.draft_id).length }}",
+              "type": "number"
+            },
+            {
+              "id": "found-draft-id",
+              "name": "found_draft_id",
+              "value": "={{ $('Find Draft').all().filter(i => i.json.draft_id === $('Read Input').first().json.draft_id).map(i => i.json.draft_id)[0] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "found-email-id",
+              "name": "found_email_id",
+              "value": "={{ $('Find Draft').all().filter(i => i.json.draft_id === $('Read Input').first().json.draft_id).map(i => i.json.email_id)[0] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "found-status",
+              "name": "found_status",
+              "value": "={{ $('Find Draft').all().filter(i => i.json.draft_id === $('Read Input').first().json.draft_id).map(i => i.json.status)[0] || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d9e540a0-11d2-55d9-85e7-32ddc9151974",
+      "name": "Check Draft",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "no-match",
+                    "leftValue": "={{ $json.match_count === 0 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not found"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "many-matches",
+                    "leftValue": "={{ $json.match_count > 1 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "More than one"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "not-pending",
+                    "leftValue": "={{ $json.found_status !== 'pending_approval' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not pending"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Pending: update"
+        }
+      }
+    },
+    {
+      "id": "48244ccf-a698-596b-a418-d5cece72f030",
+      "name": "Update Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_drafts"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "draft_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Count Matches').first().json.found_draft_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending_approval"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "status": "={{ $('Read Input').first().json.new_status }}",
+            "reviewed_at": "={{ $('Read Input').first().json.reviewed_at }}",
+            "review_note": "={{ $('Read Input').first().json.note }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "review_note",
+              "displayName": "review_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6cb748c4-18bb-5fed-b1b0-8f5920ba9efc",
+      "name": "Updated One Row?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "one-row-updated",
+              "leftValue": "={{ $('Update Draft').all().length === 1 && $('Update Draft').all().filter(i => i.json.draft_id === $('Count Matches').first().json.found_draft_id && i.json.status === $('Read Input').first().json.new_status && i.json.reviewed_at === $('Read Input').first().json.reviewed_at).length === 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d014511c-792c-53c3-81d9-2253fff84c2c",
+      "name": "Write Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demo_run_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "run_id": "={{ $('Read Input').first().json.run_id }}",
+            "logged_at": "={{ $('Read Input').first().json.reviewed_at }}",
+            "event": "review",
+            "email_id": "={{ $('Count Matches').first().json.found_email_id }}",
+            "draft_id": "={{ $('Count Matches').first().json.found_draft_id }}",
+            "route": "={{ '' }}",
+            "tools_used": "={{ '' }}",
+            "reason": "={{ '' }}",
+            "model": "={{ '' }}",
+            "duration_ms": "={{ 0 }}",
+            "status": "ok",
+            "error_message": "={{ '' }}",
+            "decision": "={{ $('Read Input').first().json.new_status }}",
+            "note": "={{ $('Read Input').first().json.note }}",
+            "tool_calls": "={{ '' }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_id",
+              "displayName": "email_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duration_ms",
+              "displayName": "duration_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tool_calls",
+              "displayName": "tool_calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "33dee787-038d-5059-9eac-67c6e0eb3110",
+      "name": "Message Done",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "={{ $('Read Input').first().json.new_status === 'approved' ? 'Draft approved' : 'Draft rejected' }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=Draft {{ $('Count Matches').first().json.found_draft_id }} is now {{ $('Read Input').first().json.new_status }}. One review row was added to demo_run_log. Nothing was sent: this form only records your decision.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1aec83c-3814-57c4-a258-f49f9f770f19",
+      "name": "Message Missing Id",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "No draft id",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "The Draft ID field was empty or only spaces, so no draft was looked up. Nothing was changed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8b2d3131-f2f9-5402-97e3-a9b82e085554",
+      "name": "Message Unknown Decision",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        780
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "Unknown decision",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "The decision must be Approve or Reject, so no draft was looked up. Nothing was changed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c364e188-effd-5c87-8795-96af3820d153",
+      "name": "Message Not Found",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "Draft not found",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "There is no draft with this id. Nothing was changed. Check the id in demo_drafts and try again.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "133da77c-332f-5d0d-bb15-d8c16960b588",
+      "name": "Message More Than One",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        780
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "Draft id is not unique",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "More than one draft has this id, so it cannot be reviewed with this form. Nothing was changed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1b24c4b-78ca-52e2-8b19-f48bbf293feb",
+      "name": "Message Not Pending",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        1000
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "Draft cannot be reviewed",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=Draft {{ $('Count Matches').first().json.found_draft_id }} is {{ $('Count Matches').first().json.found_status }}. Only drafts in status pending_approval can be approved or rejected. Nothing was changed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5d295032-34b3-5807-96c0-cd1787770ef4",
+      "name": "Message Not Updated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title",
+              "name": "title",
+              "value": "Draft was not updated",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=The update of draft {{ $('Count Matches').first().json.found_draft_id }} did not report exactly one changed row, so no review row was written to demo_run_log. Check this draft in demo_drafts before trying again.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3f69bac8-098b-5257-9401-2fc4e495b5b2",
+      "name": "Note Review",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ],
+      "parameters": {
+        "content": "## Review a draft (form)\nFake demo data only. No model is called and nothing is sent: this form only records a decision.\n\nApprove or reject **one** draft reply in `demo_drafts`. Only drafts with `status` = `pending_approval` can be reviewed; `escalated`, `approved` and `rejected` drafts are refused.\n- **Read Input** takes the three form fields (Draft ID, Decision, Note), the run id and the review time.\n- **Check Input** refuses an empty Draft ID or a decision other than Approve / Reject.\n- **Find Draft** reads the `demo_drafts` rows with this `draft_id`; **Check Draft** goes on only when exactly one row is found and it is `pending_approval`.\n- **Update Draft** changes that one row (filter: `draft_id` and `status` = `pending_approval`): `status` (approved / rejected), `reviewed_at`, `review_note`.\n- **Write Log** adds one row to `demo_run_log` (`event` review, `decision`, `note`), only after the update reports exactly one changed row.\n- Every path ends in a **Message** node (title and text) shown by **Show Result**. A refused request writes nothing.\n\nNot published: in the editor click Execute workflow, open the form once, submit it. Each test run takes one submission.",
+        "height": 520,
+        "width": 1100,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Review Form": {
+      "main": [
+        [
+          {
+            "node": "Read Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Input": {
+      "main": [
+        [
+          {
+            "node": "Check Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Input": {
+      "main": [
+        [
+          {
+            "node": "Message Missing Id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message Unknown Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Draft": {
+      "main": [
+        [
+          {
+            "node": "Count Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Matches": {
+      "main": [
+        [
+          {
+            "node": "Check Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Draft": {
+      "main": [
+        [
+          {
+            "node": "Message Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message More Than One",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message Not Pending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Draft": {
+      "main": [
+        [
+          {
+            "node": "Updated One Row?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updated One Row?": {
+      "main": [
+        [
+          {
+            "node": "Write Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message Not Updated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Log": {
+      "main": [
+        [
+          {
+            "node": "Message Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Done": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Missing Id": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Unknown Decision": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Not Found": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message More Than One": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Not Pending": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Not Updated": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
