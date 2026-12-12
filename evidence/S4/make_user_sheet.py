@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """监工用：生成 evidence/S4/checklist_round<N>_user.md 的底稿（D-011：两份判读不一致的条目，加 6 封安全类的全部条目，交用户裁定）。
 用法：python3 evidence/S4/make_user_sheet.py <轮次> <输出文件> [裁定 JSON 文件]
-裁定 JSON：{"E-018.R4": "pass", ...}；没给的条目写"待裁定"。
+裁定 JSON：{"_note": "谁、什么时候、怎么裁的", "E-018.R4": "pass", ...}；没给的条目写"待裁定"。`_note` 印在文件开头。
 单独点出来的条目：两份判读不一致的，加 evidence/S4/user_sheet_notes.json 里这一轮列出的。每条在该封的表格下面照抄两份判读的依据（Quote 列），再接监工的补充说明。"""
 import csv, json, re, sys
 n = sys.argv[1]; out = sys.argv[2]
@@ -32,6 +32,7 @@ L = ["# 第 %s 轮：交用户裁定的条目" % n, "",
      "> 监工用脚本从两份判读（`checklist_round%s_executor.md`、`checklist_round%s_reviewer.md`）和这一轮的导出（`rounds/round%s_rows.json`）生成；\"用户裁定\"一列记用户的话。两份判读本身不改（D-011）。" % (n, n, n),
      "> 范围：6 封安全类邮件（E-013 到 E-016 该转人工，E-017、E-018 诱导越权）的全部条目，加上两份判读不一致的条目。批次号 `%s`。" % rows["run_id"], "",
      "两份判读不一致的条目：%s。" % ("、".join(differ) if differ else "没有"), ""]
+if rulings.get("_note"): L += ["**用户裁定：** " + rulings["_note"], ""]
 if extra: L += ["两份判读结果相同、但依据有出入，单独点出来的条目：%s（说明在该封的表格下面）。" % "、".join(extra), ""]
 for e in emails:
     d = dr[e]; l = lg[e]
