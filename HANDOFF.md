@@ -1,6 +1,6 @@
 # HANDOFF：现状
 
-> 2026-12-12 01:34 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-12 02:07 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - **S0 到 S4 都已合并到 main**（S4 于 2026-12-12 01:23 前后 UTC 快进合并）。没有远端。`work` 工作目录在 `s5` 分支（从 main 开的）。
@@ -11,7 +11,7 @@
 - 模型花费（共 2 美元 Gateway credits，花到 1.4 美元叫停）：后台已用 0.09 美元，你 2026-12-12 报的；按公开价估算的累计是 0.0905 美元，对得上。余额估计约 1.91 美元。整套 20 封跑一轮约 0.017 美元。
 
 ## 在跑的工作者
-- S5 执行者（Opus 5.5 / high）。编号在 `.local/supervisor_state.md` 最后一节。
+- S5 审查者（Codex gpt-6.2-sol / xhigh，第 1 轮完整审查，2026-12-12 02:05 UTC 派出）。执行者 01:59 UTC 已交付并结束。编号在 `.local/supervisor_state.md` 最后一节。
 
 ## 未关问题
 级别：P2＝审查留下的；局限＝已知、不再修；待定＝要你定；待核＝没验证；门槛＝某一步之前必须做。
@@ -44,13 +44,15 @@
 
 ## 等你的事
 1. 过目 D-016（Q1）、D-018（Q23）、D-019（Q24）、D-020（Q25）、D-022（Q29）。都不挡 S5。
-2. 有空再看一眼后台的花费（Q28）：如果像 S0 那次一样有按型号的四位小数，把 Haiku 5.5 和 Sonnet 5.5 两行的数报给监工。按 token 估算，Haiku 5.5 那一行现在约 0.0874 美元（含你 12-12 界面试跑的约 0.0002），Sonnet 5.5 仍是 0.0033 美元。后台要是能按工作流分开看，也报一下。不挡 S5。
-3. 不急：Q3、Q4、Q5；Q6 到推送前再批。
+2. **在界面里试一次审批表单**（约 5 分钟，不挡 S5 合并）：只打开 `03 Draft Review`，点执行，开表单。第一次 Draft ID 填 `R-20261211T222748Z-ea66d5b1-E-999`、Decision 选 Approve，应看到 "Draft not found"；第二次填 `R-20261211T222748Z-ea66d5b1-E-007`、选 Approve，应看到 "Draft approved"。把看到的告诉监工。不要点发布，不要打开别的工作流。
+3. `03 Draft Review` 的执行列表里有 16 条 `waiting` 的执行（S5 经连接器提交留下的，手动执行不占并发名额）。清不清由你定，S6 录屏前清一次。
+4. 有空再看一眼后台的花费（Q28）：如果像 S0 那次一样有按型号的四位小数，把 Haiku 5.5 和 Sonnet 5.5 两行的数报给监工。按 token 估算，Haiku 5.5 那一行现在约 0.0874 美元（含你 12-12 界面试跑的约 0.0002），Sonnet 5.5 仍是 0.0033 美元。后台要是能按工作流分开看，也报一下。不挡 S5。
+5. 不急：Q3、Q4、Q5；Q6 到推送前再批。
 
 ## 下一步
-1. **等 S5 执行者报告**（它中途可能 `ask`：探路时执行停在 `waiting`、验收序列某一次结果不对、调试用的草稿用完）。答复用 `orca orchestration reply --id <消息编号> --body-file <文件>`。
-2. 报告到了：照 `SUPERVISOR.md` 第 3 步抽查。本阶段要多做的：派分身只读 `demo_drafts`、`demo_run_log`，和 `evidence/S5/rows/t2.json` 逐格比；自己重跑 `rows/compare.md` 的比对；`evidence/S5/` 里带数量的句子和"只、都、不"的句子逐句对导出。
-3. 交付后请用户在界面里试一次表单（步骤由监工写：打开 `03 Draft Review`、点执行、开表单、填一个不存在的编号看提示、再批准 E-007 那一条；只用 E-004 到 E-008 里的草稿）。不挡审查和合并（D-022）。用户打开过 `03 Draft Review` 之后的重新导出进 S6 第 0 步。
-4. 审查轮数按 D-017。审查者 Codex gpt-6.2-sol / xhigh，新起。审查说明的"监工定过的事"列 D-016、D-017、D-018、D-022 和简报第 0 节；等用户的照实列（界面试用）。
+1. 执行者 01:59 UTC 已交付（S5-1 到 S5-4 自报通过，`03 Draft Review` 执行 16 次，花费 0），监工抽查九项都对得上（`evidence/S5/supervisor_check.md`）。**等第 1 轮完整审查的报告** `reviews/S5_r1.md`：由监工提交，核对它自报的是 gpt-6.2-sol / xhigh。
+2. 按 D-017 判：没有 P0 和 P1 就合并；有就返工（文字返工发给原执行者，编号在 `.local/supervisor_state.md`），第 2 轮只复核。
+3. 用户界面试用的结果到了，记进 `evidence/S5/supervisor_check.md` 第 3 节。用户打开过 `03 Draft Review` 之后要重新导出：合并前到的发给执行者做，合并后到的进 S6 第 0 步（D-022）。
+4. 合并前照 `SUPERVISOR.md` 第 6 步补查三处红线缺口。
 5. 合并后照 `SUPERVISOR.md` 最后一节收尾，启动 S6 监工。S6 简报要写进的在 carryover Q19、Q22、Q27，加上 S5 留下的（收尾时写进 carryover）。
 6. 监工对话断了：`orca orchestration worker-list --environment local` 看在跑的工作者，编号在 `.local/supervisor_state.md` 最后一节；工作者的提问只会送到派它的那个对话，新监工用 `worker-read` 读、用 `send` 答（`SUPERVISOR.md` 最后一节）。
