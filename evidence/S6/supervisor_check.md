@@ -7,6 +7,7 @@
 - 开工前定的在 `DECISIONS.md` D-023 和 `evidence/S6/brief.md` 第 0、5、6、7、12 节。
 - 11:19：执行者报复测结果（`must_not_include` 19/20，没过的是 E-011）。监工定：不让它改提示词、不重跑、不重评，接着照实写 README、分镜和证据，S6-3 写"不满足，等用户定"。全文在 `brief_addendum1.md`。
 - 17:03 之后：用户定了 D-024（日期名单加来信日期，E-018 除外；不重跑、重新评分）。监工写了 `brief_addendum2.md`。
+- 18:25：返工交付后抽查出两处旧说法，写了 `brief_addendum3.md` 让执行者送审前改掉。
 
 ## 1. 监工自己的一处疏漏
 
@@ -36,7 +37,7 @@
 | # | 做了什么 | 看到什么 | 对不对得上 |
 |---|---|---|---|
 | 1 | 看三个提交各动了哪些文件；查简报第 8 节不许改的文件 | 不许改的文件没动 | 对得上 |
-| 2 | 本机 8 条检查命令，按退出码看 | 8 条都退出 0。监工 18:05 提交本文件前自己又跑了一遍：红线两种模式、`check_readme.py`、`check_scorer.py`、`check_review.py`、`check_data.py`、`check_prompt.py`、`check_segments.py`，都退出 0 | 对得上 |
+| 2 | 本机 8 条检查命令，按退出码看 | 8 条都退出 0。监工 17:55 提交本文件前自己又跑了一遍：红线两种模式、`check_readme.py`、`check_scorer.py`、`check_review.py`、`check_data.py`、`check_prompt.py`、`check_segments.py`，都退出 0 | 对得上 |
 | 3 | 用 `.local/raw/s6/` 里的 8 份快照重跑脱敏，和 `workflows/` 里的文件 `cmp` | 8 份都逐字节相同 | 对得上 |
 | 4 | `workflows/02_test_scorer.json` 和 main 上的比 | 只差 `Note Scoring` 便签的一句，和简报给的句子逐字相同 | 对得上 |
 | 5 | 复测的四个脚本和 `evidence/S4/rounds/` 的原件比 | 只差路径、文件名和轮次叫法 | 和 `retest/scripts_diff.md` 对得上 |
