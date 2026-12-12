@@ -123,7 +123,7 @@
 
 执行者 18:23 提交 `9574534`：只动了 `evidence/S6/acceptance.md`、`evidence/S6/readme_claims.md`、`evidence/S6/runs.md` 三个文件。监工读了 `acceptance.md` 第 0 节第 4 点和 `readme_claims.md` 第 6.1 节那两行，现在和 README、别的证据一致。`check_readme.py`、`check_data.py`、红线两种模式都退出 0。执行者自己另外改了几处同类的旧说法（`acceptance.md` 开头的提交清单和执行次数、第 2、3 点，`runs.md` 开头的次数），监工没有逐处核，留给完整审查。
 
-## 7. 完整审查第 1 轮和第 1 次返工（18:44 到 19:05）
+## 7. 完整审查第 1 轮和第 1 次返工（18:44 到 19:02）
 
 - 18:44：审查第 1 轮回来（`reviews/S6_r1.md`）：不通过；P0 3，P1 1，P2 6，P3 2。审查者自报 gpt-6.2-sol / xhigh，和派工时指定的一致。
 - 监工对着导出核四条阻塞项，都属实：
@@ -145,3 +145,13 @@
 | 7 | 读分镜的改动 | 准备第 5 步让录的人记下用哪一条草稿；镜头 8、9 都指记下的那一条；镜头 4 在 E-001 已批过时只看标题和正文，字幕改成两种情况都成立的一句 | 对得上 |
 
 没抽查的：`readme_claims.md`、`readme_numbers.md` 逐行；`export.md`、`acceptance.md`、`rescore/notes.md` 的改动；换收件入口那一段（执行者只在导出上静态走过，没有搭过）。留给复核。
+
+## 8. 第 2 轮复核（19:13）
+
+- 审查者（第 1 轮的同一个）交了 `reviews/S6_r2.md`：第 1 轮的 P0 第 1、2、3 条和 P1 第 4 条都关了；结论不通过，新报 P0 3 条。型号它核到是 gpt-6.2-sol；档位它写的是沿用同一会话第 1 轮回执里的 xhigh，这次跟进的回执没有单独记档位。
+- 三条新的 P0 都落在第 1 次返工新写的句子上。**监工抽查第 1 次返工时读过这三句，没有看出来**（第 7 节第 4、5 项记的"和导出一致"对这三句不成立）：
+  - README 第 62 行 `The workflow itself sends an email to a person`：监工当时读成"把这封邮件转给人"，没想到字面上是"发一封邮件"。导出里四种情况都只定路线、写表，没有发送节点。
+  - README 第 75、77 行把 `Message Not Updated` 说成"更新没有恰好改 1 行"：监工核了 `Updated One Row?` 的条件（行数加编号、状态、审阅时间），第 74 行写对了，没有回头对第 75、77 行的说法。
+  - README 第 149 行"step 2 writes to the same tables"：监工没有对各步写哪些表。导出里第 2 步写 `demo_drafts`、`demo_run_log`、`demo_inbox`，不写 `demo_test_results`。
+- 监工这次对着导出核了三条的事实（`Updated One Row?` 的完整条件；三个工作流里每个数据表节点的操作和表名；四种转人工的分支），写了 `brief_rework2.md`：每一处给定好的句子，执行者照抄，不再新写别的句子。
+- P0 当场在对话里告诉了用户。
