@@ -80,3 +80,5 @@ differences: 1
 ## 7. 没做的
 
 给通过的版本起名：连接器没有这个工具（HANDOFF 的 Q4），不做。
+
+更正（S5 收尾时补）：上面这句不准。连接器的 `update_workflow` 带两个可选参数 `versionName`、`versionDescription`，W1（这一步）和 W3 调用时都填了（W1 填的是 `Note Scoring: one-second gap` 和一句英文说明，W3 见 `n8n_writes.md`）。n8n 里有没有因此给版本起了名，没有核实：本阶段没有调读版本历史的工具（`get_workflow_history`），简报没要求。所以"连接器能不能给版本起名"仍是未核实，留给 HANDOFF 的 Q4 定。

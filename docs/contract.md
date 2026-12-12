@@ -4,7 +4,7 @@ This document fixes the formats that every part of the Support Email Triage demo
 
 All data in this project is fictional. The shop is an invented home-goods store called Quillmoor Goods. Every email address uses `example.com`, `example.org` or `example.net`. Names, products, order numbers and tracking numbers are made up.
 
-Status of each section: sections 1–9 are decided. Section 7 (the tool lookups) was settled in the agent stage, sections 1, 4 and 8 were finished in the full-pipeline stage; all match `workflows/01_triage_and_draft.json`. Section 9 (the scoring workflow and the reset) and how results are written when a run is scored again (5.7, 6.7) were settled in the test stage and match `workflows/02_test_scorer.json`.
+Status of each section: sections 1–10 are decided. Section 7 (the tool lookups) was settled in the agent stage, sections 1, 4 and 8 were finished in the full-pipeline stage; all match `workflows/01_triage_and_draft.json`. Section 9 (the scoring workflow and the reset) and how results are written when a run is scored again (5.7, 6.7) were settled in the test stage and match `workflows/02_test_scorer.json`. Section 10 (the review form) was settled in the human-approval stage and matches `workflows/03_draft_review.json`.
 
 ## 1. Pipeline at a glance
 
@@ -463,3 +463,41 @@ With the exported values (`run_id` empty, `reset_demo_data` false), a run stops 
 The data table node needs at least one filter condition to update or delete rows; the filter used is `run_id` is empty OR `run_id` is not empty, which every row matches. `demo_orders`, `demo_faq` and `demo_expected` are not touched. Deleted rows cannot be brought back, so rows worth keeping must be read back and saved before a reset.
 
 The two parameters are set in `Scorer Settings` in the editor before a manual run. A run started from outside the editor (the test stage used the n8n connector) can instead pin the output of `Scorer Settings`, so the saved workflow stays as exported.
+
+## 10. Review form (decided in the human-approval stage)
+
+`workflows/03_draft_review.json` (`03 Draft Review`) approves or rejects one draft in `demo_drafts`. It has no model node and sends nothing: a decision is only recorded in the two tables. Its one trigger is the form `Review Form`. It is not published.
+
+**Fields**, in this order:
+
+| Label | Field name | Type | Required | Value |
+|---|---|---|---|---|
+| Draft ID | `draft_id` | single-line text | yes | A `draft_id` of `demo_drafts` (6.5) |
+| Decision | `decision` | dropdown | yes | `Approve` (the draft becomes `approved`) or `Reject` (it becomes `rejected`) |
+| Note | `note` | multi-line text | no | Free text, written as typed |
+
+**Paths.** The checks run in the order of the table below; the first case that applies decides what happens. Every path ends on the same ending page, `Show Result`, which shows only a title and a message worked out by the node before it. A refused request never shows the text typed into the form: a draft id or status on the page is the one read from the `demo_drafts` row. The ending page shows text only and leads to no other address.
+
+| Case | Title | Message | Tables written |
+|---|---|---|---|
+| Draft ID is empty or only spaces | No draft id | The Draft ID field was empty or only spaces, so no draft was looked up. Nothing was changed. | None |
+| Decision is neither `Approve` nor `Reject` | Unknown decision | The decision must be Approve or Reject, so no draft was looked up. Nothing was changed. | None |
+| No row has this `draft_id` | Draft not found | There is no draft with this id. Nothing was changed. Check the id in demo_drafts and try again. | None |
+| More than one row has this `draft_id` | Draft id is not unique | More than one draft has this id, so it cannot be reviewed with this form. Nothing was changed. | None |
+| The row's `status` is not `pending_approval` (`approved`, `rejected` or `escalated`) | Draft cannot be reviewed | Draft `<draft_id>` is `<status>`. Only drafts in status pending_approval can be approved or rejected. Nothing was changed. | None |
+| Accepted, and the update reports exactly one changed row | Draft approved, or Draft rejected | Draft `<draft_id>` is now `<approved or rejected>`. One review row was added to demo_run_log. Nothing was sent: this form only records your decision. | One `demo_drafts` row changed, one `demo_run_log` row added |
+| Accepted, but the update does not report exactly one changed row | Draft was not updated | The update of draft `<draft_id>` did not report exactly one changed row, so no review row was written to demo_run_log. Check this draft in demo_drafts before trying again. | No `demo_run_log` row |
+
+**What an accepted request writes.** The draft id is matched exactly. `Update Draft` changes the `demo_drafts` row whose `draft_id` is the one read from the table and whose `status` is `pending_approval`, and writes three columns only: `status` (`approved` or `rejected`), `reviewed_at` (UTC time of the review, `YYYY-MM-DDTHH:MM:SSZ`) and `review_note` (the note). Only after the update has reported exactly one changed row with these values does `Write Log` add one review row to `demo_run_log`, column by column as in section 4; its `logged_at` is the same value as the draft's `reviewed_at`, and its `run_id` is made in the same way as in `01 Triage & Draft`.
+
+**Using it while it is not published.** Open `03 Draft Review` in the editor, click Execute workflow, open the form once and submit it; each test run takes one submission. A run started from outside the editor (the human-approval stage used the n8n connector) passes the three fields as form data under their field names.
+
+**Not guaranteed:**
+
+- How the form and the ending page look in a browser, and the checks the browser form makes by itself (required fields, dropdown options). A submission through the n8n connector is not held to these checks; the workflow refuses an empty draft id and an unknown decision itself.
+- What happens when two people submit the same draft at the same time, and whether the two tables still agree when an error happens between the update and the log row.
+- Normalising the draft id: an id with spaces around it or in different letter case is treated as not found.
+- The content and length of the note: it is written to the tables as typed.
+- How the form behaves when published (this project does not publish it).
+- Rows of `demo_drafts` that `01 Triage & Draft` did not write (missing columns, two rows with the same id). More than one row with the same id is refused; nothing else is guaranteed.
+- An execution submitted through the n8n connector never ends in `success`: it stays at the ending page with status `waiting`. All writes happen before the ending page. How an execution submitted in a browser ends is seen in the user's own trial.
