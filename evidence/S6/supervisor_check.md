@@ -122,3 +122,26 @@
 ### 6.3 补充 3 之后（18:24）
 
 执行者 18:23 提交 `9574534`：只动了 `evidence/S6/acceptance.md`、`evidence/S6/readme_claims.md`、`evidence/S6/runs.md` 三个文件。监工读了 `acceptance.md` 第 0 节第 4 点和 `readme_claims.md` 第 6.1 节那两行，现在和 README、别的证据一致。`check_readme.py`、`check_data.py`、红线两种模式都退出 0。执行者自己另外改了几处同类的旧说法（`acceptance.md` 开头的提交清单和执行次数、第 2、3 点，`runs.md` 开头的次数），监工没有逐处核，留给完整审查。
+
+## 7. 完整审查第 1 轮和第 1 次返工（18:44 到 19:05）
+
+- 18:44：审查第 1 轮回来（`reviews/S6_r1.md`）：不通过；P0 3，P1 1，P2 6，P3 2。审查者自报 gpt-6.2-sol / xhigh，和派工时指定的一致。
+- 监工对着导出核四条阻塞项，都属实：
+  - `01` 的 `Agent Result`：先看有没有工具调用出错，有就直接转人工，不做输出检查；`tool_calls` 里出错的调用记 `error`，`search_faq` 成功只记 `faq_id`，`lookup_order` 成功留 11 列。`Agent Error Result` 和 `Pre-check Result` 的 `tool_calls` 是空列表。
+  - `03` 的 7 个 `Message` 节点：`Message Not Pending`、`Message Not Updated`、`Message Done` 显示匹配到的草稿编号（匹配是精确相等，所以和填写的相同）；另外 4 个是固定文字；备注和决定不出现在任何消息里。
+  - `02` 的 `Score Batch`：`scored_at` 取当时的 UTC 时间截到秒。
+  - `prompts/system_prompt.md` 第 14 到 22 行：7 条规则是给模型的指令；README 的概括漏了几个限定。
+- 监工没有不同意的定级。P0 当场在对话里告诉了用户，同时派返工（`brief_rework1.md`）；P0 关掉之前不合并。
+- 18:48 派返工，19:00 执行者交付，提交 `9616c97`。抽查：
+
+| # | 做了什么 | 看到什么 | 对不对得上 |
+|---|---|---|---|
+| 1 | `git diff --quiet 129243c..HEAD` 查不许动的文件（数据、工作流、提示词、`scoring.js`、夹具、`case_spec.json`、`retest/`、`rescore/results.json`、两份判读、各份简报、`check_readme.py` 等） | 退出 0（没动）。动了 12 个文件：README、合同、分镜、8 个证据文件、`check_data.py` | 对得上 |
+| 2 | `scripts/check_data.py` 的改动 | 只有第 126 行的一行注释 | 对得上 |
+| 3 | 本机检查按退出码看：红线两种模式、`check_data.py`、`check_readme.py`、`check_scorer.py`、`check_review.py`、`check_prompt.py`、`check_segments.py`、两份 `check_judging.py` | 10 条都退出 0 | 对得上 |
+| 4 | 读 README 的全部改动，四条阻塞项逐条对第 2 点核到的事实 | 工具出错优先、之后才做 5 项检查；`tool_calls` 成功、失败、整步出错各记什么；拒绝消息哪几条是固定文字、哪几条带匹配到的编号；`scored_at` 同一个整秒才相同；7 条规则写成"The prompt asks the agent to …"，补了三处限定，另写明工作流硬性转人工的 4 种和 E-018 的覆盖缺口 | 和导出一致 |
+| 5 | 执行者自己另找出来改的 7 处，监工用脚本读导出核了其中新写进 README 的事实 | `search_faq` 的 `limit` 是 10，演示常见问题每个主题最多 2 行；`Claude Model` 的输出上限在注入模型故障时是 -1，否则 1024；`Mark Processed` 的 `alwaysOutputData` 是 true；`Select Emails` 加 `inject_tool_fault`、`inject_model_fault` 两个标记；`Updated One Row?` 的条件是更新节点报回恰好 1 项且编号、新状态等相符；S4 三轮里只有第 1 轮 E-018 调了 `lookup_order`，第 2、3 轮和复测都没调；两次重评相隔 12 秒 | 和 README 新写的一致 |
+| 6 | 读合同的改动 | 5.1、5.7 两处旧句加了"预期、草稿、日志都相同时"的条件；5.5 那条改成"日期名单发现不了"；第 10 节拒绝页那句照导出改窄 | 和返工说明一致 |
+| 7 | 读分镜的改动 | 准备第 5 步让录的人记下用哪一条草稿；镜头 8、9 都指记下的那一条；镜头 4 在 E-001 已批过时只看标题和正文，字幕改成两种情况都成立的一句 | 对得上 |
+
+没抽查的：`readme_claims.md`、`readme_numbers.md` 逐行；`export.md`、`acceptance.md`、`rescore/notes.md` 的改动；换收件入口那一段（执行者只在导出上静态走过，没有搭过）。留给复核。
