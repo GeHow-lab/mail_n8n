@@ -155,3 +155,17 @@
   - README 第 149 行"step 2 writes to the same tables"：监工没有对各步写哪些表。导出里第 2 步写 `demo_drafts`、`demo_run_log`、`demo_inbox`，不写 `demo_test_results`。
 - 监工这次对着导出核了三条的事实（`Updated One Row?` 的完整条件；三个工作流里每个数据表节点的操作和表名；四种转人工的分支），写了 `brief_rework2.md`：每一处给定好的句子，执行者照抄，不再新写别的句子。
 - P0 当场在对话里告诉了用户。
+
+## 9. 第 2 次返工的抽查（19:18 到 19:19）
+
+执行者 19:18 交付，提交 `f8d25c7`。
+
+| # | 做了什么 | 看到什么 | 对不对得上 |
+|---|---|---|---|
+| 1 | 看动了哪些文件；`git diff --quiet 2816d7a..HEAD` 查 `prompts/`、`workflows/`、`scripts/`、`data/`、`docs/`、`retest/`、`rescore/`、`rework1.md`、`acceptance.md`、`export.md`、`reviews/` 等 | 只动了 5 个文件：`README.md`、`readme_claims.md`、`readme_numbers.md`、`readme_check.md`、新建的 `rework2.md`。别的退出 0（没动） | 对得上 |
+| 2 | 读 README 的改动 | 第 62、74、75、77、149 行换成了 `brief_rework2.md` 里定好的句子，逐字相同；没有别的改动 | 对得上 |
+| 3 | 本机检查按退出码看：红线两种模式、`check_data.py`、`check_readme.py`、`check_scorer.py`、`check_review.py`、`check_prompt.py`、`check_segments.py`、两份 `check_judging.py` | 10 条都退出 0 | 对得上 |
+| 4 | 第 74 行新加的那句再对一遍导出里"更新报回 0 行"的情况 | `Update Draft` 的 `alwaysOutputData` 是 true，`Updated One Row?` 只执行一次：报回 0 行时仍会走到判断，条件不成立，接 `Message Not Updated`；它只连 `Show Result`，不连 `Write Log` | 和新句子一致 |
+| 5 | 第 149 行里"重置把收件表每一行改回 pending"再对一遍 | `Reset Inbox` 的筛选是 `run_id` 为空或不为空（任一成立），等于每一行；写 `status` = `pending`、`run_id` 清空 | 和句子一致 |
+
+没抽查的：两张出处表里依据一栏的新文字。留给复核。
