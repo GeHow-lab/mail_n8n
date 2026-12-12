@@ -1,0 +1,133 @@
+# S6（第一段）导出说明
+
+**结论：`workflows/` 下四份导出都是 n8n 里现在的版本。** 本阶段只重新导出了 `workflows/02_test_scorer.json`（第 0 步改了一句便签）；`01`、`03`、`99` 三份没动。用每个工作流最后一次取回的原始内容重跑脱敏脚本，四份都和仓库文件逐字节相同（第 2 节）。最后一次取回的原始内容里，四个工作流的 `active` 都是 `false`，发布状态都是 `not_published`，`activeVersionId` 都为空：都没有发布（第 3 节）。四份导出的 `pinData` 都是 `{}`。
+
+| 导出 | 节点 | sha256 | 最后一次取回的原始内容（`.local/raw/s6/`，不进 git） |
+|---|---|---|---|
+| `workflows/01_triage_and_draft.json` | 26（21 个功能节点、5 张便签） | `8041406e93b73739de32ff60707b598a963547318e0035a7d5df739cd59c2ab6` | `01.retest_after.get_workflow_details.json`（11:11:52 取，评分之后） |
+| `workflows/02_test_scorer.json` | 17（14 个功能节点、3 张便签） | `4f9c31c43809b8c3126d7475be140fbc7233251c7ec065f77f2282aee44c81a6` | `02.retest_after.get_workflow_details.json`（11:11:53 取，评分之后） |
+| `workflows/03_draft_review.json` | 18（17 个功能节点、1 张便签） | `66fe6bdc8652e5014097ab98b9407932bbdbfe52a23f0938bdfdf70ead5377e1` | `03.s6_start.get_workflow_details.json`（11:06:28 取，本阶段只读这一次） |
+| `workflows/99_spike.json` | 5（5 个功能节点、0 张便签） | `550e7c487eeb2c8ae2152990f17079338f7e584f48257e6f7af1c168a1e85c8e` | `99.s6_start.get_workflow_details.json`（11:06:29 取，本阶段只读这一次） |
+
+时间是 2026-12-12 的 UTC 时间（`n8n_writes.md`）。节点数取自脱敏脚本的输出（第 2 节），功能节点和便签的分法同 `evidence/S5/export.md`。
+
+## 1. 各份导出走了哪几步
+
+- `02 Test Scorer`：第 0 步。W1 `update_workflow` 改便签 `Note Scoring` 的一句 → `get_workflow_details` 取回（`02.s6_step0`）→ `python3 scripts/sanitize_export.py .local/raw/s6/02.s6_step0.get_workflow_details.json workflows/02_test_scorer.json` → `python3 scripts/check_scorer.py` 退出 0 → `evidence/S4/diff_exports.py` 比改前改后，只差这张便签的 `content`。步骤和输出原文在 `step0.md` 第 3 到 5 节，导出随第 0 步的提交（`0ce0903`）进了仓库。复测之前（`02.retest_before`）和两次评分之后（`02.retest_after`）各取一次，脱敏后都和这份导出逐字节相同（`freeze_check.md`）。
+- `01 Triage & Draft`：第一段不动导出（简报第 2 节）。开工时（`01.s6_start`）、复测之前（`01.retest_before`）、两次评分之后（`01.retest_after`）各取一次，脱敏后都和导出逐字节相同（`step0.md` 第 1 节、`freeze_check.md`）。
+- `03 Draft Review`、`99 Spike`：开工时各只读一次，脱敏后和导出逐字节相同，按简报第 3 节第 1 点不重新导出（`step0.md` 第 1 节）。
+
+## 2. 脱敏脚本的输出（最后一次取回的原始内容）
+
+命令（`<tmp>` 是 `mktemp -d` 建的系统临时目录，四份各跑一次）：
+
+```
+python3 scripts/sanitize_export.py .local/raw/s6/<原始内容> <tmp>/<导出文件名> ; echo "exit=$?"
+cmp <tmp>/<导出文件名> workflows/<导出文件名> && echo "cmp: identical"
+```
+
+输出原文：
+
+```
+== 01.retest_after -> 01_triage_and_draft
+节点数：原始 26，脱敏后 26
+节点名一致：是
+  - Run Triage
+  - Triage Agent
+  - Claude Model
+  - lookup_order
+  - search_faq
+  - Triage Output
+  - Test Settings
+  - Read Pending Emails
+  - Select Emails
+  - Next Email
+  - Pre-check
+  - Pre-check OK?
+  - Agent Result
+  - Agent Error Result
+  - Pre-check Result
+  - Triage Result
+  - Write Draft
+  - Write Log
+  - Mark Processed
+  - Note Input 1
+  - Note Core
+  - Note Output
+  - Note Log
+  - Note Input 2
+  - All Done
+  - Start Run
+已写入 <tmp>/01_triage_and_draft.json
+exit=0
+cmp: identical
+== 02.retest_after -> 02_test_scorer
+节点数：原始 17，脱敏后 17
+节点名一致：是
+  - Run Scorer
+  - Scorer Settings
+  - Check Run Id
+  - Read Expected
+  - Read Drafts
+  - Read Run Log
+  - Score Batch
+  - Write Results
+  - Summary
+  - Reset Demo Data?
+  - Reset Inbox
+  - Delete All Drafts
+  - Delete All Run Log Rows
+  - Delete All Test Results
+  - Note Entries
+  - Note Reset
+  - Note Scoring
+已写入 <tmp>/02_test_scorer.json
+exit=0
+cmp: identical
+== 03.s6_start -> 03_draft_review
+节点数：原始 18，脱敏后 18
+节点名一致：是
+  - Review Form
+  - Show Result
+  - Read Input
+  - Check Input
+  - Find Draft
+  - Count Matches
+  - Check Draft
+  - Update Draft
+  - Updated One Row?
+  - Write Log
+  - Message Done
+  - Message Missing Id
+  - Message Unknown Decision
+  - Message Not Found
+  - Message More Than One
+  - Message Not Pending
+  - Message Not Updated
+  - Note Review
+已写入 <tmp>/03_draft_review.json
+exit=0
+cmp: identical
+== 99.s6_start -> 99_spike
+节点数：原始 5，脱敏后 5
+节点名一致：是
+  - Start Spike
+  - Spike Agent
+  - Claude Model
+  - Look Up Order
+  - Probe Agent Output
+已写入 <tmp>/99_spike.json
+exit=0
+cmp: identical
+```
+
+## 3. 最后一次取回的原始内容里的发布状态
+
+| 工作流 | 原始内容 | `active` | `publicationStatus.status` | `activeVersionId` | `updatedAt` |
+|---|---|---|---|---|---|
+| `01 Triage & Draft` | `01.retest_after` | `false` | `not_published` | 空 | 2026-12-11T22:09:31Z |
+| `02 Test Scorer` | `02.retest_after` | `false` | `not_published` | 空 | 2026-12-12T11:07:11Z（W1 写便签的时间） |
+| `03 Draft Review` | `03.s6_start` | `false` | `not_published` | 空 | 2026-12-12T01:46:20Z |
+| `99 Spike` | `99.s6_start` | `false` | `not_published` | 空 | 2026-12-12T01:11:50Z |
+
+`01` 的更新时间在复测前后都没变：执行工作流不改工作流本身。`03`、`99` 是开工时读的，本阶段之后没再读（简报第 3 节第 1 点"各只读取一次"），本阶段也没有对它们做任何写操作或执行（`n8n_writes.md`）。
