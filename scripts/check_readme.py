@@ -14,7 +14,8 @@ usage: python3 scripts/check_readme.py [README.md] [evidence/S6/readme_numbers.m
                                                                    after DECISIONS D-024)
       <!-- cost:start --> ... <!-- cost:end -->                     from evidence/S6/retest2/tokens.json
     All are generated again here and must equal the README text character for character. The two files of the
-    earlier run must be about the same run_id, and it must not be the final run's run_id.
+    earlier run must be about the same run_id, and it must not be the final run's run_id. The token file must be
+    about the final run: its run_id must equal the run_id of evidence/S6/retest2/results.json.
     --write puts the generated text into the README instead of checking it.
 (b) Every other line, after removing fenced code blocks, text in inline backticks, a leading ordered-list
     number ("1.") and link targets ("](...)"), that still holds an Arabic digit must be a row of the table in
@@ -98,9 +99,10 @@ def main():
         res = json.load(open(RESULTS, encoding="utf-8"))
         first = json.load(open(EARLIER, encoding="utf-8"))
         again = json.load(open(EARLIER_RESCORED, encoding="utf-8"))
+        tok = json.load(open(TOKENS, encoding="utf-8"))
         blocks = {"test-results": test_results_block(res),
                   "earlier-run": earlier_run_block(first, again),
-                  "cost": cost_block(json.load(open(TOKENS, encoding="utf-8")))}
+                  "cost": cost_block(tok)}
         numbers = open(numbers_path, encoding="utf-8").read().split("\n")
     except (OSError, ValueError, KeyError) as e:
         print("cannot read: %s" % e)
@@ -111,6 +113,9 @@ def main():
                         % (again["run_id"], first["run_id"]))
     if first["run_id"] == res["run_id"]:
         problems.append("the earlier run has the final run's run_id: %s" % first["run_id"])
+    if tok.get("run_id") != res["run_id"]:
+        problems.append("tokens.json is about another run than retest2/results.json: %s, %s"
+                        % (tok.get("run_id"), res["run_id"]))
     for name, body in blocks.items():
         pat = re.compile(r"(<!-- %s:start -->\n)(.*?)(\n<!-- %s:end -->)" % (name, name), re.S)
         found = pat.findall(text)

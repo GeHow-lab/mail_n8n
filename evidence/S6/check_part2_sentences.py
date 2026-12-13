@@ -7,6 +7,8 @@ usage: python3 evidence/S6/check_part2_sentences.py   (run from the repo root; P
 For each code block (a) to (e) of section 4.2: counts how often its text occurs in README.md (must be once).
 For (e) only the part before the bracket "[" is looked for; the bracket is filled by the executor.
 For (a) and (c), which replace whole paragraphs, also checks that the README line equals the block.
+(a) is checked with the reset sentence replaced as evidence/S6/brief_rework3.md section 3 item 1 fixes it: the
+first two ``...`` spans of that item are the old and the new sentence; the old one must occur once in block (a).
 Exit 0: all found once (and (a), (c) equal whole lines); 1 otherwise.
 """
 import re
@@ -15,12 +17,20 @@ import sys
 brief = open('evidence/S6/brief_rerun_part2.md', encoding='utf-8').read()
 sec = brief[brief.index('### 4.2'):brief.index('### 4.3')]
 blocks = re.findall(r'\*\*\((\w)\)\*\*.*?```\n(.*?)\n```', sec, re.S)
+rw3 = open('evidence/S6/brief_rework3.md', encoding='utf-8').read()
+rw3 = rw3[rw3.index('## 3.'):rw3.index('## 4.')]
+old_reset, new_reset = re.findall(r'``(.+?)``', rw3)[:2]
 lines = open('README.md', encoding='utf-8').read().split('\n')
 readme = '\n'.join(lines)
 bad = 0
 for name, text in blocks:
     if name == 'e':
         text = text[:text.index(' [')]
+    if name == 'a':
+        if text.count(old_reset) != 1:
+            print('(a) the reset sentence of brief_rework3.md section 3 occurs %d time(s) in the block' % text.count(old_reset))
+            bad += 1
+        text = text.replace(old_reset, new_reset)
     n = readme.count(text)
     where = [i + 1 for i, l in enumerate(lines) if text in l]
     whole = ''

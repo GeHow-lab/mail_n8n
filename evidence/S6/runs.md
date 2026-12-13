@@ -9,7 +9,7 @@
 | # | 时间 | 工作流 | 用途 | 处理了哪几封 | 参数 | 固定数据 | 结果 | 模型轮数 | 输入 token | 输出 token |
 |---|---|---|---|---|---|---|---|---|---|---|
 | #1 | 2026-12-12 11:08:12 | `02 Test Scorer` | 重置（复测第 1 步） | 无 | 钉住：`run_id` 空，`reset_demo_data` = `true` | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（11:08:13 结束）；If 走 true 输出，只有四个重置节点运行；读回四张表：收件表 20 行 `pending`、`run_id` 空，另三张 0 行（`reset.md`） | 0 | 0 | 0 |
-| #2 | 2026-12-12 11:08:40 | `01 Triage & Draft` | 最终复测：整套 20 封（整套测试的最后一个名额） | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空；快照和导出逐字节相同（`freeze_check.md`） | 无（`execute_workflow`，manual） | 成功（11:09:36 结束，约 56 秒）；批次号 `R-20261212T110840Z-aa75da75`；草稿 20 行、日志 20 行、收件表 20 行 `processed`（`retest/rows.md`） | 38 | 133727 | 7939 |
+| #2 | 2026-12-12 11:08:40 | `01 Triage & Draft` | 12 月 12 日那一轮（当时叫最终复测）：整套 20 封（当时是整套测试的最后一个名额） | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空；快照和导出逐字节相同（`freeze_check.md`） | 无（`execute_workflow`，manual） | 成功（11:09:36 结束，约 56 秒）；批次号 `R-20261212T110840Z-aa75da75`；草稿 20 行、日志 20 行、收件表 20 行 `processed`（`retest/rows.md`） | 38 | 133727 | 7939 |
 | #3 | 2026-12-12 11:10:53 | `02 Test Scorer` | 评分：复测第一次 | 20 封 | 钉住：`run_id` = 复测的批次号，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（11:10:55 结束）；`demo_test_results` 加 20 行，`scored_at` 2026-12-12T11:10:55Z；重置节点没运行（`reset.md`）；结果见 `retest/results.json` | 0 | 0 | 0 |
 | #4 | 2026-12-12 11:11:00 | `02 Test Scorer` | 评分：复测第二次 | 20 封 | 同 #3 | 同 #3 | 成功（11:11:00 结束）；`demo_test_results` 再加 20 行，`scored_at` 2026-12-12T11:11:00Z；和 #3、本机三份逐列相同（`retest/results.json`） | 0 | 0 | 0 |
 
@@ -36,7 +36,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | #7 | 2026-12-13 13:21:18 | `02 Test Scorer` | 重置 | 无 | 钉住：`run_id` 空，`reset_demo_data` = `true`（同 #1） | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（13:21:19 结束）；If 走 true 输出，只有四个重置节点运行；读回四张表：收件表 20 行 `pending`、`run_id` 空，另三张 0 行（`retest2/reset.md`） | 0 | 0 | 0 |
 | #8 | 2026-12-13 13:21:49 | `01 Triage & Draft` | D-025 重跑：整套 20 封（第 5 轮整轮） | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空；快照和导出逐字节相同（`retest2/freeze_check.md`） | 无（`execute_workflow`，manual） | 成功（13:22:43 结束，约 55 秒）；批次号 `R-20261213T132149Z-6e14075c`；草稿 20 行、日志 20 行、收件表 20 行 `processed`（`retest2/rows.md`） | 37 | 129901 | 7777 |
-| #9 | 2026-12-13 13:23:27 | `02 Test Scorer` | 评分（n8n 里只这 1 次） | 20 封 | 钉住：`run_id` = `R-20261213T132149Z-6e14075c`，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（13:23:29 结束）；`demo_test_results` 加 20 行，`scored_at` 2026-12-13T13:23:29Z；重置节点没运行（`retest2/reset.md`）；五项 20 / 20，和本机那 1 次逐列相同（`retest2/results.json`） | 0 | 0 | 0 |
+| #9 | 2026-12-13 13:23:27 | `02 Test Scorer` | 评分（n8n 里只这 1 次） | 20 封 | 钉住：`run_id` = `R-20261213T132149Z-6e14075c`，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（13:23:29 结束）；`demo_test_results` 加 20 行，`scored_at` 2026-12-13T13:23:29Z；重置节点没运行（`retest2/reset.md`）；五项 20 / 20，和本机那 1 次逐列相同（`retest2/results_d025.json`） | 0 | 0 | 0 |
 
 没有执行 `03 Draft Review`、`99 Spike`。做完之后按工作流 ID 查执行列表：`02` 从 2026-12-13 13:14 起只有 #7、#9；`01` 只有 #8；`03`、`99 Spike` 从 2026-12-12 18:06 起没有执行（`n8n_writes.md` 第 4 节）。token 按模型轮汇总在 `retest2/tokens.json`（`retest2/sum_tokens.py`）。
 

@@ -8,7 +8,7 @@
 
 - `test-results`：从 `evidence/S6/retest2/results.json` 生成（最终复测，12 月 13 日那一批；数取第 2 次 n8n 评分，即 D-026 之后那一次）。第一行 "all 3 results agree" 取 `n8n_and_local_agree` 和 `n8n_scorings_1_and_2_identical` 都为真；"3" 是 n8n 评分次数加本机 1 次。
 - `earlier-run`（替换原来的 `first-scoring`）：从 `evidence/S6/retest/results.json`（当时的预期）和 `evidence/S6/rescore/results.json`（D-024 改后的预期重评）生成。两个文件的批次号必须相同，而且不能是最终复测的批次号，不然报错。
-- `cost`：从 `evidence/S6/retest2/tokens.json` 生成。块里的说明句没变（"in the final full run"）。
+- `cost`：从 `evidence/S6/retest2/tokens.json` 生成。块里的说明句没变（"in the final full run"）。第 3 次返工（`brief_rework3.md` 第 6 节第 9 条）加了一条：`tokens.json` 的 `run_id` 必须等于 `retest2/results.json` 的 `run_id`，不等就报问题、退出 1；带 `--write` 时也先核这一条，不等就不写 README。
 
 检查 (b) 没变：生成块之外带阿拉伯数字的行都要在 `readme_numbers.md` 里，出处不空。
 
@@ -25,9 +25,9 @@ problems: 0
 exit=0
 ```
 
-## 3. 6 个坏样本
+## 3. 7 个坏样本
 
-放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。都是把交付的文件复制一份，用 Python 做一处字符串替换生成的；生成时断言了被替换的原文在文件里恰好出现 1 次。换成 12 月 13 日这一批以后照现在的文件重做：1 到 3 和以前的做法相同（数换成这一批的），4 改结果表，5、6 对着 `earlier-run` 块。
+放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第 3 次返工时 README 改了两句（`rework3.md`），1 到 6 照同样的做法从现在的文件重做了一遍，输出和第二步时逐字相同；7 是这一次加的。都是把交付的文件复制一份，用 Python 做一处字符串替换生成的；生成时断言了被替换的原文在文件里恰好出现 1 次。换成 12 月 13 日这一批以后照现在的文件重做：1 到 3 和以前的做法相同（数换成这一批的），4 改结果表，5、6 对着 `earlier-run` 块。
 
 | 坏样本 | 怎么生成的 | 命令 | 退出码 |
 |---|---|---|---|
@@ -37,6 +37,7 @@ exit=0
 | 4 `bad4_README.md` | 测试结果表合计一行，`must_not_include` 的 `**20**` 改成 `**19**` | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad4_README.md evidence/S6/readme_numbers.md` | 1 |
 | 5 `bad5_README.md` | `earlier-run` 块里 `` `must_not_include` 19 of 20, all 4 checks 19 of 20 `` 改成两个 `20 of 20` | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad5_README.md evidence/S6/readme_numbers.md` | 1 |
 | 6 `bad6_README.md` | 把 `earlier-run` 块（两行注释和中间的一段）整个删掉 | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad6_README.md evidence/S6/readme_numbers.md` | 1 |
+| 7 `bad7_repo/` | 临时目录里放一份副本：`README.md`、`scripts/check_readme.py`、`evidence/S6/readme_numbers.md` 和三个结果文件照原样复制，只有 `evidence/S6/retest2/tokens.json` 换成 `evidence/S6/retest/tokens.json`（12 月 12 日那一批的） | 在副本目录里先 `python3 scripts/check_readme.py --write`，再 `python3 scripts/check_readme.py` | 都是 1；`--write` 没有改副本里的 README（`cmp` 和仓库的相同） |
 
 坏样本 1 的输出：
 
@@ -98,7 +99,28 @@ problems: 1
 exit=1
 ```
 
-6 个坏样本都退出 1，交付的 README 退出 0。别的输入不保证（简报第 0 节第 5 点）。
+坏样本 7 的输出（先 `--write`，再检查）：
+
+```
+generated blocks: 3 checked
+README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+PROBLEM tokens.json is about another run than retest2/results.json: R-20261212T110840Z-aa75da75, R-20261213T132149Z-6e14075c
+problems: 1
+exit=1
+```
+
+```
+generated blocks: 3 checked
+README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+PROBLEM tokens.json is about another run than retest2/results.json: R-20261212T110840Z-aa75da75, R-20261213T132149Z-6e14075c
+PROBLEM block cost: differs from what results.json / tokens.json give
+problems: 2
+exit=1
+```
+
+对照：同一份副本换回改之前的脚本（`ebb564a` 的 `check_readme.py`），`--write` 退出 0，把 12 月 12 日那一批的 token 数（输入 133727）写进了副本的 README，再检查也是 `problems: 0`。这就是审查第 4 轮第 9 条说的漏洞。
+
+7 个坏样本都退出 1，交付的 README 退出 0。别的输入不保证（简报第 0 节第 5 点）。
 
 ## 4. 生成块的文字和说明里的样子对得上
 
@@ -106,10 +128,10 @@ exit=1
 
 ## 5. 监工定的 5 处句子逐字照抄
 
-命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同）
+命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找）
 
 ```
-(a) 1274 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
+(a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
 (b) 306 chars, found 1 time(s) in README.md, line [78]
 (c) 910 chars, found 1 time(s) in README.md, line [162]; whole line equal: yes, line 162
 (d) 214 chars, found 1 time(s) in README.md, line [171]

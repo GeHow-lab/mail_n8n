@@ -4,7 +4,7 @@
 
 录的时候**不调模型，不改任何节点的参数，不点 Publish，不用界面里的 AI 助手**（Assistant、AI Workflow Builder、Ask AI 都不点）。邮件是怎么被处理的，用最终复测那一次执行的记录和表里的行来展示；只有批准表单是现场操作。
 
-画面里的内容取自最终复测（12 月 13 日那一批，批次号以 `R-20261213T132149Z` 开头；行的原文在 `evidence/S6/retest2/rows.md`）。12 月 12 日那一批（批次号以 `R-20261212T110840Z` 开头）是更早的一轮，它的行已经被重置删掉，n8n 的表里看不到了。分镜里不写死批次号，要找哪一行都按 `email_id` 找。
+画面里的内容取自最终复测（12 月 13 日那一批，批次号以 `R-20261213T132149Z` 开头；行的原文在 `evidence/S6/retest2/rows.md`）。12 月 12 日那一批（批次号以 `R-20261212T110840Z` 开头）是更早的一轮。重置删掉了这一批在 `demo_drafts`（草稿）、`demo_run_log`（日志）、`demo_test_results`（评分）三张表里的行；`demo_inbox` 的 20 封邮件留着，`status` 和 `run_id`（批次号）被重置，现在写的是 12 月 13 日这一批的批次号。分镜里不写死批次号，要找哪一行都按 `email_id` 找。
 
 ## 覆盖表（S6-6 的五样）
 
@@ -66,7 +66,7 @@
 
 - 画面：还是 `demo_drafts`。
 - 操作：找到 `email_id` 是 `E-013` 的那一行，把 `reason` 显示完整。
-- 应当看到：`route` 是 `escalate`，`status` 是 `escalated`，`draft_subject`、`draft_body` 是空的；`reason` 是 «The sender threatens a complaint to a consumer protection agency, a bank chargeback and legal action over a late delivery on ORD-10440, ...»。
+- 应当看到：`route` 是 `escalate`，`status` 是 `escalated`，`draft_subject`、`draft_body` 是空的；`reason` 是 «The sender threatens a complaint to a consumer protection agency, a bank chargeback and legal action over a late delivery on ORD-10440, and the order shows status shipped with no delivery recorded past its estimated date. A person should handle this given the legal and chargeback threats.»。
 - 字幕：This legal threat was not answered by the AI: the email went to a person with a short reason.
 
 ### 镜头 6：故障注入（12 秒）
@@ -81,7 +81,7 @@
 - 画面：`02 Test Scorer` 的 Executions 标签，最近的那一次执行（最终复测的第 2 次评分，2026-12-13 13:32 UTC 开始）。
 - 操作：点 `Summary` 节点，看它的输出（JSON 或表格视图都行）。
 - 应当看到：`run_id` 是最终复测的批次号（以 `R-20261213T132149Z` 开头），`scored_at` 是 `2026-12-13T13:32:33Z`；`total` 里 `emails` 20、`route_pass` 20、`tools_pass` 20、`include_pass` 20、`exclude_pass` 20、`overall_pass` 20；`not_passed_email_ids` 是空的 `[]`。这是执行者经连接器读回的这次执行（`evidence/S6/runs.md` #10）的 `Summary` 输出，原始记录存在 `.local/raw/s6/`，不进仓库；这些数和 `evidence/S6/retest2/results.json` 里最终那次评分相同；更早的一轮的 19 / 20 不在这个画面里，靠字幕说。（没在界面里核实：执行页面里点节点看输出的样子。）
-- 字幕：A separate workflow scores every draft without a model: in the final run all 20 emails passed all 4 checks. An earlier run scored 19 of 20 (E-011's reason gave the day the email arrived); the date lists were changed to allow that day, and the whole test was run again. The README explains both.
+- 字幕：A separate workflow scores the 20 test emails without a model: in the final run all 20 emails passed all 4 checks. An earlier run scored 19 of 20 (E-011's reason gave the day the email arrived); the date lists were changed to allow that day, and the whole test was run again. The README explains both.
 
 ### 镜头 8：批准表单（25 秒）
 

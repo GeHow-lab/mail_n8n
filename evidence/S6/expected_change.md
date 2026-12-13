@@ -215,6 +215,8 @@ D-024 和 D-025 两次加起来，和复测第一次评分用的预期（提交 
 
 这 6 个文件整份恢复成提交 `7812467` 的内容，`git diff 7812467 -- <这 6 个文件>` 没有输出：`data/demo_expected.csv`、`scripts/case_spec.json`、`scripts/check_data.py`（包括第 126 行的注释）、`scripts/scoring_fixtures.json`（夹具回到 165 个：base 20，violation 99，limitation 23，boundary 23；`E-018-boundary-email-date` 回到 `E-018.T6-v-email-date`，`E-018-limit-order-eta-date` 去掉）、`docs/contract.md`、`evidence/S1/coverage.md`。`docs/review_checklist.md` 在 D-025 时就没变，现在也没变。
 
+第 3 次返工（`brief_rework3.md` 第 2 节）之后，上面 6 个文件里有 2 个和 `7812467` 不再逐字节相同：`docs/contract.md` 第 155、256 行和 `scripts/scoring_fixtures.json` 里 `E-011-boundary-retest-draft` 的 `proves`，把 "the final retest" 改成 12 月 12 日那一批的叫法，共 3 处，夹具的输入、预期和评分逻辑没动；其余 4 个文件仍逐字节相同。`git diff 7812467` 的输出在 `rework3.md` 第 2 节。
+
 `evidence/S6/expected_change_table.py` 不用改：`a575ad4` 里加的"可以带一个提交号"留着，不带参数比现在的 CSV，退出 0（37 格）；带 `a575ad4` 生成 D-025 那一节的 39 格表，带 `7812467` 和不带参数的输出逐字节相同。命令和输出在 `retest2/checks.md` 的 D-026 一节。
 
 n8n 里：D-024 建的那张表（D-025 时改名成 `demo_retired_s6b_expected`）改名回 `demo_expected`，D-025 建的那张改名成 `demo_retired_s6c_expected`，没有新建表（`n8n_writes.md` 的 D-026 一节）。
