@@ -279,3 +279,19 @@ P2、P3：第 5 条（历史段落的旧叫法和指错的结果文件）、第 
 
 返工说明 `evidence/S6/brief_rework3.md`：README 两处、分镜字幕、合同和夹具三处由监工定句子（这次每一句都对了导出里对应的节点和两批的行）；小结、观察记录、验收文件由执行者照事实改，并要求改完 `grep` 自查。
 
+## 16. 第 3 次返工的抽查（2026-12-13 14:27 到 14:35）
+
+执行者 14:27 UTC 前后交付（提交 `83cb6aa`，19 个文件；记录在 `evidence/S6/rework3.md`）。中间问过一次：合同第 256 行的批次号带反引号时 `check_data.py` 退出 1（合同 5.3、5.5 两节里反引号中带数字的写法会被当成认值例子）。监工回：这一行批次号不加反引号，其余照定好的句子；第 155 行和夹具照抄不变。
+
+监工核了什么（脚本放在本会话的临时目录，不进仓库）：
+
+1. **定好的句子逐字。** README 讲重置的一句、已知局限第 2 条最后两句、分镜镜头 7 的字幕，各在文件里恰好出现 1 次；旧的写法（"from the n8n tables"、"Not seen in the earlier full run or the final run."、"scores every draft"）都没有了。合同第 155 行、第 256 行（批次号不带反引号的版本）、夹具 `E-011-boundary-retest-draft` 的 `proves` 都换成了 12 月 12 日那一批的叫法；这两个文件里不再有 "final retest"。
+2. **和 `7812467` 的差别。** `git diff --numstat 7812467 -- docs/contract.md scripts/scoring_fixtures.json`：合同 2 行、夹具 1 行，正好三处。另外 4 个文件（`data/demo_expected.csv`、`scripts/case_spec.json`、`scripts/check_data.py`、`evidence/S1/coverage.md`）`git diff --quiet 7812467` 都退出 0。夹具里的理由和 `retest/rows.json` 的 E-011 逐字相同，和 `retest2/rows.json` 的不同。
+3. **上次漏读的两处这次读全了。** `retest2/summary.md` 的"清单的结果"和"按这一轮算的验收"两节、`acceptance.md` 的总表和 S6-3 一节、第 0 节保证的第 4 点、最后两条注。S4-2 只对机器能判的两条写满足；清单写的是执行者 119 条 pass（标了单方）、审查者 118 条 pass 和 1 条 fail（E-015.R3）、不一致的条目、用户裁定还没有、S6-3 的最后结论等裁定。没有哪一句在裁定之前说清单整体通过。生成器的数是从两份判读文件读的；重新生成以后工作区没有变化。
+4. **分镜。** 镜头 5 的 «» 里是这一批 E-013 理由的全文，和 `retest2/rows.json` 逐字相同。第 7 行讲重置的话分清了删行的三张表和收件表。分镜里共 8 段 «»：6 段在这一批的行里逐字找得到；另 2 段是表单结束页的标题和正文（正文里的 "..." 代替草稿编号，分镜自己注明了，对的是 `workflows/03_draft_review.json` 里那句带表达式的文字）。
+5. **退出码。** `check_readme`、`check_scorer`、`check_prompt`、`check_segments`、`check_review`、`check_data`、两份 `check_judging`、`make_round_summary`、`check_part2_sentences`、红线自检两种模式，12 条都退出 0。第 7 个坏样本监工自己复现了一遍：`git archive` 出一份副本，把 `retest2/tokens.json` 换成 `retest/tokens.json`，`check_readme.py` 退出 1（报两个文件的批次号不一致），带 `--write` 也退出 1，README 没有被改写。
+6. **又找出一处同类的旧称。** `evidence/S6/n8n_writes.md` 第 15 行（#2）还写着"最终复测"。审查第 5 条没点到这一行，执行者的自查也没扫这个文件，是监工用 `grep` 找出来的。14:29 UTC 让执行者补了（提交 `709ba3c`，只改这一行和 `rework3.md` 里的一行记录）。之后监工再扫一遍：`evidence/S6` 里（各份简报、返工记录、`retest/`、`rescore/` 除外）不带 12 月 13 日标记的"最终复测"只剩 `readme_check.md` 第 10 行和 `runs.md` 第 47 行，两处指的都是 12 月 13 日这一批。
+
+没核的：`readme_claims.md`、`readme_numbers.md` 里跟着改的抄本只靠 `check_readme.py` 退出 0（它核出处表的"README 原文"一格等于 README 的行，不核"依据"一格写得对不对）；另外 6 个坏样本没重做，按 `readme_check.md` 的记录；`retest2/scripts_diff.md` 新加的 253 行没读；`rework3.md` 只读了第 2 节、第 6 节的第 5 条、第 8、9 节。`retest/`、`rescore/` 两个目录是 12 月 12 日那一批当时的记录，里面的"最终复测"是当时的叫法，没让改。
+
+第 6 条（归监工，`HANDOFF.md`）在 `26aa14e` 已改；这次顺手把 HANDOFF 里两段过时的现状（n8n 里表的现状、花费）换成 12 月 13 日之后的。

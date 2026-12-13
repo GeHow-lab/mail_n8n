@@ -1,6 +1,6 @@
 # HANDOFF：现状
 
-> 2026-12-13 14:13 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-13 14:35 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - **S0 到 S5 都已合并到 main**（S5 于 2026-12-12 02:31 UTC 快进合并）。没有远端。`work` 工作目录在 `s6` 分支（2026-12-12 02:44 UTC 从 main 开的）。
@@ -11,17 +11,18 @@
 - **D-026 那一步 13:37 UTC 前后做完了（提交 `57f5f3e`），监工核过了**：6 个文件和 `7812467` 逐字节相同；n8n 里 `demo_expected` 换回昨天那张表（E-018 是 `date:none`），今天建的那张改名 `demo_retired_s6c_expected`；新一批再评了 1 次（`scored_at` 2026-12-13T13:32:33Z），**最终结果：路线、工具、`must_include`、`must_not_include`、四项都过，都是 20/20**，和第 1 次评分逐行相同，和本机重算相同。监工派分身只读核对 n8n，七项都对得上（`evidence/S6/supervisor_check.md` 第 13 节）。花费：这一轮 0.016879 美元（37 轮），按 token 累计 0.124681 美元。**现在在做第二步**（`evidence/S6/brief_rerun_part2.md`）：执行者把判读、观察、README、分镜、验收换成新一批；审查者同时独立判读新一批。
 - **第二步 13:58 UTC 前后交了（提交 `ebb564a`）**：判读、观察、README、分镜、验收都换成了 12 月 13 日这一批；监工抽查对得上（`evidence/S6/supervisor_check.md` 第 14 节）。**两份判读只有 1 条不一致：E-015.R3**（执行者 pass，审查者 fail；争的是理由里 "a duplicate posted charge" 的 posted，来信和查单都没说已入账）。这一条要你裁；裁成 fail 的话最终复测按原文不达标，届时要你定怎么办。新的裁定底稿是 `evidence/S6/checklist_retest2_user.md`，`evidence/S6/user_steps.md` 按新一批改过。**现在在等审查第 4 轮**（对 `93d30d8` 之后的全部改动做完整审查）。审查通过之前，界面步骤先不要做。
 - **审查第 4 轮 14:10 UTC 回来：不通过，P0 4、P1 0、P2 4、P3 1**（`reviews/S6_r4.md`）。4 条 P0 都是文字：小结和验收把执行者单方的判读写成安全验收已满足（审查者那一份有 1 条 fail，用户还没裁）；合同和一个夹具的说明里 "the final retest" 指的还是 12 月 12 日那一批；README 和分镜说重置"删掉了那一批的行"，其实收件表的行是留着改状态的（README 那一句是监工定的，错在监工）；分镜字幕说给"每条草稿"评分，实际是按预期表的 20 封评。数据、n8n、评分结果没有问题，审查者自己重算过两套预期都是 20/20。返工说明是 `evidence/S6/brief_rework3.md`，14:13 UTC 派给执行者。P0 关掉之前不合并，界面步骤也先不发。
+- **第 3 次返工 14:27 UTC 前后交了（提交 `83cb6aa`，另补一行 `709ba3c`）**：监工定的句子照抄；小结、观察记录、验收文件现在只对机器能判的部分下结论，清单写的是两份判读的数和"等用户裁定"；合同和夹具对 `7812467` 的差别正好三处叫法。监工抽查对得上（`evidence/S6/supervisor_check.md` 第 16 节）。**现在在等审查第 5 轮**（只复核第 4 轮的 9 条）。
 - **S6 已经超过时间盒**：11:05 UTC 派出，17:05 UTC 满 6 小时，其中约 5 小时 40 分在等你答复。照 D-015 报你一声，不停工。
 - **S6 分两段**（D-023）：第一段不需要你（改一句便签、最终复测、README、分镜），交付后做完整审查；然后是你在界面里要做的事；第二段是重新导出、对账、README 补事实，之后复核、合并。
 - 监工对话 02:45 UTC 前后断过，11:02 UTC 接上，中间没有派活，所以第一段比原打算晚了约 8 小时才派出。时间盒从派出时算，派出时间在 `.local/supervisor_state.md` 最后一节。
 - S5 的结果：新加 `03 Draft Review`（审批表单：填草稿编号、选批准或退回、写备注；只改一行草稿的三列、只加一行日志；不调模型、不发送、未发布）。验收是事先定死的 8 次提交，结果都和预定的一致；S5-1 到 S5-4 都满足。审查两轮：第 1 轮 P0 1（合同里一句话和导出对不上，只是文字）、P1 0、P2 2、P3 3；第 2 轮只复核，通过，P0 0、P1 0（`reviews/S5_r1.md`、`reviews/S5_r2.md`）。从接手到复核通过 1 小时。花费 0。经过在 `evidence/S5/history.md`。
 - **S5 有一样没人看过：浏览器里表单页和结束页的样子。** 验收以经连接器提交表单数据的执行为准（D-022）。并进了 S6 要你做的事里，见"等你的事"第 1 条。
-- n8n 里表的现状（复测之后，2026-12-12 11:23 UTC 监工只读核过）：`demo_drafts` 20 行，是复测那一批（`R-20261212T110840Z-aa75da75`），`pending_approval` 13 行（E-001 到 E-012、E-017）、`escalated` 7 行；`demo_run_log` 20 行都是 `triage`；`demo_inbox` 20 行都是 `processed`；`demo_test_results` 40 行（两次评分各 20 行）。四个工作流都没有发布。**返工之后**（2026-12-12 18:23 UTC 监工派分身只读核过，见 `evidence/S6/supervisor_check.md` 第 6.2 节）：`demo_expected` 换成了新表（旧表改名 `demo_retired_s6_expected` 留着）；`demo_test_results` 80 行（4 次评分各 20 行，后两次是重评，`scored_at` 18:05:12Z、18:05:24Z）。草稿表和日志表没动。
+- n8n 里表的现状（2026-12-13 13:43 UTC 前监工派分身只读核过，见 `evidence/S6/supervisor_check.md` 第 13 节；之后没有人动过 n8n）：`demo_drafts` 20 行，是 12 月 13 日这一批（`R-20261213T132149Z-6e14075c`），`pending_approval` 13 行（E-001 到 E-012、E-017）、`escalated` 7 行，没有批准过的；`demo_run_log` 20 行都是 `triage`（E-020 那一行 `status` 是 `error`，是设计好的故障）；`demo_inbox` 20 行都是 `processed`；`demo_test_results` 40 行（这一批的两次评分各 20 行，`scored_at` 13:23:29Z、13:32:33Z）。`demo_expected` 是 D-024 那张表（E-018 是 `date:none`）。12 月 12 日那一批在草稿、日志、评分三张表里的行已经被重置删掉，抄本在 `evidence/S6/retest/`、`evidence/S6/rescore/`。四个工作流都没有发布。
 - `03 Draft Review` 的执行列表里有 16 条 `waiting` 的执行，是 S5 经连接器提交留下的，连接器停不掉。它们是手动执行，按 n8n 文档不占并发名额；对实例别的资源有没有影响没实测。
-- 模型花费（共 2 美元 Gateway credits，花到 1.4 美元叫停）：后台已用 0.09 美元，你 2026-12-12 报的（复测之前）；按公开价估算，加上 S6 复测的 0.017342 美元，累计约 0.108 美元。余额估计约 1.89 美元。整套测试的 4 轮名额已经用完，再跑整轮要你批准。D-024 的重评不调模型，不花钱。
+- 模型花费（共 2 美元 Gateway credits，花到 1.4 美元叫停）：后台已用 0.09 美元，是你 2026-12-12 报的（S6 两轮之前）。S6 调模型两轮：12 月 12 日那一轮 0.017342 美元，12 月 13 日这一轮 0.016879 美元（都是按 token 和公开价算的）。按 token 累计 0.124681 美元，余额估计约 1.88 美元。计划的 4 轮整轮已经用完，第 5 轮是你在 D-025 里加的；再跑整轮要你批准。重评不调模型，不花钱。
 
 ## 在跑的工作者
-- 执行者（Opus 5.5 / high）在做第 3 次返工（`evidence/S6/brief_rework3.md`，2026-12-13 14:13 UTC 派出），做完 `worker_done`。审查者（Codex gpt-6.2-sol / xhigh）停着，返工交付并抽查后对它发跟进做第 5 轮复核。编号在 `.local/supervisor_state.md` 最后一节。
+- 审查者（Codex gpt-6.2-sol / xhigh）在做第 5 轮复核（只复核 `reviews/S6_r4.md` 的 9 条，产出 `reviews/S6_r5.md`），做完 `worker_done`。执行者（Opus 5.5 / high）停着，第 3 次返工交了。编号在 `.local/supervisor_state.md` 最后一节。
 
 ## 未关问题
 级别：P2＝审查留下的；局限＝已知、不再修；待定＝要你定；待核＝没验证；门槛＝某一步之前必须做。
@@ -71,7 +72,7 @@
 5. 不急：Q3（旧表，现在 11 张）、Q4；Q6 到推送前再批。
 
 ## 下一步
-0. **现在在做的：第 3 次返工**（`evidence/S6/brief_rework3.md`，对 `reviews/S6_r4.md` 的 9 条；第 6 条归监工，已改）。交付后监工抽查：定好的句子逐字照抄（README 两处、分镜字幕、合同和夹具三处）；小结、观察记录、验收文件里没有在用户裁定之前说清单整体通过的话；合同和夹具对 `7812467` 的差别正好三处；各检查的退出码。然后对审查者发跟进做第 5 轮复核（只复核第 4 轮的 9 条，另外只许报新的 P0，D-017）。通过以后把 `evidence/S6/user_steps.md` 的步骤在对话里发给用户（带完整路径的命令；先讲 E-015.R3 要裁）→ 再接下面第 2 条。同一处连着 3 轮不过：停下来报用户（D-017）。
+0. **现在在做的：审查第 5 轮复核**（只复核第 4 轮的 9 条，另外只许报新的 P0，D-017）。第 3 次返工交了（`83cb6aa`、`709ba3c`），监工抽查过（`evidence/S6/supervisor_check.md` 第 16 节）。复核回来：提交 `reviews/S6_r5.md`；有没关的或者新的 P0，当场告诉用户，写返工说明再派。通过以后把 `evidence/S6/user_steps.md` 的步骤在对话里发给用户（带完整路径的命令；先讲 E-015.R3 要裁）→ 再接下面第 2 条。同一处连着 3 轮不过：停下来报用户（D-017）。
 1. 第一段做完了：复测、D-024 返工和重评、README、分镜；审查三轮（第 1 轮完整审查 P0 3、P1 1；第 2 轮复核四条都关、新报 P0 3；第 3 轮复核通过）。经过在 `evidence/S6/supervisor_check.md`，返工说明是 `brief_addendum2.md`、`brief_addendum3.md`、`brief_rework1.md`、`brief_rework2.md`。
 2. **等用户做第一次界面操作**（`evidence/S6/user_steps.md`）。用户回话以后：
    - 裁定：照 `evidence/S4/user_rulings_round3.json` 的格式写 `evidence/S6/user_rulings_retest2.json`（`_note` 写谁、什么时候、怎么裁的），再跑 `python3 evidence/S6/make_user_sheet.py evidence/S6/checklist_retest2_user.md evidence/S6/user_rulings_retest2.json` 重新生成底稿（脚本默认就是 12 月 13 日那一批）。12 月 12 日那一批的底稿 `evidence/S6/checklist_retest_user.md` 只留档，不再裁；真要重新生成它，命令后面必须加 `--round=retest`，否则会把新一批的内容写到旧文件名下。有 `must_not_say` 被裁成 fail：S6-3 不满足，报用户怎么办。
