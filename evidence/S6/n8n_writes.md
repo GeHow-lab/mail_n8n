@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | 11:07:10 | W1 | `update_workflow` | `02 Test Scorer` | 第 0 步：1 个 `setNodeParameter`，改便签 `Note Scoring` 的 `content` 里的一句（`step0.md` 第 3 节）。`versionName`、`versionDescription` 没填 |
 | 11:08:12 | #1 | `test_workflow` | `02 Test Scorer` | 重置：钉住 `run_id` 空、`reset_demo_data` = `true`。`demo_inbox` 改回 `pending`，删光 `demo_drafts`、`demo_run_log`、`demo_test_results` 的行（`reset.md`） |
-| 11:08:40 | #2 | `execute_workflow` | `01 Triage & Draft` | 最终复测：处理 20 封，调模型。写 `demo_drafts` 20 行、`demo_run_log` 20 行，`demo_inbox` 20 行改成 `processed`（`runs.md`、`retest/rows.md`） |
+| 11:08:40 | #2 | `execute_workflow` | `01 Triage & Draft` | 12 月 12 日那一轮（当时叫最终复测）：处理 20 封，调模型。写 `demo_drafts` 20 行、`demo_run_log` 20 行，`demo_inbox` 20 行改成 `processed`（`runs.md`、`retest/rows.md`） |
 | 11:10:53 | #3 | `test_workflow` | `02 Test Scorer` | 评分第一次：钉住 `run_id` = 复测的批次号、`reset_demo_data` = `false`。`demo_test_results` 加 20 行 |
 | 11:10:59 | #4 | `test_workflow` | `02 Test Scorer` | 评分第二次：同 #3。`demo_test_results` 再加 20 行（执行记录里的开始时间是 11:11:00） |
 
