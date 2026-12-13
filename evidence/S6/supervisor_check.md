@@ -355,3 +355,26 @@ P1：小结的生成器 `evidence/S6/retest2/make_round_summary.py` 不校验裁
 审查者另外点了一处笔误（范围外的观察）：D-027 里引用计划的分级定义写成了 4.3，实际在 3.3（4.3 是红线清单）。监工改了。
 
 返工说明 `evidence/S6/brief_rework4.md`：只改生成器（该裁的条目由两份判读算；底稿要和它对得上；值只认 `pass`、`fail`、`待裁定`；该裁的都裁了才下结论；通过数和失败数各自数），6 项自测，`summary.md` 的内容不应该变。
+
+## 21. 第 4 次返工的抽查（2026-12-13 16:21 到 16:22）
+
+执行者 16:21 UTC 前后交付（提交 `1c882b0`，5 个文件：生成器、`scripts_diff.md`、`rework4.md`、`acceptance.md` 加一条和检查表一行、`redlines.md`），没有提问。`git diff --stat 58d273c..1c882b0` 里没有 README、`docs/`、`scripts/`、`data/`、`prompts/`、`workflows/`、`summary.md`、裁定文件、底稿。
+
+监工在临时目录里各放一份 `git archive HEAD` 的副本，把说明第 2 节的 6 项都复现了一遍（脚本不进仓库）：
+
+| 项 | 怎么改的副本 | 退出码 | 结果 |
+|---|---|---|---|
+| 1 | 不改 | 0 | `summary.md` 和提交的逐字节相同 |
+| 2 | 底稿和 `notes.md` 换成 `944bba3` 的，删掉裁定 JSON | 0 | `summary.md` 和 `944bba3` 的那份逐字节相同 |
+| 3 | 底稿和 JSON 里 E-015.R3 都改成 `faill` | 1 | 报出这一条和这个值；`summary.md` 没被改写 |
+| 4 | E-013.R1 从底稿和 JSON 里都删掉 | 1 | 报底稿里少了该裁的 E-013.R1；`summary.md` 没被改写 |
+| 5 | E-013.R1 在底稿里改成"待裁定"，从 JSON 里删掉 | 0 | 生成"已裁定 28 条，待裁定 1 条"的写法，S4-2 的清单部分不下结论，没有 S6-3 那一行 |
+| 6 | 只把 JSON 里 E-015.R3 改成 `pass` | 1 | 报底稿和 JSON 在 E-015.R3 上不一致；`summary.md` 没被改写 |
+
+第 2 项监工第一次做的时候只换了底稿、没换 `notes.md`，结果和 `944bba3` 的不同；原因是小结把 `notes.md` 的内容整段收了进去，而 `notes.md` 在第二段上半改过。连 `notes.md` 一起换成 `944bba3` 的以后逐字节相同（执行者在 `rework4.md` 里也是这样做的）。
+
+第 5 项的副本里，收进小结的 `notes.md` 那几段仍写着"用户裁了这 29 条"，和上半截的"待裁定 1 条"对不上。这是监工造的假情况（`notes.md` 是手写的观察记录，生成器只照收），不是生成器的毛病；真要撤回一条裁定，`notes.md` 得跟着手改。
+
+按退出码又跑了一遍：`check_readme`、`check_scorer`、`check_prompt`、`check_segments`、`check_review`、`check_data`、两份 `check_judging`、`make_round_summary`、`check_part2_sentences`、红线自检两种模式，12 条都退出 0，跑完工作区没有变化。
+
+没核的：生成器的新代码没逐行读（看的是它在 6 种副本上的行为）；执行者另外做的 4 项（只有 JSON 写成 `faill`、JSON 多一条不该裁的、底稿重复一行、两份判读一致但不是 `pass` / `fail`）没复现；`check_readme.py` 的 9 个坏样本这次没人重跑（README 和脚本没改）。
