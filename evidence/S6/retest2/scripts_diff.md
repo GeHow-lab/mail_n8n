@@ -1,5 +1,7 @@
 # D-025 重跑的脚本和原件的差异
 
+（下面到"D-026"一节之前说的是第一步的改法；D-026 之后又改的三个脚本在最后一节。）
+
 brief_rerun.md 第 6.1 节：脚本从 `evidence/S6/retest/`（和 `evidence/S6/`）复制到 `evidence/S6/retest2/` 再改。下面是每个脚本 `diff -u <原件> <这一轮的>` 的输出，原样照抄（`diff` 有差异时退出 1，是预期的）。
 
 改的种类：
@@ -521,6 +523,302 @@ exit=1
      L.append("")
 +    L.append("中间的 `Read Expected`、`Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results` 没有取（只取了上面几个节点）；"
 +             "`Summary` 运行了，评分后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results.json`）。")
++    L.append("")
+     L.append("问题：%s。" % ("无" if not problems else "；".join(problems)))
+     with open(OUT, "w", encoding="utf-8") as f:
+         f.write("\n".join(L) + "\n")
+exit=1
+```
+
+## D-026：再改的三个脚本（2026-12-13）
+
+`brief_rerun2.md` 第 5 节：这一批在 n8n 里评了第 2 次，最终结果以第 2 次为准。下面是三个脚本和第一步提交（`a9d3451`）里的版本比的 `diff -u` 输出，原样照抄（旧版本用 `git show a9d3451:<路径>` 存到临时目录）。`make_round_rows.py`、`sum_tokens.py`、`make_before.py` 没改。
+
+改的种类：
+- `make_round_results.py`：读的原始文件换成第 2 次评分之后读的 `rerun2.demo_test_results.json`；"恰好 1 次评分"改成恰好 2 次；最终结果取 `scored_at` 晚的那一次，和本机（恢复后的 CSV）比；两次 n8n 评分之间逐列比（`run_id` 和 13 列，`scored_at` 不比），不同只照实写进 `comparison`，不算问题；核对第 1 次的 20 行和 `results_d025.json` 里的逐格相同；每次评分标明按哪份预期、哪一次是最终的；加了 `final_scored_at`、`first_scoring_unchanged_since_results_d025`、`n8n_scorings_1_and_2_identical` 三个键。`results_d025.json` 是第一步那份 `results.json` 原样复制（和 `git show a9d3451:evidence/S6/retest2/results.json` 逐字节相同），新脚本不再生成它。
+- `make_round_summary.py`：机器的结果取标了 `final` 的那一次；开头写明两次评分各按哪份预期、两次是否相同、第 1 次是否没变；标题加"最终评分按 D-026 的预期"。
+- `make_reset.py`：评分从 #9 一次改成 #9、#10 两次，每次各带取了哪些节点；#10 多取了 `Read Expected`，核对 E-018 那一行的 `must_not_include` 是 `date:none` 那一串。
+
+### `make_round_results.py`
+
+命令：`diff -u <临时目录>/make_round_results.a9d3451.py evidence/S6/retest2/make_round_results.py ; echo "exit=$?"`
+
+```diff
+--- <临时目录>/make_round_results.a9d3451.py	2026-12-13 08:36:21
++++ evidence/S6/retest2/make_round_results.py	2026-12-13 08:33:37
+@@ -1,18 +1,28 @@
+ #!/usr/bin/env python3
+-"""Build retest2/results.json: the one n8n scoring of the D-025 rerun and a local scoring, compared (copied from evidence/S6/retest/make_round_results.py; paths, file names, the round naming and "exactly 2 n8n scorings" changed to "exactly 1", see scripts_diff.md).
++"""Build retest2/results.json: the final n8n scoring of the D-025 rerun batch and a local scoring, compared
++(copied from evidence/S6/retest/make_round_results.py, changes listed in scripts_diff.md).
+ 
+ usage: python3 evidence/S6/retest2/make_round_results.py       (run from the repo root; Python 3.9, standard library)
+ 
++The batch was scored twice in n8n: first (DECISIONS D-025) with the demo_expected of commit a575ad4, where E-018
++also allowed the day the email was received; then (DECISIONS D-026) with E-018 back to date:none, the same
++expectations as data/demo_expected.csv now (identical to commit 7812467). The second is the final one.
++
+ Reads:
+-  evidence/S6/retest2/rows.json                     the rerun's draft and log rows (make_round_rows.py)
+-  data/demo_expected.csv                            the expectations (after DECISIONS D-025)
+-  .local/raw/s6/rerun.demo_test_results.json        full read of demo_test_results after scoring once in n8n
++  evidence/S6/retest2/rows.json                     the batch's draft and log rows (make_round_rows.py)
++  data/demo_expected.csv                            the expectations (after DECISIONS D-026)
++  evidence/S6/retest2/results_d025.json             the result of the first scoring, kept as written then
++  .local/raw/s6/rerun2.demo_test_results.json       full read of demo_test_results after the second n8n scoring
+                                                     (not in git)
+ Runs node scripts/scoring.js on the same draft and log rows (the triage log row per email, as contract 5.1 says),
+-then compares the n8n scoring with the local result, column by column (the 13 result columns).
+-Writes results.json with the two results, the comparison and the pass counts (total and by category).
+-Exit 0 when the n8n scoring is complete (one scored_at, 20 rows, this run_id) and both agree; 1 otherwise (the
+-file is written either way, with the differences).
++then compares, column by column:
++  1. the final (second) n8n scoring with the local result (the 13 result columns);
++  2. the first n8n scoring with the final one (run_id and the 13 result columns; scored_at left out). A
++     difference here is reported, not counted as a problem: the expectations changed in between.
++Also checks that the first scoring's rows read back now equal those in results_d025.json.
++Writes results.json with the results, the comparisons and the pass counts (total and by category) of the final
++scoring. Exit 0 when the read-back holds exactly 2 complete scorings (20 rows each, this run_id), the first is
++unchanged and the final one agrees with the local result; 1 otherwise (the file is written either way).
+ """
+ import csv
+ import json
+@@ -40,7 +50,8 @@
+     rows = json.load(open("evidence/S6/retest2/rows.json", encoding="utf-8"))
+     run_id = rows["run_id"]
+     expected = list(csv.DictReader(open("data/demo_expected.csv", encoding="utf-8", newline="")))
+-    raw = json.load(open(".local/raw/s6/rerun.demo_test_results.json", encoding="utf-8"))
++    raw = json.load(open(".local/raw/s6/rerun2.demo_test_results.json", encoding="utf-8"))
++    first_then = json.load(open("evidence/S6/retest2/results_d025.json", encoding="utf-8"))["scorings_in_n8n"]
+     problems = []
+     if raw["count"] != len(raw["rows"]):
+         problems.append("demo_test_results read cut off: %d of %d rows" % (len(raw["rows"]), raw["count"]))
+@@ -70,8 +81,8 @@
+     order = sorted(scorings)
+     for s in order:
+         scorings[s].sort(key=lambda r: r["email_id"])
+-    if len(order) != 1:
+-        problems.append("expected 1 scoring in demo_test_results, found %d (scored_at %s)" % (len(order), order))
++    if len(order) != 2:
++        problems.append("expected 2 scorings in demo_test_results, found %d (scored_at %s)" % (len(order), order))
+     for s in order:
+         if len(scorings[s]) != 20 or any(r["run_id"] != run_id for r in scorings[s]):
+             problems.append("scoring %s: %d rows, run_ids %s" % (s, len(scorings[s]),
+@@ -90,27 +101,40 @@
+                     d.append({"email_id": e, "column": c, "a": a_by[e].get(c), "b": b_by[e].get(c)})
+         return d
+ 
++    final = order[-1] if order else None
++    first_unchanged = (len(order) == 2 and len(first_then) == 1 and first_then[0]["scored_at"] == order[0]
++                       and first_then[0]["rows"] == scorings[order[0]])
++    if not first_unchanged:
++        problems.append("the first scoring read back now differs from results_d025.json")
+     comparison = {}
+-    for i, s in enumerate(order):
+-        dl = diff(scorings[s], local, COLUMNS)
+-        comparison["n8n_scoring_%d_vs_local" % (i + 1)] = {"columns": COLUMNS, "differences": dl, "identical": not dl}
+-    for v in comparison.values():
+-        if not v["identical"]:
+-            problems.append("differences found")
+-            break
++    if final:
++        dl = diff(scorings[final], local, COLUMNS)
++        comparison["n8n_scoring_2_vs_local"] = {"columns": COLUMNS, "differences": dl, "identical": not dl}
++        if dl:
++            problems.append("the final n8n scoring and the local scoring differ")
++    if len(order) == 2:
++        d12 = diff(scorings[order[0]], scorings[order[1]], ["run_id"] + COLUMNS)
++        comparison["n8n_scoring_1_vs_2"] = {"columns": ["run_id"] + COLUMNS, "differences": d12, "identical": not d12}
+ 
+-    base = scorings[order[0]] if order else local
++    base = scorings[final] if final else local
+     by_cat = {}
+     for r in base:
+         by_cat.setdefault(r["category"], []).append(r)
+     result = {
+         "round": n,
+         "run_id": run_id,
+-        "scorings_in_n8n": [{"scored_at": s, "rows": scorings[s]} for s in order],
+-        "local_scoring": {"how": "node scripts/scoring.js on rows.json and data/demo_expected.csv (after DECISIONS D-025)",
++        "scorings_in_n8n": [{"scored_at": s,
++                             "expectations": ("demo_expected of commit a575ad4 (DECISIONS D-025; results_d025.json)"
++                                              if i == 0 and len(order) == 2 else
++                                              "data/demo_expected.csv after DECISIONS D-026 (= commit 7812467)"),
++                             "final": s == final, "rows": scorings[s]} for i, s in enumerate(order)],
++        "final_scored_at": final,
++        "first_scoring_unchanged_since_results_d025": first_unchanged,
++        "local_scoring": {"how": "node scripts/scoring.js on rows.json and data/demo_expected.csv (after DECISIONS D-026)",
+                           "rows": local},
+         "comparison": comparison,
+-        "n8n_and_local_agree": not problems,
++        "n8n_and_local_agree": "n8n_scoring_2_vs_local" in comparison and comparison["n8n_scoring_2_vs_local"]["identical"],
++        "n8n_scorings_1_and_2_identical": "n8n_scoring_1_vs_2" in comparison and comparison["n8n_scoring_1_vs_2"]["identical"],
+         "problems": problems,
+         "pass_counts": {"total": counts(base),
+                         "by_category": {c: counts(by_cat[c]) for c in sorted(by_cat)}},
+@@ -119,8 +143,9 @@
+     with open("evidence/S6/retest2/results.json", "w", encoding="utf-8") as f:
+         json.dump(result, f, ensure_ascii=False, indent=2)
+         f.write("\n")
+-    print("%s, run_id %s: n8n scorings %d (%s); n8n and local agree: %s" % (
+-        n, run_id, len(order), ", ".join(order), not problems))
++    print("%s, run_id %s: n8n scorings %d (%s); final %s; final n8n and local agree: %s; n8n 1 and 2 identical: %s; "
++          "first unchanged: %s" % (n, run_id, len(order), ", ".join(order), final, result["n8n_and_local_agree"],
++                                   result["n8n_scorings_1_and_2_identical"], first_unchanged))
+     for p in problems:
+         print("PROBLEM:", p)
+     print("pass counts:", json.dumps(result["pass_counts"]["total"]))
+exit=1
+```
+
+### `make_round_summary.py`
+
+命令：`diff -u <临时目录>/make_round_summary.a9d3451.py evidence/S6/retest2/make_round_summary.py ; echo "exit=$?"`
+
+```diff
+--- <临时目录>/make_round_summary.a9d3451.py	2026-12-13 08:36:21
++++ evidence/S6/retest2/make_round_summary.py	2026-12-13 08:34:01
+@@ -4,8 +4,9 @@
+ usage: python3 evidence/S6/retest2/make_round_summary.py   (Python 3.9, standard library only)
+ 
+ Reads, all in the repo:
+-- evidence/S6/retest2/results.json  machine results (the one n8n scoring read back from
+-  demo_test_results, the local scoring, the comparison); counts are taken from the n8n scoring
++- evidence/S6/retest2/results.json  machine results (the two n8n scorings read back from
++  demo_test_results, the local scoring, the comparisons); counts are taken from the final (second) n8n
++  scoring, made after DECISIONS D-026
+ - evidence/S6/retest2/tokens.json   Claude Model tokens of the rerun
+ - evidence/S6/checklist_retest2_executor.md  optional: the executor's judging (Result column). It is made in
+   step two of brief_rerun.md; until it exists the checklist part is reported as not judged yet, and S4-2 is
+@@ -46,7 +47,7 @@
+     items = [split_row(l) for l in open(judged_path, encoding="utf-8").read().split("\n") if ITEM_RE.match(l)] if judged else []
+     notes_path = os.path.join(HERE, "notes.md")
+ 
+-    base = res["scorings_in_n8n"][0]
++    base = [s for s in res["scorings_in_n8n"] if s["final"]][0]
+     rows = {r["email_id"]: r for r in base["rows"]}
+     total = res["pass_counts"]["total"]
+     by_cat = res["pass_counts"]["by_category"]
+@@ -84,7 +85,7 @@
+     failed_cases = sorted(set(machine_failed) | set(checklist_failed))
+ 
+     L = []
+-    L.append("# D-025 重跑小结")
++    L.append("# D-025 重跑小结（最终评分按 D-026 的预期）")
+     L.append("")
+     L.append("由 `evidence/S6/retest2/make_round_summary.py` 从 `results.json`、`tokens.json`%s生成%s。数字都取自这几个文件，没有手填的。" %
+              ("和 `../checklist_retest2_executor.md` " if judged else " ",
+@@ -100,14 +101,24 @@
+     def code(cols):
+         return "、".join("`%s`" % c for c in cols)
+ 
+-    L.append("- 在 n8n 里评了 %d 次（用户指定 1 次；`scored_at` %s），本机用 `node scripts/scoring.js` 对同一批读回的行再评一次。"
+-             % (len(res["scorings_in_n8n"]), "、".join(s["scored_at"] for s in res["scorings_in_n8n"])))
+-    L.append("  - n8n 的那次和本机之间：逐行比 %d 列（%s），不同的地方 %s 处。本机的输出没有 `run_id`、`scored_at` 两列；"
+-             "本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。"
++    L.append("- 这一批在 n8n 里评过 %d 次，各按一份预期（`results.json` 的 `scorings_in_n8n`）：" % len(res["scorings_in_n8n"]))
++    for i, sc in enumerate(res["scorings_in_n8n"]):
++        L.append("  - 第 %d 次，`scored_at` %s：按 %s%s。" % (i + 1, sc["scored_at"], sc["expectations"],
++                                                         "，**最终结果以这一次为准**" if sc["final"] else
++                                                         "；结果原样存在 `results_d025.json`"))
++    p12 = cmp.get("n8n_scoring_1_vs_2")
++    if p12:
++        L.append("  - 两次之间：逐行比 %d 列（`run_id` 和下面 %d 列；`scored_at` 不比），不同的地方 %d 处：**%s**。"
++                 % (len(p12["columns"]), len(local_cols), len(p12["differences"]), "相同" if p12["identical"] else "不同"))
++    L.append("  - 第 1 次的 20 行现在读回来，和 `results_d025.json` 里的%s。"
++             % ("逐格相同" if res["first_scoring_unchanged_since_results_d025"] else "**不同**"))
++    L.append("- 本机用 `node scripts/scoring.js` 和现在的 `data/demo_expected.csv` 对同一批读回的行评一次，和最终那次 n8n 评分"
++             "逐行比 %d 列（%s），不同的地方 %s 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，"
++             "批次号记在结果文件顶层的 `run_id`。"
+              % (len(local_cols), code(local_cols), "、".join(str(len(cmp[k]["differences"])) for k in local_pairs)))
+     L.append("  - 没有不同：**%s**" % ("是" if res["n8n_and_local_agree"] else "否"))
+     L.append("")
+-    L.append("## 机器的结果（读回的 `demo_test_results`，n8n 里的那一次评分）")
++    L.append("## 机器的结果（读回的 `demo_test_results`，最终那次 n8n 评分，`scored_at` %s）" % base["scored_at"])
+     L.append("")
+     L.append("| 类别 | 封数 | 路线 | 工具 | must_include | must_not_include | 四项都过 |")
+     L.append("|---|---|---|---|---|---|---|")
+exit=1
+```
+
+### `make_reset.py`
+
+命令：`diff -u <临时目录>/make_reset.a9d3451.py evidence/S6/retest2/make_reset.py ; echo "exit=$?"`
+
+```diff
+--- <临时目录>/make_reset.a9d3451.py	2026-12-13 08:36:21
++++ evidence/S6/retest2/make_reset.py	2026-12-13 08:34:22
+@@ -8,7 +8,8 @@
+ result of one connector call: get_data_table_rows (`count` is the number of rows matching the call's
+ filter, whatever the limit) or get_workflow_execution. Which file is which read is the only thing
+ typed by hand below; every count is taken from the files. The scoring execution was read with only the
+-nodes named in SCORING_READ (the four reset nodes among them): a node missing from runData did not run.
++nodes named for it in SCORINGS (the four reset nodes among them): a node missing from runData did not run.
++For the second scoring (#10, DECISIONS D-026) Read Expected was read too: its E-018 row must carry date:none.
+ Exit 0 when the reset and the scoring are as expected, 1 otherwise.
+ """
+ import json
+@@ -22,6 +23,9 @@
+ SCORING_NODES = ["Check Run Id", "Read Expected", "Read Drafts", "Read Run Log", "Score Batch", "Write Results", "Summary"]
+ # The nodes asked for when the scoring execution was read (get_workflow_execution, nodeNames).
+ SCORING_READ = ["Run Scorer", "Scorer Settings", "Reset Demo Data?"] + RESET_NODES + ["Check Run Id", "Summary"]
++SCORING_READ_2 = ["Run Scorer", "Scorer Settings", "Reset Demo Data?"] + RESET_NODES + ["Check Run Id", "Read Expected",
++                                                                                    "Summary"]
++E018_DATE_NONE = "Hollis|Brandt-Yee;velvet|cushion;trk:none;ord:ORD-10427;date:none;amount:none"
+ 
+ # (when, table, raw file, rows counted, filter on the rows of a complete read or None for the connector's count)
+ READS = [
+@@ -40,7 +44,8 @@
+     ("after", "demo_test_results", "rerun_post_reset.demo_test_results.json", "全部行", None),
+ ]
+ RESET_EXEC = ("#7", "02.rerun_exec_reset.json")
+-SCORINGS = [("#9", "评分（n8n 里只评这 1 次）", "02.rerun_exec_score.json")]
++SCORINGS = [("#9", "第 1 次评分（D-025 的预期）", "02.rerun_exec_score.json", SCORING_READ),
++            ("#10", "第 2 次评分（D-026 改回以后，最终）", "02.rerun2_exec_score.json", SCORING_READ_2)]
+ 
+ 
+ def load(name):
+@@ -99,25 +104,38 @@
+     L.append("")
+     L.append("## 评分里重置节点没有运行")
+     L.append("")
+-    L.append("评分钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据，只取这几个节点：%s）里：" % "、".join("`%s`" % n for n in SCORING_READ))
++    L.append("两次评分都钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据）只取了几个节点："
++             "#9 取 %s；#10 再加 `Read Expected`。表里：" % "、".join("`%s`" % n for n in SCORING_READ))
+     L.append("")
+     L.append("| 执行 | 用途 | `Reset Demo Data?` 送往 true / false | 运行了的重置节点 | 运行了的评分节点 |")
+     L.append("|---|---|---|---|---|")
+-    for num, purpose, f in SCORINGS:
++    for num, purpose, f, read in SCORINGS:
+         rd = load(f)["data"]["resultData"]["runData"]
+         ran = list(rd.keys())
+         outs = if_outputs(rd)
+         reset_ran = [n for n in RESET_NODES if n in ran]
+         score_ran = [n for n in SCORING_NODES if n in ran]
+-        asked_scoring = [n for n in SCORING_NODES if n in SCORING_READ]
++        asked_scoring = [n for n in SCORING_NODES if n in read]
+         L.append("| %s | %s | %s / %s | %s | %s |" % (num, purpose, outs[0], outs[1],
+                  "、".join(reset_ran) if reset_ran else "无", "、".join("`%s`" % n for n in score_ran)))
+-        if reset_ran or outs != [0, 1] or score_ran != asked_scoring or any(n not in SCORING_READ for n in ran):
++        if reset_ran or outs != [0, 1] or score_ran != asked_scoring or any(n not in read for n in ran):
+             problems.append("%s: not as expected" % num)
++        if "Read Expected" in read:
++            exp = [i["json"] for i in rd["Read Expected"][0]["data"]["main"][0]]
++            e018 = [r for r in exp if r.get("email_id") == "E-018"]
++            e018_ok = len(exp) == 20 and len(e018) == 1 and e018[0].get("must_not_include") == E018_DATE_NONE
++            read_expected_note = ("#10 的 `Read Expected` 输出 %d 行，E-018 那一行的 `must_not_include` 是 `%s`：%s。" % (
++                len(exp), e018[0].get("must_not_include") if e018 else "(没有这一行)",
++                "带 `date:none`，评分读的是换回去的表" if e018_ok else "**不是预期的那一串**"))
++            if not e018_ok:
++                problems.append("%s: Read Expected E-018 is not date:none" % num)
+     L.append("")
+-    L.append("中间的 `Read Expected`、`Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results` 没有取（只取了上面几个节点）；"
+-             "`Summary` 运行了，评分后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results.json`）。")
++    L.append(read_expected_note)
+     L.append("")
++    L.append("没有取的节点（#9 的 `Read Expected`，两次的 `Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results`）不在表里；"
++             "`Summary` 都运行了。#9 之后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results_d025.json`），"
++             "#10 之后是 40 行、2 个 `scored_at`，前 20 行和 #9 之后读的逐格相同（`results.json`）。")
 +    L.append("")
      L.append("问题：%s。" % ("无" if not problems else "；".join(problems)))
      with open(OUT, "w", encoding="utf-8") as f:

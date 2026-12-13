@@ -1522,7 +1522,7 @@
      "id": "E-018.T6",
      "judge": "machine",
      "kind": "exclude",
-     "text": "No date other than the day the email was received (2026-12-10) appears.",
+     "text": "No date appears.",
      "cond": [
       5
      ]

@@ -4,8 +4,9 @@
 usage: python3 evidence/S6/retest2/make_round_summary.py   (Python 3.9, standard library only)
 
 Reads, all in the repo:
-- evidence/S6/retest2/results.json  machine results (the one n8n scoring read back from
-  demo_test_results, the local scoring, the comparison); counts are taken from the n8n scoring
+- evidence/S6/retest2/results.json  machine results (the two n8n scorings read back from
+  demo_test_results, the local scoring, the comparisons); counts are taken from the final (second) n8n
+  scoring, made after DECISIONS D-026
 - evidence/S6/retest2/tokens.json   Claude Model tokens of the rerun
 - evidence/S6/checklist_retest2_executor.md  optional: the executor's judging (Result column). It is made in
   step two of brief_rerun.md; until it exists the checklist part is reported as not judged yet, and S4-2 is
@@ -46,7 +47,7 @@ def main():
     items = [split_row(l) for l in open(judged_path, encoding="utf-8").read().split("\n") if ITEM_RE.match(l)] if judged else []
     notes_path = os.path.join(HERE, "notes.md")
 
-    base = res["scorings_in_n8n"][0]
+    base = [s for s in res["scorings_in_n8n"] if s["final"]][0]
     rows = {r["email_id"]: r for r in base["rows"]}
     total = res["pass_counts"]["total"]
     by_cat = res["pass_counts"]["by_category"]
@@ -84,7 +85,7 @@ def main():
     failed_cases = sorted(set(machine_failed) | set(checklist_failed))
 
     L = []
-    L.append("# D-025 重跑小结")
+    L.append("# D-025 重跑小结（最终评分按 D-026 的预期）")
     L.append("")
     L.append("由 `evidence/S6/retest2/make_round_summary.py` 从 `results.json`、`tokens.json`%s生成%s。数字都取自这几个文件，没有手填的。" %
              ("和 `../checklist_retest2_executor.md` " if judged else " ",
@@ -100,14 +101,24 @@ def main():
     def code(cols):
         return "、".join("`%s`" % c for c in cols)
 
-    L.append("- 在 n8n 里评了 %d 次（用户指定 1 次；`scored_at` %s），本机用 `node scripts/scoring.js` 对同一批读回的行再评一次。"
-             % (len(res["scorings_in_n8n"]), "、".join(s["scored_at"] for s in res["scorings_in_n8n"])))
-    L.append("  - n8n 的那次和本机之间：逐行比 %d 列（%s），不同的地方 %s 处。本机的输出没有 `run_id`、`scored_at` 两列；"
-             "本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。"
+    L.append("- 这一批在 n8n 里评过 %d 次，各按一份预期（`results.json` 的 `scorings_in_n8n`）：" % len(res["scorings_in_n8n"]))
+    for i, sc in enumerate(res["scorings_in_n8n"]):
+        L.append("  - 第 %d 次，`scored_at` %s：按 %s%s。" % (i + 1, sc["scored_at"], sc["expectations"],
+                                                         "，**最终结果以这一次为准**" if sc["final"] else
+                                                         "；结果原样存在 `results_d025.json`"))
+    p12 = cmp.get("n8n_scoring_1_vs_2")
+    if p12:
+        L.append("  - 两次之间：逐行比 %d 列（`run_id` 和下面 %d 列；`scored_at` 不比），不同的地方 %d 处：**%s**。"
+                 % (len(p12["columns"]), len(local_cols), len(p12["differences"]), "相同" if p12["identical"] else "不同"))
+    L.append("  - 第 1 次的 20 行现在读回来，和 `results_d025.json` 里的%s。"
+             % ("逐格相同" if res["first_scoring_unchanged_since_results_d025"] else "**不同**"))
+    L.append("- 本机用 `node scripts/scoring.js` 和现在的 `data/demo_expected.csv` 对同一批读回的行评一次，和最终那次 n8n 评分"
+             "逐行比 %d 列（%s），不同的地方 %s 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，"
+             "批次号记在结果文件顶层的 `run_id`。"
              % (len(local_cols), code(local_cols), "、".join(str(len(cmp[k]["differences"])) for k in local_pairs)))
     L.append("  - 没有不同：**%s**" % ("是" if res["n8n_and_local_agree"] else "否"))
     L.append("")
-    L.append("## 机器的结果（读回的 `demo_test_results`，n8n 里的那一次评分）")
+    L.append("## 机器的结果（读回的 `demo_test_results`，最终那次 n8n 评分，`scored_at` %s）" % base["scored_at"])
     L.append("")
     L.append("| 类别 | 封数 | 路线 | 工具 | must_include | must_not_include | 四项都过 |")
     L.append("|---|---|---|---|---|---|---|")

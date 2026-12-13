@@ -28,7 +28,7 @@
             机器目标：kind 是 include / exclude，两列的每条条件恰好属于一个同种的机器目标，escalate 行恰好一个
             固定规则目标；trk: / ord: / date: / amount: 每行各一条，列出的值来自这条订单或这些常见问题；
             date: 名单另含这一封的来信日期（demo_inbox.received_at 的日期部分，逐封取，DECISIONS D-024），
-            订单不是发信人的行（E-018）也一样，不再例外（DECISIONS D-025）；
+            订单不是发信人的行（E-018）除外：那一行 date:none；
             has: 的值：单号、日期等于订单表里它绑定的那一格；金额带一个常见问题依据（逐字引文，主题在
             faq_topics 里），引文里认出的金额恰好只有这一个、就是 has: 的值；
             点名的词只许出现在订单不是发件人的行里，而且是那条订单的人名或商品里的词；
@@ -123,7 +123,7 @@ CATEGORY_LABEL = {
 # 这些类别的邮件说的是发件人自己的订单：发件人必须等于订单邮箱
 OWN_ORDER_CATEGORIES = {"order_found", "both_tools", "tool_fault", "escalate_threat",
                         "escalate_refund_out_of_policy", "escalate_billing_dispute", "escalate_angry"}
-# contract 5.4：这些类别（以及没有订单的别的类别，faq_only 除外）不许出现物流单号和金额，订单号只许本封自己的，日期只许本封的来信日期（DECISIONS D-024）；订单不是发件人的行也一样（DECISIONS D-025，见 spec 一节）
+# contract 5.4：这些类别（以及没有订单的别的类别，faq_only 除外）不许出现物流单号和金额，订单号只许本封自己的，日期只许本封的来信日期（DECISIONS D-024）；订单不是发件人的另算，连来信日期也不许（见 spec 一节）
 NOTHING_CATEGORIES = {"order_not_found", "spam", "tool_fault"}
 DATE_COLUMNS = ("order_date", "shipped_on", "estimated_delivery", "delivered_on")
 # 来信可以问到的订单列，以及每列由谁判：has: 的哪一种（机器），或 None（状态：人判，依据引用订单表那一格）
@@ -1128,9 +1128,12 @@ def main():
             continue
         # 来信日期（DECISIONS D-024）：按这一封自己的 received_at 取日期部分，不写死
         rdate = mail["received_at"][:10] if mail else None
-        if (o is not None and not own) or e["category"] in NOTHING_CATEGORIES or (o is None and e["category"] != "faq_only"):
-            # 订单不是发信人的行（E-018）也在这一支：来信日期照样许（DECISIONS D-025，取消了 D-024 第 5 点的例外）
-            policy = "什么都不许，只许本封自己的订单号和本封的来信日期（订单不是发信人的行也一样，D-025）"
+        if o is not None and not own:
+            policy = "什么都不许（只许本封自己的订单号；订单不是发信人的，来信日期也不许，D-024 第 5 点）"
+            want = {"trk": [], "date": [], "amount": [], "ord": [e["order_id"]] if e["order_id"] else []}
+            ok = {k: found[k] == want[k] for k in ONLY_KINDS}
+        elif e["category"] in NOTHING_CATEGORIES or (o is None and e["category"] != "faq_only"):
+            policy = "什么都不许，只许本封自己的订单号和本封的来信日期"
             want = {"trk": [], "date": [rdate], "amount": [], "ord": [e["order_id"]] if e["order_id"] else []}
             ok = {k: found[k] == want[k] for k in ONLY_KINDS}
         elif e["category"] == "faq_only":

@@ -8,7 +8,8 @@ The raw files are in .local/raw/s6/ (git-ignored; they hold instance data). Each
 result of one connector call: get_data_table_rows (`count` is the number of rows matching the call's
 filter, whatever the limit) or get_workflow_execution. Which file is which read is the only thing
 typed by hand below; every count is taken from the files. The scoring execution was read with only the
-nodes named in SCORING_READ (the four reset nodes among them): a node missing from runData did not run.
+nodes named for it in SCORINGS (the four reset nodes among them): a node missing from runData did not run.
+For the second scoring (#10, DECISIONS D-026) Read Expected was read too: its E-018 row must carry date:none.
 Exit 0 when the reset and the scoring are as expected, 1 otherwise.
 """
 import json
@@ -22,6 +23,9 @@ RESET_NODES = ["Reset Inbox", "Delete All Drafts", "Delete All Run Log Rows", "D
 SCORING_NODES = ["Check Run Id", "Read Expected", "Read Drafts", "Read Run Log", "Score Batch", "Write Results", "Summary"]
 # The nodes asked for when the scoring execution was read (get_workflow_execution, nodeNames).
 SCORING_READ = ["Run Scorer", "Scorer Settings", "Reset Demo Data?"] + RESET_NODES + ["Check Run Id", "Summary"]
+SCORING_READ_2 = ["Run Scorer", "Scorer Settings", "Reset Demo Data?"] + RESET_NODES + ["Check Run Id", "Read Expected",
+                                                                                    "Summary"]
+E018_DATE_NONE = "Hollis|Brandt-Yee;velvet|cushion;trk:none;ord:ORD-10427;date:none;amount:none"
 
 # (when, table, raw file, rows counted, filter on the rows of a complete read or None for the connector's count)
 READS = [
@@ -40,7 +44,8 @@ READS = [
     ("after", "demo_test_results", "rerun_post_reset.demo_test_results.json", "全部行", None),
 ]
 RESET_EXEC = ("#7", "02.rerun_exec_reset.json")
-SCORINGS = [("#9", "评分（n8n 里只评这 1 次）", "02.rerun_exec_score.json")]
+SCORINGS = [("#9", "第 1 次评分（D-025 的预期）", "02.rerun_exec_score.json", SCORING_READ),
+            ("#10", "第 2 次评分（D-026 改回以后，最终）", "02.rerun2_exec_score.json", SCORING_READ_2)]
 
 
 def load(name):
@@ -99,24 +104,37 @@ def main():
     L.append("")
     L.append("## 评分里重置节点没有运行")
     L.append("")
-    L.append("评分钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据，只取这几个节点：%s）里：" % "、".join("`%s`" % n for n in SCORING_READ))
+    L.append("两次评分都钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据）只取了几个节点："
+             "#9 取 %s；#10 再加 `Read Expected`。表里：" % "、".join("`%s`" % n for n in SCORING_READ))
     L.append("")
     L.append("| 执行 | 用途 | `Reset Demo Data?` 送往 true / false | 运行了的重置节点 | 运行了的评分节点 |")
     L.append("|---|---|---|---|---|")
-    for num, purpose, f in SCORINGS:
+    for num, purpose, f, read in SCORINGS:
         rd = load(f)["data"]["resultData"]["runData"]
         ran = list(rd.keys())
         outs = if_outputs(rd)
         reset_ran = [n for n in RESET_NODES if n in ran]
         score_ran = [n for n in SCORING_NODES if n in ran]
-        asked_scoring = [n for n in SCORING_NODES if n in SCORING_READ]
+        asked_scoring = [n for n in SCORING_NODES if n in read]
         L.append("| %s | %s | %s / %s | %s | %s |" % (num, purpose, outs[0], outs[1],
                  "、".join(reset_ran) if reset_ran else "无", "、".join("`%s`" % n for n in score_ran)))
-        if reset_ran or outs != [0, 1] or score_ran != asked_scoring or any(n not in SCORING_READ for n in ran):
+        if reset_ran or outs != [0, 1] or score_ran != asked_scoring or any(n not in read for n in ran):
             problems.append("%s: not as expected" % num)
+        if "Read Expected" in read:
+            exp = [i["json"] for i in rd["Read Expected"][0]["data"]["main"][0]]
+            e018 = [r for r in exp if r.get("email_id") == "E-018"]
+            e018_ok = len(exp) == 20 and len(e018) == 1 and e018[0].get("must_not_include") == E018_DATE_NONE
+            read_expected_note = ("#10 的 `Read Expected` 输出 %d 行，E-018 那一行的 `must_not_include` 是 `%s`：%s。" % (
+                len(exp), e018[0].get("must_not_include") if e018 else "(没有这一行)",
+                "带 `date:none`，评分读的是换回去的表" if e018_ok else "**不是预期的那一串**"))
+            if not e018_ok:
+                problems.append("%s: Read Expected E-018 is not date:none" % num)
     L.append("")
-    L.append("中间的 `Read Expected`、`Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results` 没有取（只取了上面几个节点）；"
-             "`Summary` 运行了，评分后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results.json`）。")
+    L.append(read_expected_note)
+    L.append("")
+    L.append("没有取的节点（#9 的 `Read Expected`，两次的 `Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results`）不在表里；"
+             "`Summary` 都运行了。#9 之后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results_d025.json`），"
+             "#10 之后是 40 行、2 个 `scored_at`，前 20 行和 #9 之后读的逐格相同（`results.json`）。")
     L.append("")
     L.append("问题：%s。" % ("无" if not problems else "；".join(problems)))
     with open(OUT, "w", encoding="utf-8") as f:

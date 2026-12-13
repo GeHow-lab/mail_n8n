@@ -24,12 +24,15 @@
 
 ## 评分里重置节点没有运行
 
-评分钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据，只取这几个节点：`Run Scorer`、`Scorer Settings`、`Reset Demo Data?`、`Reset Inbox`、`Delete All Drafts`、`Delete All Run Log Rows`、`Delete All Test Results`、`Check Run Id`、`Summary`）里：
+两次评分都钉住 `reset_demo_data` = `false`。执行记录（`get_workflow_execution`，带节点数据）只取了几个节点：#9 取 `Run Scorer`、`Scorer Settings`、`Reset Demo Data?`、`Reset Inbox`、`Delete All Drafts`、`Delete All Run Log Rows`、`Delete All Test Results`、`Check Run Id`、`Summary`；#10 再加 `Read Expected`。表里：
 
 | 执行 | 用途 | `Reset Demo Data?` 送往 true / false | 运行了的重置节点 | 运行了的评分节点 |
 |---|---|---|---|---|
-| #9 | 评分（n8n 里只评这 1 次） | 0 / 1 | 无 | `Check Run Id`、`Summary` |
+| #9 | 第 1 次评分（D-025 的预期） | 0 / 1 | 无 | `Check Run Id`、`Summary` |
+| #10 | 第 2 次评分（D-026 改回以后，最终） | 0 / 1 | 无 | `Check Run Id`、`Read Expected`、`Summary` |
 
-中间的 `Read Expected`、`Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results` 没有取（只取了上面几个节点）；`Summary` 运行了，评分后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results.json`）。
+#10 的 `Read Expected` 输出 20 行，E-018 那一行的 `must_not_include` 是 `Hollis|Brandt-Yee;velvet|cushion;trk:none;ord:ORD-10427;date:none;amount:none`：带 `date:none`，评分读的是换回去的表。
+
+没有取的节点（#9 的 `Read Expected`，两次的 `Read Drafts`、`Read Run Log`、`Score Batch`、`Write Results`）不在表里；`Summary` 都运行了。#9 之后读回 `demo_test_results` 是 20 行、1 个 `scored_at`（`results_d025.json`），#10 之后是 40 行、2 个 `scored_at`，前 20 行和 #9 之后读的逐格相同（`results.json`）。
 
 问题：无。

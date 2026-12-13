@@ -1,14 +1,18 @@
-# D-025 重跑小结
+# D-025 重跑小结（最终评分按 D-026 的预期）
 
 由 `evidence/S6/retest2/make_round_summary.py` 从 `results.json`、`tokens.json` 生成；最后一节是手写的 `notes.md`，原样接在后面。数字都取自这几个文件，没有手填的。
 
 - 批次号：`R-20261213T132149Z-6e14075c`
 - `01 Triage & Draft` 这一轮的执行：开始于 2026-12-13T13:21:49.009Z，状态 success（编号见 `../runs.md`）
-- 在 n8n 里评了 1 次（用户指定 1 次；`scored_at` 2026-12-13T13:23:29Z），本机用 `node scripts/scoring.js` 对同一批读回的行再评一次。
-  - n8n 的那次和本机之间：逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`），不同的地方 0 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
+- 这一批在 n8n 里评过 2 次，各按一份预期（`results.json` 的 `scorings_in_n8n`）：
+  - 第 1 次，`scored_at` 2026-12-13T13:23:29Z：按 demo_expected of commit a575ad4 (DECISIONS D-025; results_d025.json)；结果原样存在 `results_d025.json`。
+  - 第 2 次，`scored_at` 2026-12-13T13:32:33Z：按 data/demo_expected.csv after DECISIONS D-026 (= commit 7812467)，**最终结果以这一次为准**。
+  - 两次之间：逐行比 14 列（`run_id` 和下面 13 列；`scored_at` 不比），不同的地方 0 处：**相同**。
+  - 第 1 次的 20 行现在读回来，和 `results_d025.json` 里的逐格相同。
+- 本机用 `node scripts/scoring.js` 和现在的 `data/demo_expected.csv` 对同一批读回的行评一次，和最终那次 n8n 评分逐行比 13 列（`email_id`、`category`、`expected_route`、`actual_route`、`route_pass`、`required_tools`、`actual_tools`、`tools_pass`、`include_pass`、`include_missing`、`exclude_pass`、`exclude_hits`、`overall_pass`），不同的地方 0 处。本机的输出没有 `run_id`、`scored_at` 两列；本机评的就是这一批的行，批次号记在结果文件顶层的 `run_id`。
   - 没有不同：**是**
 
-## 机器的结果（读回的 `demo_test_results`，n8n 里的那一次评分）
+## 机器的结果（读回的 `demo_test_results`，最终那次 n8n 评分，`scored_at` 2026-12-13T13:32:33Z）
 
 | 类别 | 封数 | 路线 | 工具 | must_include | must_not_include | 四项都过 |
 |---|---|---|---|---|---|---|
@@ -70,7 +74,16 @@
 
 模型轮数 37，输入 token 129901，输出 token 7777，花费 0.016879 美元（按 `tokens.json` 里的单价算），每封平均 0.000844 美元。按轮、按封的数字在 `tokens.json`；这次执行的合计在 `../runs.md`，本阶段的花费在 `../cost.md`。
 
-## 手写的记录（第一步，不计入结果）
+## 手写的记录（不计入结果）
+
+### 经过：D-025 改了 E-018，D-026 改回（2026-12-13）
+
+- **D-025**：用户定了 E-018 的日期名单也加来信日期。预期改成提交 a575ad4 的样子（E-018 的 `must_not_include` 从 `date:none` 改成 `date:2026-12-10`，`rationale` 跟着改），n8n 里换了一张新的 `demo_expected`，重置以后 `01 Triage & Draft` 跑了这一轮（#8，批次 `R-20261213T132149Z-6e14075c`），第 1 次评分（#9，`scored_at` 2026-12-13T13:23:29Z）。这次评分的结果原样存在 `results_d025.json`，它按的是提交 a575ad4 的 `data/demo_expected.csv`。
+- **D-026**：用户随后说"E-018 改回去"。仓库里 6 个文件恢复成提交 7812467 的样子（逐字节相同），n8n 里两次改名把 D-024 那张表换回来当 `demo_expected`（今天建的那张改名成 `demo_retired_s6c_expected`），对同一批再评分 1 次（#10，`scored_at` 2026-12-13T13:32:33Z），不重置、不调模型。**最终结果以这一次为准**，在 `results.json`。
+- 两次评分逐列相同（`scored_at` 除外）：这一批 E-018 的草稿和理由里本来就没有日期（见下面"E-018 这一行的原文"），所以名单里多一个来信日期不影响结果。
+
+以下"这一轮是怎么来的""有没有不过的""E-018 这一行的原文"三节是第一步写的，说的是第 1 次评分时的情况；第 2 次评分的结果和它相同。
+
 
 ### 这一轮是怎么来的
 

@@ -46,3 +46,51 @@ OK
 exit=0
 ```
 
+
+## 3. D-026 之后的快照（`brief_rerun2.md` 第 4 节第 7 步）
+
+第 2 次评分（#10，13:32:31 开始）之后，13:32:40 到 13:32:42 四个工作流各取一份，脱敏后和导出逐字节相同。这一步只有两次改名和 #10，没有改工作流（它们按表名找表）。`02` 的快照里 `Scorer Settings` 仍是导出的默认值（`run_id` 空、`reset_demo_data` 是 `false`），没有 `pinData`；四个都没启用、没发布。
+
+命令：`python3 evidence/S4/freeze_compare.py workflows/01_triage_and_draft.json .local/raw/s6/01.rerun2_after.get_workflow_details.json ; echo "exit=$?"`
+
+```
+export: workflows/01_triage_and_draft.json sha256 8041406e93b73739de32ff60707b598a963547318e0035a7d5df739cd59c2ab6
+| snapshot | active | sanitize exit | sha256 of sanitized | identical to export |
+|---|---|---|---|---|
+| 01.rerun2_after.get_workflow_details.json | False | 0 | 8041406e93b73739de32ff60707b598a963547318e0035a7d5df739cd59c2ab6 | yes |
+OK
+exit=0
+```
+
+命令：`python3 evidence/S4/freeze_compare.py workflows/02_test_scorer.json .local/raw/s6/02.rerun2_after.get_workflow_details.json ; echo "exit=$?"`
+
+```
+export: workflows/02_test_scorer.json sha256 4f9c31c43809b8c3126d7475be140fbc7233251c7ec065f77f2282aee44c81a6
+| snapshot | active | sanitize exit | sha256 of sanitized | identical to export |
+|---|---|---|---|---|
+| 02.rerun2_after.get_workflow_details.json | False | 0 | 4f9c31c43809b8c3126d7475be140fbc7233251c7ec065f77f2282aee44c81a6 | yes |
+OK
+exit=0
+```
+
+命令：`python3 evidence/S4/freeze_compare.py workflows/03_draft_review.json .local/raw/s6/03.rerun2_after.get_workflow_details.json ; echo "exit=$?"`
+
+```
+export: workflows/03_draft_review.json sha256 66fe6bdc8652e5014097ab98b9407932bbdbfe52a23f0938bdfdf70ead5377e1
+| snapshot | active | sanitize exit | sha256 of sanitized | identical to export |
+|---|---|---|---|---|
+| 03.rerun2_after.get_workflow_details.json | False | 0 | 66fe6bdc8652e5014097ab98b9407932bbdbfe52a23f0938bdfdf70ead5377e1 | yes |
+OK
+exit=0
+```
+
+命令：`python3 evidence/S4/freeze_compare.py workflows/99_spike.json .local/raw/s6/99.rerun2_after.get_workflow_details.json ; echo "exit=$?"`
+
+```
+export: workflows/99_spike.json sha256 550e7c487eeb2c8ae2152990f17079338f7e584f48257e6f7af1c168a1e85c8e
+| snapshot | active | sanitize exit | sha256 of sanitized | identical to export |
+|---|---|---|---|---|
+| 99.rerun2_after.get_workflow_details.json | False | 0 | 550e7c487eeb2c8ae2152990f17079338f7e584f48257e6f7af1c168a1e85c8e | yes |
+OK
+exit=0
+```
