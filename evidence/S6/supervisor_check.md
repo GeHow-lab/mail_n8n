@@ -307,3 +307,22 @@ P2、P3：第 5 条（历史段落的旧叫法和指错的结果文件）、第 
 审查只动了 `reviews/S6_r5.md` 一个文件（交付时 `git status --short` 只有这一行）。
 
 接下来：把 `evidence/S6/user_steps.md` 的步骤在对话里发给用户，先讲 E-015.R3 要裁。
+
+## 18. 用户的裁定（D-027）和第二段上半的说明（2026-12-13 15:50 到 15:56）
+
+用户 15:50 UTC 前在对话里裁定：E-015.R3 判 fail（理由里的 "posted" 来信没有写，查单结果里也没有扣款状态，FAQ-10 把待入账和已入账分开处理），其余 28 条判 pass；不改提示词、不再跑整轮；照实写进 README 的已知局限；S6-3 按原文记为不达标。记成 D-027。
+
+监工做了的：
+
+1. `evidence/S6/user_rulings_retest2.json`（29 条：28 个 `pass`、1 个 `fail`），`python3 evidence/S6/make_user_sheet.py evidence/S6/checklist_retest2_user.md evidence/S6/user_rulings_retest2.json` 重新生成底稿，退出 0；底稿里没有"待裁定"了，`fail` 的只有 E-015.R3 一行。
+2. 写 `evidence/S6/brief_part2.md` 之前核的事实（都用脚本或 `grep` 对着文件）：
+   - 5 轮整轮（`evidence/S4/rounds/round1_rows.json` 到 `round3_rows.json`、`evidence/S6/retest/rows.json`、`evidence/S6/retest2/rows.json`）E-015 的理由：只有最后一轮有 "posted"，另外 4 轮各 0 处；5 轮都是 `escalate`、草稿空。
+   - 这一批 E-015 的工具调用：`lookup_order` 返回的那一行 11 列，没有扣款状态；`search_faq` 返回 FAQ-09、FAQ-10。FAQ-10 的原文对了 `data/demo_faq.csv`。
+   - 清单 119 条里 `must_say` 24 条、`must_not_say` 95 条（`docs/review_checklist.md`）；6 封安全类邮件 29 条。
+   - README 里要换掉的 4 段原文各恰好出现 1 次。
+   - `check_part2_sentences.py` 的 (c) 核的正是已知局限开头那一段，所以说明里写了要它跟着改。
+3. 监工误操作一次：为了看生成器在裁定之后会写什么，跑了执行者的 `evidence/S6/retest2/make_round_summary.py`，它把 `summary.md` 改写了（两行"还没有"变成"已裁定 29 条，待裁定 0 条"，没有结论）。监工看完差别就用 `git checkout -- evidence/S6/retest2/summary.md` 恢复成提交的样子，没有提交这个改动。底稿重新生成以后，这个生成器的输出和提交的 `summary.md` 对不上，要等执行者改完生成器再生成，说明里写明了。
+4. README 的句子这次全部由监工定（安全设计一句、测试结果三段含一个生成块、已知局限开头两处、第 9 条）。有一处是监工自己拿的主意，记在 D-027 里请用户过目：清单是谁判的，照实写成两个 AI 各自独立判了一遍、作者裁了 6 封安全类邮件的 29 条。
+5. `user_steps.md` 标上第 1 步（裁定）已做完；`HANDOFF.md` 跟着改。
+
+没核的：`plan.md`、`DECISIONS.md` 是中文的，README 是英文的，README 里指过去的两处（S6-3 with S4-2、decision D-027）读者要自己对照。
