@@ -1,6 +1,6 @@
 # HANDOFF：现状
 
-> 2026-12-13 14:35 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-13 14:31 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - **S0 到 S5 都已合并到 main**（S5 于 2026-12-12 02:31 UTC 快进合并）。没有远端。`work` 工作目录在 `s6` 分支（2026-12-12 02:44 UTC 从 main 开的）。
