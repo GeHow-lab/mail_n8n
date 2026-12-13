@@ -1,6 +1,6 @@
 # S6 的执行
 
-本阶段（第一段）每一次执行，按时间编号（#1、#2……），时间是 UTC（执行开始的时间）。第一段交付时一共 4 次（#1 到 #4），和简报第 8 节第 10 点允许的一样：`02 Test Scorer` 重置 1 次、评分 2 次，`01 Triage & Draft` 1 次。没有执行 `03 Draft Review` 和 `99 Spike`。D-024 返工又加了 `02 Test Scorer` 的两次重评（#5、#6，不调模型），见文末"D-024 返工"一节；全阶段一共 6 次，`01 Triage & Draft` 仍只有 #2 一次。不贴执行记录原文（原文里带实例信息）；执行记录按编号存在 `.local/raw/s6/`，不进仓库。
+本阶段（第一段）每一次执行，按时间编号（#1、#2……），时间是 UTC（执行开始的时间）。第一段交付时一共 4 次（#1 到 #4），和简报第 8 节第 10 点允许的一样：`02 Test Scorer` 重置 1 次、评分 2 次，`01 Triage & Draft` 1 次。没有执行 `03 Draft Review` 和 `99 Spike`。D-024 返工又加了 `02 Test Scorer` 的两次重评（#5、#6，不调模型），见文末"D-024 返工"一节；全阶段一共 6 次，`01 Triage & Draft` 仍只有 #2 一次。D-025 重跑又加了 #7 到 #9（重置、`01` 一整轮、评分），新的总数见文末"D-025 重跑"一节。不贴执行记录原文（原文里带实例信息）；执行记录按编号存在 `.local/raw/s6/`，不进仓库。
 
 复测之后按工作流查了一遍执行列表（`search_workflow_executions`，从 2026-12-12 11:00 起）：`02 Test Scorer` 3 次、`01 Triage & Draft` 1 次，都是 `success`、`manual`，和下表一一对应，没有别的执行。
 
@@ -26,5 +26,18 @@
 | #5 | 2026-12-12 18:05:10 | `02 Test Scorer` | 重评第一次（按 D-024 改后的预期） | 20 封 | 钉住：`run_id` = 复测的批次号，`reset_demo_data` = `false`（同 #3） | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（18:05:12 结束）；`demo_test_results` 加 20 行，`scored_at` 2026-12-12T18:05:12Z；重置节点没运行（`n8n_writes.md` 第 3.1 节）；结果见 `rescore/results.json` | 0 | 0 | 0 |
 | #6 | 2026-12-12 18:05:24 | `02 Test Scorer` | 重评第二次 | 20 封 | 同 #5 | 同 #5 | 成功（18:05:24 结束）；`demo_test_results` 再加 20 行，`scored_at` 2026-12-12T18:05:24Z；和 #5、本机三份逐列相同（`rescore/results.json`） | 0 | 0 | 0 |
 
-没有执行 `01 Triage & Draft`、`03 Draft Review`、`99 Spike`，没有重置。做完之后按工作流 ID 查执行列表：`02` 从 11:12 起只有 #5、#6；`01`、`03`、`99 Spike` 从 11:12 起没有执行（`n8n_writes.md` 第 3.2 节）。调了模型的邮件封次仍是 20（只有 #2）。#5 开始于 18:05:10.899，#6 开始于 18:05:24.574，隔约 13.7 秒，两次的 `scored_at` 不同。
+没有执行 `01 Triage & Draft`、`03 Draft Review`、`99 Spike`，没有重置。做完之后按工作流 ID 查执行列表：`02` 从 11:12 起只有 #5、#6；`01`、`03`、`99 Spike` 从 11:12 起没有执行（`n8n_writes.md` 第 3.2 节）。调了模型的邮件封次仍是 20（只有 #2）。（D-025 重跑之后是 40，见下一节。）#5 开始于 18:05:10.899，#6 开始于 18:05:24.574，隔约 13.7 秒，两次的 `scored_at` 不同。
 
+## D-025 重跑（2026-12-13）
+
+用户定了 D-025 以后，按 `brief_rerun.md` 第 4 节：换 `demo_expected` 表之后重置，`01 Triage & Draft` 跑一整轮（整套测试的第 5 轮整轮，用户本人加的），n8n 里评分 1 次（用户指定）。编号接着往下：
+
+| # | 时间 | 工作流 | 用途 | 处理了哪几封 | 参数 | 固定数据 | 结果 | 模型轮数 | 输入 token | 输出 token |
+|---|---|---|---|---|---|---|---|---|---|---|
+| #7 | 2026-12-13 13:21:18 | `02 Test Scorer` | 重置 | 无 | 钉住：`run_id` 空，`reset_demo_data` = `true`（同 #1） | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（13:21:19 结束）；If 走 true 输出，只有四个重置节点运行；读回四张表：收件表 20 行 `pending`、`run_id` 空，另三张 0 行（`retest2/reset.md`） | 0 | 0 | 0 |
+| #8 | 2026-12-13 13:21:49 | `01 Triage & Draft` | D-025 重跑：整套 20 封（第 5 轮整轮） | 20 封（E-001 到 E-020） | 执行前快照里是导出的默认值：only 空，tool = `E-020`，model 空；快照和导出逐字节相同（`retest2/freeze_check.md`） | 无（`execute_workflow`，manual） | 成功（13:22:43 结束，约 55 秒）；批次号 `R-20261213T132149Z-6e14075c`；草稿 20 行、日志 20 行、收件表 20 行 `processed`（`retest2/rows.md`） | 37 | 129901 | 7777 |
+| #9 | 2026-12-13 13:23:27 | `02 Test Scorer` | 评分（n8n 里只这 1 次） | 20 封 | 钉住：`run_id` = `R-20261213T132149Z-6e14075c`，`reset_demo_data` = `false` | `Run Scorer`、`Scorer Settings`（`test_workflow`） | 成功（13:23:29 结束）；`demo_test_results` 加 20 行，`scored_at` 2026-12-13T13:23:29Z；重置节点没运行（`retest2/reset.md`）；五项 20 / 20，和本机那 1 次逐列相同（`retest2/results.json`） | 0 | 0 | 0 |
+
+没有执行 `03 Draft Review`、`99 Spike`。做完之后按工作流 ID 查执行列表：`02` 从 2026-12-13 13:14 起只有 #7、#9；`01` 只有 #8；`03`、`99 Spike` 从 2026-12-12 18:06 起没有执行（`n8n_writes.md` 第 4 节）。token 按模型轮汇总在 `retest2/tokens.json`（`retest2/sum_tokens.py`）。
+
+全阶段到这里一共 9 次执行：`02 Test Scorer` 7 次（重置 #1、#7，评分 #3、#4、#5、#6、#9），`01 Triage & Draft` 2 次（#2、#8）。调了模型的邮件封次：40（#2、#8 各 20）。

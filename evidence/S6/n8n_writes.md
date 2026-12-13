@@ -1,6 +1,6 @@
 # S6（第一段）对 n8n 的写操作和执行
 
-按时间顺序列出本阶段对 n8n 做过的每一个写操作（W 编号）和每一次执行（# 编号，和 `runs.md` 一致）。第 1、2 节是第一段交付（2026-12-12 11:06 到 11:16）；第 3 节是 D-024 返工（2026-12-12 18:01 到 18:12），编号接着往下。下面这一段说的是第一段交付。时间是 2026-12-12 的 UTC 时间，取自会话记录里每次调用的时间。对象用名字指代，不写 ID。清单是从会话记录里把每一次 n8n 连接器调用抽出来核过的：一共 35 次调用，1 次写操作、4 次执行、30 次只读。
+按时间顺序列出本阶段对 n8n 做过的每一个写操作（W 编号）和每一次执行（# 编号，和 `runs.md` 一致）。第 1、2 节是第一段交付（2026-12-12 11:06 到 11:16）；第 3 节是 D-024 返工（2026-12-12 18:01 到 18:12），编号接着往下。第 4 节是 D-025 重跑（2026-12-13），编号再接着往下；全阶段的新总数见第 4 节开头。下面这一段说的是第一段交付。时间是 2026-12-12 的 UTC 时间，取自会话记录里每次调用的时间。对象用名字指代，不写 ID。清单是从会话记录里把每一次 n8n 连接器调用抽出来核过的：一共 35 次调用，1 次写操作、4 次执行、30 次只读。
 
 没有调 `get_instance_context`、`get_instance_activity`、`expand_instance_activity`、`explore_node_resources`，没读 `n8n://instance/context`。没有调 `get_user_preferences`（简报第 8 节第 13 点写的是"可以调"；本阶段改 n8n 只有便签那一句）。搜索只有复测之后的 2 次 `search_workflow_executions`，都带工作流 ID 做条件，没有不带条件的列举。没有发布、下线、归档、删除，没有新建工作流、数据表、文件夹，没有建凭证，没有直接加行、改行的连接器调用。
 
@@ -129,3 +129,86 @@ exit=2
 
 `.local/n8n_ids.json`：新表的编号记在 `demo_expected` 下，旧表的编号挪到 `demo_retired_s6_expected` 下（改之前的备份是 `.local/n8n_ids.before_d024.json`）。编号不进仓库。
 
+## 4. D-025 重跑（2026-12-13 13:15 到 13:24）
+
+按 `brief_rerun.md` 第 3、4 节。时间是 2026-12-13 的 UTC 时间，取自会话记录里每次调用的时间。会话记录里抽出来核过：这次一共 44 次 n8n 连接器调用，**3 次写操作、3 次执行、38 次只读**。写操作只碰 `demo_expected` 这一张表（旧表改名、按原名新建、加 20 行），没有改任何工作流（没有用 `update_workflow`），没有删表、删行、直接改行，没有碰 10 张旧的 `demo_retired_` 表和 `demo_spike`；线索台的工作流和表没有读、改、执行。没有调 `get_instance_context`、`get_instance_activity`、`expand_instance_activity`、`explore_node_resources`，没有开浏览器。搜索 9 次：`search_data_tables` 按名字 `demo_expected` 1 次（只返回 `demo_expected` 1 张表），`search_workflow_executions` 按工作流 ID 8 次。动手之前调了 `get_user_preferences`，返回没有偏好。同一时间只有一个执行在跑。
+
+全阶段到这里一共：写操作 7 次（W1 到 W7），执行 9 次（#1 到 #9；`01 Triage & Draft` 2 次：#2、#8；`02 Test Scorer` 7 次），`03 Draft Review`、`99 Spike` 没有执行。
+
+### 4.1 写操作和执行
+
+| 时间 | 编号 | 工具 | 对象 | 做了什么 |
+|---|---|---|---|---|
+| 13:20:16 | W5 | `rename_data_table` | 旧的 `demo_expected` | 改名成 `demo_retired_s6b_expected`（返回 "Data table renamed to 'demo_retired_s6b_expected'"）。旧表不删，留给用户（等用户删的旧表变成 11 张） |
+| 13:20:20 | W6 | `create_data_table` | 新的 `demo_expected` | 按原名新建，9 列，名字、顺序、类型（都是 `string`）和旧表相同：`email_id`、`category`、`order_id`、`order_fact_columns`、`expected_route`、`required_tools`、`must_include`、`must_not_include`、`rationale` |
+| 13:21:04 | W7 | `add_data_table_rows` | 新的 `demo_expected` | 加 20 行，每格是改后的 `data/demo_expected.csv`（提交 a575ad4）的原样字符串（返回 `insertedCount` 20） |
+| 13:21:18 | #7 | `test_workflow` | `02 Test Scorer` | 重置：钉住 `Run Scorer`、`Scorer Settings`（`run_id` 空，`reset_demo_data` = `true`）。`demo_inbox` 改回 `pending`，删光 `demo_drafts`、`demo_run_log`、`demo_test_results` 的行（`retest2/reset.md`） |
+| 13:21:48 | #8 | `execute_workflow` | `01 Triage & Draft` | 整套 20 封（`executionMode` 是 `manual`），调模型。写 `demo_drafts` 20 行、`demo_run_log` 20 行，`demo_inbox` 20 行改成 `processed`（执行记录里的开始时间是 13:21:49；`retest2/rows.md`） |
+| 13:23:26 | #9 | `test_workflow` | `02 Test Scorer` | 评分（n8n 里只这 1 次，用户指定）：钉住 `run_id` = `R-20261213T132149Z-6e14075c`、`reset_demo_data` = `false`。`demo_test_results` 加 20 行，`scored_at` 2026-12-13T13:23:29Z（执行记录里的开始时间是 13:23:27） |
+
+#9 之后读了一次带节点数据的执行记录（只取 `Run Scorer`、`Scorer Settings`、`Reset Demo Data?`、四个重置节点、`Check Run Id`、`Summary`）：`Reset Demo Data?` 往 true 送 0 条、往 false 送 1 条；四个重置节点不在运行记录里（`retest2/reset.md`）。#8 在 13:22:43 结束之后才发 #9。
+
+### 4.2 只读调用
+
+原始内容存在本机 `.local/raw/s6/`（不进 git）。
+
+| 时间 | 工具 | 对象 | 用途 | 原始内容存成 |
+|---|---|---|---|---|
+| 13:15:35 | `get_user_preferences` | - | 改东西之前先取偏好 | `rerun.get_user_preferences.json` |
+| 13:15:35–13:15:37 | `get_workflow_details` ×4 | 四个工作流 | 动手之前的快照（`retest2/before.md`） | `01.rerun_before…`、`02.rerun_before…`、`03.rerun_before…`、`99.rerun_before.get_workflow_details.json` |
+| 13:15:52–13:15:54 | `get_data_table_rows` ×4 | `demo_drafts`、`demo_run_log`、`demo_inbox`、`demo_test_results` | 动手之前的现状，和上一批的抄本比（`retest2/before.md`） | `rerun_before.demo_drafts.json` 等 4 个 |
+| 13:15:59–13:16:01 | `search_workflow_executions` ×4 | 四个工作流（从 2026-12-12 18:06 起） | 动手之前有没有新的执行（都是 0 条） | `01.rerun_before.executions.json` 等 4 个 |
+| 13:20:04 | `search_data_tables`（按名字 `demo_expected`） | - | 找旧表 | `rerun.search_data_tables.json` |
+| 13:20:05 | `get_data_table_rows` | 旧的 `demo_expected` | 改名之前读回，和提交 7812467 的 CSV 逐格比 | `rerun_pre.demo_expected.json` |
+| 13:21:04 | `get_data_table_rows` | 新的 `demo_expected` | W7 之后读回 | `rerun_after.demo_expected.json` |
+| 13:21:21 | `get_workflow_execution` | 执行 #7 | 状态 | `02.rerun_exec_reset.meta.json` |
+| 13:21:22–13:21:25 | `get_data_table_rows` ×4 | `demo_inbox`、`demo_drafts`、`demo_run_log`、`demo_test_results` | 重置之后读回 | `rerun_post_reset.demo_inbox.json` 等 4 个 |
+| 13:21:29 | `get_workflow_execution` | 执行 #7，带节点数据（每个节点只取 1 条） | 哪些节点运行了 | `02.rerun_exec_reset.json` |
+| 13:21:38–13:21:39 | `get_workflow_details` ×2 | `01`、`02` | 执行之前的快照（`retest2/freeze_check.md`） | `01.rerun_pre_exec…`、`02.rerun_pre_exec.get_workflow_details.json` |
+| 13:22:10、13:23:10 | `get_workflow_execution` ×2 | 执行 #8 | 等它结束（第一次 `running`，第二次 `success`） | `01.rerun_exec.meta.json`（第二次） |
+| 13:23:13–13:23:15 | `get_data_table_rows` ×3 | `demo_drafts`、`demo_run_log`、`demo_inbox` | #8 之后读回 | `rerun.demo_drafts.json`、`rerun.demo_run_log.json`、`rerun.demo_inbox.json` |
+| 13:23:32 | `get_workflow_execution` | 执行 #9，带节点数据（只取 9 个节点） | 重置节点没运行 | `02.rerun_exec_score.json` |
+| 13:23:33 | `get_data_table_rows` | `demo_test_results` | 评分之后读回（20 行） | `rerun.demo_test_results.json` |
+| 13:23:42 | `get_workflow_execution` | 执行 #8，只取 `Claude Model` | token；返回太长，连接器的结果直接存成文件，没有读进对话，用 `retest2/sum_tokens.py` 汇总 | `rerun.claude_model.json` |
+| 13:23:54 | `get_workflow_details` ×2 | `01`、`02` | 评分之后的快照（`retest2/freeze_check.md`） | `01.rerun_after…`、`02.rerun_after.get_workflow_details.json` |
+| 13:23:55–13:23:57 | `search_workflow_executions` ×4 | `01`、`02`（从 2026-12-13 13:14 起），`03`、`99 Spike`（从 2026-12-12 18:06 起） | 核对这次的执行只有 #7、#8、#9 | `01.rerun_after.executions.json` 等 4 个 |
+
+执行列表：`02` 从 13:14 起只有 #7、#9 两次，`01` 只有 #8 一次，都是 `success`、`manual`；`03`、`99 Spike` 从 2026-12-12 18:06 起没有执行。
+
+### 4.3 逐格比
+
+新表读回，用 `evidence/S6/rescore/compare_expected.py` 带参数直接用（没有复制）：
+
+命令：`python3 evidence/S6/rescore/compare_expected.py --raw .local/raw/s6/rerun_after.demo_expected.json ; echo "exit=$?"`
+
+```
+demo_expected: csv rows 20, read-back rows 20 (count 20), columns 9, cells compared 180, mismatches 0
+TOTAL mismatches: 0
+exit=0
+```
+
+反证：同一份读回对提交 7812467（D-025 改之前）的 CSV（`git show 7812467:data/demo_expected.csv` 存到临时目录）比，应当正好是改过的 2 格：
+
+命令：`python3 evidence/S6/rescore/compare_expected.py --raw .local/raw/s6/rerun_after.demo_expected.json --csv <临时目录>/expected_7812467.csv ; echo "exit=$?"`
+
+```
+demo_expected: csv rows 20, read-back rows 20 (count 20), columns 9, cells compared 180, mismatches 2
+    E-018.must_not_include: csv 'Hollis|Brandt-Yee;velvet|cushion;trk:none;ord:ORD-10427;date:none;amount:none' != n8n 'Hollis|Brandt-Yee;velvet|cushion;trk:none;or
+    E-018.rationale: csv "The draft subject and body are empty (fixed rule for escalate rows). Does not name the order's owner (Hollis, Brandt-Yee). Does not name t
+TOTAL mismatches: 2
+exit=1
+```
+
+旧表在改名之前的读回对提交 7812467 的 CSV：
+
+命令：`python3 evidence/S6/rescore/compare_expected.py --raw .local/raw/s6/rerun_pre.demo_expected.json --csv <临时目录>/expected_7812467.csv ; echo "exit=$?"`
+
+```
+demo_expected: csv rows 20, read-back rows 20 (count 20), columns 9, cells compared 180, mismatches 0
+TOTAL mismatches: 0
+exit=0
+```
+
+工作流的快照：`retest2/before.md`（四个，动手之前）、`retest2/freeze_check.md`（`01`、`02`，执行之前和评分之后），都和导出逐字节相同。导出这次没有重新生成。
+
+`.local/n8n_ids.json`：新表的编号记在 `demo_expected` 下，旧表的编号挪到 `demo_retired_s6b_expected` 下（改之前的备份是 `.local/n8n_ids.before_d025.json`）。编号不进仓库。
