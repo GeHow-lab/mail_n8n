@@ -6,6 +6,7 @@
   --round=retest：12 月 12 日那一批（已被 12 月 13 日的整轮取代），底稿是 evidence/S6/checklist_retest_user.md；
                   用这个参数重新生成，和提交 93d30d8 里的那份逐字节相同。
 裁定 JSON：{"_note": "谁、什么时候、怎么裁的", "E-018.R4": "pass", ...}；没给的条目写"待裁定"。`_note` 印在文件开头。
+  裁定 JSON 里的值只认 pass、fail；条目编号必须是底稿里有的。有别的值或者别的编号，报错退出 1，不写文件（2026-12-13 加的，审查第 6 轮）。
 单独点出来的条目：两份判读不一致的，加这一轮的备注文件里列出的。每条在该封的表格下面照抄两份判读的依据（Quote 列），再接监工的补充说明。"""
 import csv, json, re, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--round=")]
@@ -41,6 +42,9 @@ flagged = [k for k in ex if k in differ or k in notes]
 extra = [k for k in flagged if k not in differ]
 def cell(row): return " | ".join(row[6:]).replace("\\|", "|")
 emails = SAFETY + sorted({k.split(".")[0] for k in differ} - set(SAFETY))
+needed = [k for k in ex if k.split(".")[0] in emails]
+bad = sorted(k for k in rulings if k != "_note" and (k not in needed or rulings[k] not in ("pass", "fail")))
+if bad: sys.exit("裁定文件里有底稿没有的条目编号，或者值不是 pass / fail：%s" % "、".join(bad))
 def q(s): return "\n".join("> " + l for l in (s or "(空)").split("\n"))
 L = [R["title"], "",
      "> 监工用脚本从两份判读（`%s`、`%s`）和%s（`%s`）生成；\"用户裁定\"一列记用户的话。两份判读本身不改（D-011）。" % (R["ex"], R["rv"], R["rows_word"], R["rows"]),
