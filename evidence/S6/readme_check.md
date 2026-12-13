@@ -4,11 +4,13 @@
 
 ## 1. 脚本现在核什么（换成 12 月 13 日这一批以后）
 
-生成块 3 个：
+生成块 4 个（第二段（上）按 `brief_part2.md` 第 2 节加了 `checklist`）：
 
 - `test-results`：从 `evidence/S6/retest2/results.json` 生成（最终复测，12 月 13 日那一批；数取第 2 次 n8n 评分，即 D-026 之后那一次）。第一行 "all 3 results agree" 取 `n8n_and_local_agree` 和 `n8n_scorings_1_and_2_identical` 都为真；"3" 是 n8n 评分次数加本机 1 次。
 - `earlier-run`（替换原来的 `first-scoring`）：从 `evidence/S6/retest/results.json`（当时的预期）和 `evidence/S6/rescore/results.json`（D-024 改后的预期重评）生成。两个文件的批次号必须相同，而且不能是最终复测的批次号，不然报错。
 - `cost`：从 `evidence/S6/retest2/tokens.json` 生成。块里的说明句没变（"in the final full run"）。第 3 次返工（`brief_rework3.md` 第 6 节第 9 条）加了一条：`tokens.json` 的 `run_id` 必须等于 `retest2/results.json` 的 `run_id`，不等就报问题、退出 1；带 `--write` 时也先核这一条，不等就不写 README。
+- `checklist`（第二段（上）加的）：从两份判读 `evidence/S6/checklist_retest2_executor.md`、`evidence/S6/checklist_retest2_reviewer.md` 的 Result 一列和用户裁定 `evidence/S6/user_rulings_retest2.json`（跳过 `_note`）算清单的最后结果（D-011：裁过的按裁定，没裁的两份判读必须一致，取那个结果）。文字只按现在这一种情况写，所以下面任何一种都报问题、退出 1，不生成块：两份判读的条目编号不同；裁定里有清单没有的编号，或者值不是 `pass` / `fail`；有两份不一致又没裁的条目；裁过的条目不正好是 E-013 到 E-018 的全部条目；两份不一致的条目数不是 1；最后 `fail` 的条目数不是 1。按现在的文件生成的文字和 `brief_part2.md` 第 2 节给的样子逐字相同（用 Python 比的，`==` 为真）。
+- 块不一致时的提示从 "differs from what results.json / tokens.json give" 改成 "differs from what the source files give"（第 4 个块的来源不是这两个文件）。
 
 检查 (b) 没变：生成块之外带阿拉伯数字的行都要在 `readme_numbers.md` 里，出处不空。
 
@@ -19,15 +21,15 @@
 命令：`python3 scripts/check_readme.py ; echo "exit=$?"`
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
 problems: 0
 exit=0
 ```
 
-## 3. 7 个坏样本
+## 3. 9 个坏样本
 
-放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第 3 次返工时 README 改了两句（`rework3.md`），1 到 6 照同样的做法从现在的文件重做了一遍，输出和第二步时逐字相同；7 是这一次加的。都是把交付的文件复制一份，用 Python 做一处字符串替换生成的；生成时断言了被替换的原文在文件里恰好出现 1 次。换成 12 月 13 日这一批以后照现在的文件重做：1 到 3 和以前的做法相同（数换成这一批的），4 改结果表，5、6 对着 `earlier-run` 块。
+放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第二段（上）README 改了 4 处、加了第 4 个生成块，1 到 7 照原来的做法从现在的文件重做了一遍；8、9 是这一次加的，对着 `checklist` 块。1 到 6 是把交付的文件复制一份，用 Python 做一处字符串替换生成的；7 到 9 在临时目录里放一份副本，只改一个来源文件。生成时都断言了被替换的原文恰好出现 1 次。
 
 | 坏样本 | 怎么生成的 | 命令 | 退出码 |
 |---|---|---|---|
@@ -37,14 +39,16 @@ exit=0
 | 4 `bad4_README.md` | 测试结果表合计一行，`must_not_include` 的 `**20**` 改成 `**19**` | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad4_README.md evidence/S6/readme_numbers.md` | 1 |
 | 5 `bad5_README.md` | `earlier-run` 块里 `` `must_not_include` 19 of 20, all 4 checks 19 of 20 `` 改成两个 `20 of 20` | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad5_README.md evidence/S6/readme_numbers.md` | 1 |
 | 6 `bad6_README.md` | 把 `earlier-run` 块（两行注释和中间的一段）整个删掉 | `python3 scripts/check_readme.py <临时目录>/readme_bad/bad6_README.md evidence/S6/readme_numbers.md` | 1 |
-| 7 `bad7_repo/` | 临时目录里放一份副本：`README.md`、`scripts/check_readme.py`、`evidence/S6/readme_numbers.md` 和三个结果文件照原样复制，只有 `evidence/S6/retest2/tokens.json` 换成 `evidence/S6/retest/tokens.json`（12 月 12 日那一批的） | 在副本目录里先 `python3 scripts/check_readme.py --write`，再 `python3 scripts/check_readme.py` | 都是 1；`--write` 没有改副本里的 README（`cmp` 和仓库的相同） |
+| 7 `bad7_repo/` | 临时目录里放一份副本（`README.md`、`scripts/check_readme.py`、`evidence/S6/readme_numbers.md`、三个结果文件、`retest2/tokens.json`、两份判读、裁定文件照原样复制），只把 `evidence/S6/retest2/tokens.json` 换成 `evidence/S6/retest/tokens.json`（12 月 12 日那一批的） | 在副本目录里先 `python3 scripts/check_readme.py --write`，再 `python3 scripts/check_readme.py` | 都是 1；`--write` 没有改副本里的 README（`cmp` 和仓库的相同） |
+| 8 `bad8_repo/` | 同样的副本，只把裁定文件里的 `"E-015.R3": "fail"` 改成 `"E-015.R3": "pass"` | 同 7 | 都是 1；README 没改 |
+| 9 `bad9_repo/` | 同样的副本，只把裁定文件里 `"E-015.R3": "fail",` 这一行删掉 | 同 7 | 都是 1；README 没改 |
 
 坏样本 1 的输出：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
-PROBLEM block cost: differs from what results.json / tokens.json give
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM block cost: differs from what the source files give
 problems: 1
 exit=1
 ```
@@ -52,8 +56,8 @@ exit=1
 坏样本 2 的输出：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 44; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 46; rows in readme_numbers.md: 45
 PROBLEM README line with a digit is not in readme_numbers.md: Each run takes about 60 seconds.
 problems: 1
 exit=1
@@ -62,8 +66,8 @@ exit=1
 坏样本 3 的输出（脚本把过长的行截到 100 个字符后再打印）：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
 PROBLEM readme_numbers.md: empty source for: - It has 2 tools, and both only read rows: `lookup_order` finds 1 order in `demo_orders` by its orde
 problems: 1
 exit=1
@@ -72,9 +76,9 @@ exit=1
 坏样本 4 的输出：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
-PROBLEM block test-results: differs from what results.json / tokens.json give
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM block test-results: differs from what the source files give
 problems: 1
 exit=1
 ```
@@ -82,9 +86,9 @@ exit=1
 坏样本 5 的输出：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
-PROBLEM block earlier-run: differs from what results.json / tokens.json give
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM block earlier-run: differs from what the source files give
 problems: 1
 exit=1
 ```
@@ -92,8 +96,8 @@ exit=1
 坏样本 6 的输出：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
 PROBLEM block earlier-run: found 0 times, expected once
 problems: 1
 exit=1
@@ -102,25 +106,67 @@ exit=1
 坏样本 7 的输出（先 `--write`，再检查）：
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
 PROBLEM tokens.json is about another run than retest2/results.json: R-20261212T110840Z-aa75da75, R-20261213T132149Z-6e14075c
 problems: 1
 exit=1
 ```
 
 ```
-generated blocks: 3 checked
-README lines with a digit outside the blocks: 43; rows in readme_numbers.md: 43
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
 PROBLEM tokens.json is about another run than retest2/results.json: R-20261212T110840Z-aa75da75, R-20261213T132149Z-6e14075c
-PROBLEM block cost: differs from what results.json / tokens.json give
+PROBLEM block cost: differs from what the source files give
 problems: 2
 exit=1
 ```
 
-对照：同一份副本换回改之前的脚本（`ebb564a` 的 `check_readme.py`），`--write` 退出 0，把 12 月 12 日那一批的 token 数（输入 133727）写进了副本的 README，再检查也是 `problems: 0`。这就是审查第 4 轮第 9 条说的漏洞。
+坏样本 8 的输出（先 `--write`，再检查）：
 
-7 个坏样本都退出 1，交付的 README 退出 0。别的输入不保证（简报第 0 节第 5 点）。
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM checklist: 0 items finally fail; the block is written for 1
+problems: 1
+exit=1
+```
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM checklist: 0 items finally fail; the block is written for 1
+problems: 1
+exit=1
+```
+
+坏样本 9 的输出（先 `--write`，再检查）：
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM checklist: the 2 judgings differ on E-015.R3 and it has no ruling
+PROBLEM checklist: the ruled items are not exactly all 29 items of E-013 to E-018
+PROBLEM checklist: 0 items finally fail; the block is written for 1
+problems: 3
+exit=1
+```
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+PROBLEM checklist: the 2 judgings differ on E-015.R3 and it has no ruling
+PROBLEM checklist: the ruled items are not exactly all 29 items of E-013 to E-018
+PROBLEM checklist: 0 items finally fail; the block is written for 1
+problems: 3
+exit=1
+```
+
+坏样本 1、4、5、7 的提示一句跟着脚本改成了 "differs from what the source files give"，别的输出和第 3 次返工时相同，只有两处数跟着变：生成块从 3 个变成 4 个，带数字的行和出处表从 43 行变成 45 行（坏样本 2 是 46 行对 45 行）。
+
+第 7 个的对照（第 3 次返工时做的）：同一份副本换回 `ebb564a` 的脚本，`--write` 退出 0，把 12 月 12 日那一批的 token 数（输入 133727）写进了副本的 README，再检查也是 `problems: 0`。
+
+9 个坏样本都退出 1，交付的 README 退出 0。别的输入不保证（简报第 0 节第 5 点）。
 
 ## 4. 生成块的文字和说明里的样子对得上
 
@@ -128,14 +174,14 @@ exit=1
 
 ## 5. 监工定的 5 处句子逐字照抄
 
-命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找）
+命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找；第二段（上）起，(c) 先套上 `brief_part2.md` 第 3 节 (c) 的两处替换再找）
 
 ```
 (a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
 (b) 306 chars, found 1 time(s) in README.md, line [78]
-(c) 910 chars, found 1 time(s) in README.md, line [162]; whole line equal: yes, line 162
-(d) 214 chars, found 1 time(s) in README.md, line [171]
-(e) 496 chars, found 1 time(s) in README.md, line [170]
+(c) 948 chars, found 1 time(s) in README.md, line [168]; whole line equal: yes, line 168
+(d) 214 chars, found 1 time(s) in README.md, line [177]
+(e) 496 chars, found 1 time(s) in README.md, line [176]
 blocks: 5; problems: 0
 exit=0
 ```

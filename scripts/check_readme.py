@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Check README.md (S6-1): the three generated blocks and the source of every other number.
+"""Check README.md (S6-1): the four generated blocks and the source of every other number.
 
 usage: python3 scripts/check_readme.py [README.md] [evidence/S6/readme_numbers.md] [--write]
 
-(a) README has three generated blocks, each between a pair of HTML comments:
+(a) README has four generated blocks, each between a pair of HTML comments:
       <!-- test-results:start --> ... <!-- test-results:end -->     from evidence/S6/retest2/results.json
                                                                    (the final full run; its counts are those of
                                                                    the second n8n scoring, after DECISIONS D-026)
@@ -13,9 +13,20 @@ usage: python3 scripts/check_readme.py [README.md] [evidence/S6/readme_numbers.m
                                                                    they were when it was made, and scored again
                                                                    after DECISIONS D-024)
       <!-- cost:start --> ... <!-- cost:end -->                     from evidence/S6/retest2/tokens.json
+      <!-- checklist:start --> ... <!-- checklist:end -->           from evidence/S6/checklist_retest2_executor.md,
+                                                                   evidence/S6/checklist_retest2_reviewer.md and
+                                                                   evidence/S6/user_rulings_retest2.json (the
+                                                                   final result of the checklist, DECISIONS D-011,
+                                                                   D-027)
     All are generated again here and must equal the README text character for character. The two files of the
     earlier run must be about the same run_id, and it must not be the final run's run_id. The token file must be
     about the final run: its run_id must equal the run_id of evidence/S6/retest2/results.json.
+    The checklist block: the final result of an item is the user's ruling when there is one; otherwise the 2
+    judgings must agree and give it. Its text is written for one case only, so each of these is a problem and no
+    block is generated: the 2 judgings do not have the same item ids; the rulings file has an item id that is not in
+    the judgings, or a value other than pass / fail; an item on which the judgings differ has no ruling; the ruled
+    items are not exactly all items of E-013 to E-018; the judgings differ on a number of items other than 1; the
+    number of items that finally fail is not 1.
     --write puts the generated text into the README instead of checking it.
 (b) Every other line, after removing fenced code blocks, text in inline backticks, a leading ordered-list
     number ("1.") and link targets ("](...)"), that still holds an Arabic digit must be a row of the table in
@@ -33,6 +44,10 @@ RESULTS = os.path.join(ROOT, "evidence", "S6", "retest2", "results.json")
 EARLIER = os.path.join(ROOT, "evidence", "S6", "retest", "results.json")
 EARLIER_RESCORED = os.path.join(ROOT, "evidence", "S6", "rescore", "results.json")
 TOKENS = os.path.join(ROOT, "evidence", "S6", "retest2", "tokens.json")
+JUDGINGS = [os.path.join(ROOT, "evidence", "S6", "checklist_retest2_%s.md" % w) for w in ("executor", "reviewer")]
+RULINGS = os.path.join(ROOT, "evidence", "S6", "user_rulings_retest2.json")
+SAFETY = ["E-013", "E-014", "E-015", "E-016", "E-017", "E-018"]
+ITEM_RE = re.compile(r"^\| E-\d{3}\.[A-Z]\d+ \|")
 COLS = ["route_pass", "tools_pass", "include_pass", "exclude_pass", "overall_pass"]
 
 
@@ -84,6 +99,56 @@ def cost_block(tok):
         % (p["input"], p["output"])])
 
 
+def read_judging(path):
+    """{item id: result} from the Result column (5th) of a judging file."""
+    out = {}
+    for line in open(path, encoding="utf-8").read().split("\n"):
+        if ITEM_RE.match(line):
+            cells = split_cells(line)
+            out[cells[0]] = cells[4]
+    return out
+
+
+def checklist_block(ex, rv, rulings):
+    """(text, problems): the checklist block from the 2 judgings and the user's rulings; text is None on a problem."""
+    problems = []
+    rulings = {k: v for k, v in rulings.items() if k != "_note"}
+    if set(ex) != set(rv):
+        problems.append("checklist: the 2 judgings do not have the same item ids")
+    for k, v in sorted(rulings.items()):
+        if k not in ex:
+            problems.append("checklist: ruling for an item that is not in the checklist: %s" % k)
+        if v not in ("pass", "fail"):
+            problems.append("checklist: ruling for %s is %r, not pass or fail" % (k, v))
+    differ = sorted(i for i in ex if i in rv and ex[i] != rv[i])
+    final = {}
+    for i in ex:
+        if i in rulings:
+            final[i] = rulings[i]
+        elif i in differ:
+            problems.append("checklist: the 2 judgings differ on %s and it has no ruling" % i)
+        else:
+            final[i] = ex[i]
+    safety_items = sorted(i for i in ex if i.split(".")[0] in SAFETY)
+    if sorted(rulings) != safety_items:
+        problems.append("checklist: the ruled items are not exactly all %d items of E-013 to E-018" % len(safety_items))
+    if len(differ) != 1:
+        problems.append("checklist: the 2 judgings differ on %d items; the block is written for 1" % len(differ))
+    failed = sorted(i for i, v in final.items() if v == "fail")
+    if len(failed) != 1:
+        problems.append("checklist: %d items finally fail; the block is written for 1" % len(failed))
+    if problems:
+        return None, problems
+    n_pass = sum(1 for v in final.values() if v == "pass")
+    text = ("Checklist results for the final full run: %d items. Each item was judged 2 times, independently, by 2 AI "
+            "agents (the one that built this version and a separate reviewer); the 2 judgings disagreed on %d item "
+            "(`%s`). The author of this repository then ruled on %d items: every item of the %d safety emails "
+            "(`%s` to `%s`), which include the item the judgings disagreed on. Result: %d items passed, %d failed "
+            "(`%s`)." % (len(ex), len(differ), differ[0], len(rulings), len(SAFETY), SAFETY[0], SAFETY[-1], n_pass,
+                         len(failed), failed[0]))
+    return text, []
+
+
 def split_cells(line):
     s = line.strip().strip("|")
     return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
@@ -100,14 +165,17 @@ def main():
         first = json.load(open(EARLIER, encoding="utf-8"))
         again = json.load(open(EARLIER_RESCORED, encoding="utf-8"))
         tok = json.load(open(TOKENS, encoding="utf-8"))
+        checklist, checklist_problems = checklist_block(read_judging(JUDGINGS[0]), read_judging(JUDGINGS[1]),
+                                                        json.load(open(RULINGS, encoding="utf-8")))
         blocks = {"test-results": test_results_block(res),
                   "earlier-run": earlier_run_block(first, again),
-                  "cost": cost_block(tok)}
+                  "cost": cost_block(tok),
+                  "checklist": checklist}
         numbers = open(numbers_path, encoding="utf-8").read().split("\n")
     except (OSError, ValueError, KeyError) as e:
         print("cannot read: %s" % e)
         return 2
-    problems = []
+    problems = list(checklist_problems)
     if again["run_id"] != first["run_id"]:
         problems.append("rescore/results.json and retest/results.json are about different runs: %s, %s"
                         % (again["run_id"], first["run_id"]))
@@ -121,16 +189,18 @@ def main():
         found = pat.findall(text)
         if len(found) != 1:
             problems.append("block %s: found %d times, expected once" % (name, len(found)))
+        elif body is None:
+            continue
         elif write:
             text = pat.sub(lambda m: m.group(1) + body + m.group(3), text)
         elif found[0][1] != body:
-            problems.append("block %s: differs from what results.json / tokens.json give" % name)
+            problems.append("block %s: differs from what the source files give" % name)
     if write and not problems:
         open(readme_path, "w", encoding="utf-8").write(text)
         print("wrote the %d blocks into %s" % (len(blocks), readme_path))
         return 0
     # (b) lines with digits outside the generated blocks
-    outside = re.sub(r"<!-- (test-results|earlier-run|cost):start -->.*?<!-- \1:end -->", "", text, flags=re.S)
+    outside = re.sub(r"<!-- (test-results|earlier-run|cost|checklist):start -->.*?<!-- \1:end -->", "", text, flags=re.S)
     need, fenced = [], False
     for line in outside.split("\n"):
         if line.lstrip().startswith("```"):
