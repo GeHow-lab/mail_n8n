@@ -326,3 +326,18 @@ P2、P3：第 5 条（历史段落的旧叫法和指错的结果文件）、第 
 5. `user_steps.md` 标上第 1 步（裁定）已做完；`HANDOFF.md` 跟着改。
 
 没核的：`plan.md`、`DECISIONS.md` 是中文的，README 是英文的，README 里指过去的两处（S6-3 with S4-2、decision D-027）读者要自己对照。
+
+## 19. 第二段上半的抽查（2026-12-13 16:06 到 16:08）
+
+执行者 16:06 UTC 前后交付（提交 `d920e58`，13 个文件；记录在 `evidence/S6/part2.md`），没有提问。
+
+监工核了什么（脚本放在本会话的临时目录，不进仓库）：
+
+1. **定好的句子逐字。** 从 `brief_part2.md` 第 3 节读出 4 处的原文去 README 里找：(a) 安全设计那一句、(b) 测试结果的三段（含 `checklist` 生成块和两行标记）、(c) 已知局限开头的两处、(d) 第 9 条，各恰好 1 次；旧的写法（"The first 8 come from"、"A person also reviews the drafts with a checklist of 119 items"）都没有了；第 9 条紧接在第 8 条后面。`git diff --stat 0ad6837..d920e58 -- README.md docs scripts data prompts workflows` 只有 `README.md` 和 `scripts/check_readme.py`。
+2. **清单的生成块。** `check_readme.py` 退出 0，生成块 4 个，块外带数字的行 45 行都在出处表里。两个新坏样本监工自己复现了：`git archive` 出两份副本，一份把裁定文件里 E-015.R3 改成 `pass`，一份删掉这一条，`check_readme.py` 各退出 1（前一份报"最后 fail 的是 0 条，这段文字是按 1 条写的"；后一份报"两份判读在 E-015.R3 上不一致又没有裁定"）。另外 7 个坏样本没重做，按 `readme_check.md` 的记录。
+3. **小结和验收文件读全了有结论的几节。** `retest2/summary.md` 的"清单的结果"和"按这一轮算的验收"：S4-2 不满足（机器能判的两条满足；清单的那一条不满足，E-015.R3），S4-3、S4-4 满足，S6-3 不达标并写了原因和 D-027。`acceptance.md` 的总表（S6-1、S6-2、S6-3 三行）和 S6-3 一节：同样的结论；S6-2 写的是第二段要补的三样补了一样。`grep` 这三个文件加 `readme_claims.md`、`readme_numbers.md`、`readme_check.md`、`runs.md`、`cost.md`、`n8n_writes.md`、`expected_change.md`、分镜、README：没有哪一处还说最终复测的裁定没有、等裁定。
+4. **退出码。** `check_readme`、`check_scorer`、`check_prompt`、`check_segments`、`check_review`、`check_data`、两份 `check_judging`、`make_round_summary`、`check_part2_sentences`、红线自检两种模式，12 条都退出 0；跑完工作区没有变化（小结重新生成后和提交的逐字节相同）。
+
+没核的：`readme_claims.md` 第 12 节逐句的依据表、`readme_numbers.md` 新改的 5 行的出处写得对不对（`check_readme.py` 只核原文一格）；`check_readme.py` 新加的 80 多行代码没逐行读，只看了它在正常文件和两个坏样本上的结果；生成器在"裁定没齐"时的输出没重跑（执行者报的是和 `709ba3c` 的 `summary.md` 逐字节相同）；`retest2/scripts_diff.md` 新加的部分没读。
+
+执行者记了一点：新句子里 "One of the acceptance conditions"、"one of the FAQ answers" 是英文数词（`check_readme.py` 只认阿拉伯数字）。这两处是惯用说法，不是数量，监工定的句子，不改。
