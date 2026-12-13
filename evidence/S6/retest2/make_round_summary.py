@@ -85,7 +85,7 @@ def main():
     failed_cases = sorted(set(machine_failed) | set(checklist_failed))
 
     L = []
-    L.append("# D-025 重跑小结（最终评分按 D-026 的预期）")
+    L.append("# 12 月 13 日整轮小结（最终复测）")
     L.append("")
     L.append("由 `evidence/S6/retest2/make_round_summary.py` 从 `results.json`、`tokens.json`%s生成%s。数字都取自这几个文件，没有手填的。" %
              ("和 `../checklist_retest2_executor.md` " if judged else " ",

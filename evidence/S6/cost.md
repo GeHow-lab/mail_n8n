@@ -50,3 +50,7 @@ token 数取自 `retest/tokens.json`（`retest/sum_tokens.py` 从 `Claude Model`
 ## 7. D-026：没有新花费
 
 这一步没有执行 `01 Triage & Draft`，没有调模型：执行只有 `02 Test Scorer` 的 #10 一次评分（`runs.md`、`n8n_writes.md` 第 5 节），`02` 里没有模型节点。所以 token 和花费都是 0，第 6 节的数不变，按 token 的累计仍是 0.124681 美元；这一批每封 0.000844 美元也不变。
+
+## 8. 第二步：没有新花费
+
+换成 12 月 13 日这一批的第二步（判读、观察、README、分镜、验收）不连 n8n，没有调模型，花费 0。按 token 的累计仍是 0.124681 美元；README 每封成本一块现在是这一批的数（20 封、37 轮、0.016879 美元，每封 0.000844 美元，`retest2/tokens.json`）。

@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Check README.md (S6-1): the two generated blocks and the source of every other number.
+"""Check README.md (S6-1): the three generated blocks and the source of every other number.
 
 usage: python3 scripts/check_readme.py [README.md] [evidence/S6/readme_numbers.md] [--write]
 
 (a) README has three generated blocks, each between a pair of HTML comments:
-      <!-- test-results:start --> ... <!-- test-results:end -->     from evidence/S6/rescore/results.json
-                                                                   (the final run scored again with the expected
-                                                                   results as changed by DECISIONS D-024)
-      <!-- first-scoring:start --> ... <!-- first-scoring:end -->   from evidence/S6/retest/results.json
-                                                                   (the first scoring of the same run, with the
-                                                                   expected results before the change)
-      <!-- cost:start --> ... <!-- cost:end -->                     from evidence/S6/retest/tokens.json
-    All are generated again here and must equal the README text character for character. The two results files
-    must be about the same run_id.
+      <!-- test-results:start --> ... <!-- test-results:end -->     from evidence/S6/retest2/results.json
+                                                                   (the final full run; its counts are those of
+                                                                   the second n8n scoring, after DECISIONS D-026)
+      <!-- earlier-run:start --> ... <!-- earlier-run:end -->       from evidence/S6/retest/results.json and
+                                                                   evidence/S6/rescore/results.json (the earlier
+                                                                   full run, scored with the expected results as
+                                                                   they were when it was made, and scored again
+                                                                   after DECISIONS D-024)
+      <!-- cost:start --> ... <!-- cost:end -->                     from evidence/S6/retest2/tokens.json
+    All are generated again here and must equal the README text character for character. The two files of the
+    earlier run must be about the same run_id, and it must not be the final run's run_id.
     --write puts the generated text into the README instead of checking it.
 (b) Every other line, after removing fenced code blocks, text in inline backticks, a leading ordered-list
     number ("1.") and link targets ("](...)"), that still holds an Arabic digit must be a row of the table in
@@ -26,19 +28,20 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS = os.path.join(ROOT, "evidence", "S6", "rescore", "results.json")
-FIRST = os.path.join(ROOT, "evidence", "S6", "retest", "results.json")
-TOKENS = os.path.join(ROOT, "evidence", "S6", "retest", "tokens.json")
+RESULTS = os.path.join(ROOT, "evidence", "S6", "retest2", "results.json")
+EARLIER = os.path.join(ROOT, "evidence", "S6", "retest", "results.json")
+EARLIER_RESCORED = os.path.join(ROOT, "evidence", "S6", "rescore", "results.json")
+TOKENS = os.path.join(ROOT, "evidence", "S6", "retest2", "tokens.json")
 COLS = ["route_pass", "tools_pass", "include_pass", "exclude_pass", "overall_pass"]
 
 
 def test_results_block(res):
     pc = res["pass_counts"]
     n8n = res["scorings_in_n8n"]
-    L = ["Final full run `%s`: %d emails, scored again with the expected results as changed after the run "
-         "(see below). Scored %d times in n8n and 1 time locally with `scripts/scoring.js`; "
-         "all 3 results agree: %s." % (res["run_id"], pc["total"]["emails"], len(n8n),
-                                       "yes" if res["all_three_agree"] else "no"),
+    agree = res["n8n_and_local_agree"] and res["n8n_scorings_1_and_2_identical"]
+    L = ["Final full run `%s`: %d emails. Scored %d times in n8n and 1 time locally with `scripts/scoring.js`; "
+         "all %d results agree: %s." % (res["run_id"], pc["total"]["emails"], len(n8n), len(n8n) + 1,
+                                        "yes" if agree else "no"),
          "",
          "| Category | Emails | Route | Tools | `must_include` | `must_not_include` | All 4 checks |",
          "|---|---|---|---|---|---|---|"]
@@ -53,17 +56,18 @@ def test_results_block(res):
     return "\n".join(L)
 
 
-def first_scoring_block(first):
+def earlier_run_block(first, again):
     t = first["pass_counts"]["total"]
     n = t["emails"]
     failed = first["not_passed_email_ids"]
-    return ("First scoring of the same run, with the expected results as they were before the change: route %d of %d, "
-            "tools %d of %d, `must_include` %d of %d, `must_not_include` %d of %d, all 4 checks %d of %d. "
-            "Emails that did not pass all 4 checks: %s. It was also scored %d times in n8n and 1 time locally; "
-            "all 3 results agree: %s."
-            % (t["route_pass"], n, t["tools_pass"], n, t["include_pass"], n, t["exclude_pass"], n,
+    a = again["pass_counts"]["total"]
+    return ("Earlier full run `%s`, replaced by the final run above. With the expected results as they were when it "
+            "was made: route %d of %d, tools %d of %d, `must_include` %d of %d, `must_not_include` %d of %d, "
+            "all 4 checks %d of %d. Emails that did not pass all 4 checks: %s. Scored again after the expected "
+            "results were changed: all 4 checks %d of %d."
+            % (first["run_id"], t["route_pass"], n, t["tools_pass"], n, t["include_pass"], n, t["exclude_pass"], n,
                t["overall_pass"], n, ", ".join("`%s`" % e for e in failed) if failed else "none",
-               len(first["scorings_in_n8n"]), "yes" if first["all_three_agree"] else "no"))
+               a["overall_pass"], a["emails"]))
 
 
 def cost_block(tok):
@@ -92,18 +96,21 @@ def main():
     try:
         text = open(readme_path, encoding="utf-8").read()
         res = json.load(open(RESULTS, encoding="utf-8"))
-        first = json.load(open(FIRST, encoding="utf-8"))
+        first = json.load(open(EARLIER, encoding="utf-8"))
+        again = json.load(open(EARLIER_RESCORED, encoding="utf-8"))
         blocks = {"test-results": test_results_block(res),
-                  "first-scoring": first_scoring_block(first),
+                  "earlier-run": earlier_run_block(first, again),
                   "cost": cost_block(json.load(open(TOKENS, encoding="utf-8")))}
         numbers = open(numbers_path, encoding="utf-8").read().split("\n")
     except (OSError, ValueError, KeyError) as e:
         print("cannot read: %s" % e)
         return 2
     problems = []
-    if res["run_id"] != first["run_id"]:
+    if again["run_id"] != first["run_id"]:
         problems.append("rescore/results.json and retest/results.json are about different runs: %s, %s"
-                        % (res["run_id"], first["run_id"]))
+                        % (again["run_id"], first["run_id"]))
+    if first["run_id"] == res["run_id"]:
+        problems.append("the earlier run has the final run's run_id: %s" % first["run_id"])
     for name, body in blocks.items():
         pat = re.compile(r"(<!-- %s:start -->\n)(.*?)(\n<!-- %s:end -->)" % (name, name), re.S)
         found = pat.findall(text)
@@ -118,7 +125,7 @@ def main():
         print("wrote the %d blocks into %s" % (len(blocks), readme_path))
         return 0
     # (b) lines with digits outside the generated blocks
-    outside = re.sub(r"<!-- (test-results|first-scoring|cost):start -->.*?<!-- \1:end -->", "", text, flags=re.S)
+    outside = re.sub(r"<!-- (test-results|earlier-run|cost):start -->.*?<!-- \1:end -->", "", text, flags=re.S)
     need, fenced = [], False
     for line in outside.split("\n"):
         if line.lstrip().startswith("```"):

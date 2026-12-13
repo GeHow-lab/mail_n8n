@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Check that the 5 passages fixed by the supervisor (evidence/S6/brief_rerun_part2.md section 4.2) are in
+README.md word for word.
+
+usage: python3 evidence/S6/check_part2_sentences.py   (run from the repo root; Python 3.9, standard library)
+
+For each code block (a) to (e) of section 4.2: counts how often its text occurs in README.md (must be once).
+For (e) only the part before the bracket "[" is looked for; the bracket is filled by the executor.
+For (a) and (c), which replace whole paragraphs, also checks that the README line equals the block.
+Exit 0: all found once (and (a), (c) equal whole lines); 1 otherwise.
+"""
+import re
+import sys
+
+brief = open('evidence/S6/brief_rerun_part2.md', encoding='utf-8').read()
+sec = brief[brief.index('### 4.2'):brief.index('### 4.3')]
+blocks = re.findall(r'\*\*\((\w)\)\*\*.*?```\n(.*?)\n```', sec, re.S)
+lines = open('README.md', encoding='utf-8').read().split('\n')
+readme = '\n'.join(lines)
+bad = 0
+for name, text in blocks:
+    if name == 'e':
+        text = text[:text.index(' [')]
+    n = readme.count(text)
+    where = [i + 1 for i, l in enumerate(lines) if text in l]
+    whole = ''
+    if name in ('a', 'c'):
+        eq = [i + 1 for i, l in enumerate(lines) if l == text]
+        whole = '; whole line equal: %s' % ('yes, line %d' % eq[0] if len(eq) == 1 else 'no')
+        bad += len(eq) != 1
+    print('(%s) %d chars, found %d time(s) in README.md, line %s%s' % (name, len(text), n, where, whole))
+    bad += n != 1
+print('blocks: %d; problems: %d' % (len(blocks), bad))
+sys.exit(1 if bad or len(blocks) != 5 else 0)

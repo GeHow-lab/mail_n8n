@@ -825,3 +825,24 @@ exit=1
          f.write("\n".join(L) + "\n")
 exit=1
 ```
+
+## 第二步：`make_round_summary.py` 的标题（2026-12-13）
+
+`brief_rerun_part2.md` 第 3 节：`summary.md` 的标题改成不带 "D-025" 的中性说法。只改了生成标题的那一行，判定和计数的逻辑没动。下面是和提交 `57f5f3e` 那一版的 `diff -u`（旧版复制在执行者的草稿目录里，路径写成 `<临时目录>`）：
+
+```diff
+--- <临时目录>/make_round_summary.57f5f3e.py
++++ evidence/S6/retest2/make_round_summary.py
+@@ -85,7 +85,7 @@
+     failed_cases = sorted(set(machine_failed) | set(checklist_failed))
+ 
+     L = []
+-    L.append("# D-025 重跑小结（最终评分按 D-026 的预期）")
++    L.append("# 12 月 13 日整轮小结（最终复测）")
+     L.append("")
+     L.append("由 `evidence/S6/retest2/make_round_summary.py` 从 `results.json`、`tokens.json`%s生成%s。数字都取自这几个文件，没有手填的。" %
+              ("和 `../checklist_retest2_executor.md` " if judged else " ",
+```
+
+`summary.md` 重新生成（`python3 evidence/S6/retest2/make_round_summary.py` 退出 0）。这一次有了执行者的判读 `../checklist_retest2_executor.md`，脚本照原来的逻辑把清单一节和 S4-2 的清单部分填上了（119 条 `pass`、0 条 `fail`），`notes.md` 补的几节也原样接在后面。
+
