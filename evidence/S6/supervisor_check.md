@@ -193,3 +193,42 @@
 
 派工说明是 `evidence/S6/brief_rerun.md`：分两步，第一步跑完设一道关（执行者 ask，监工核对后报用户）。监工发给用户的界面步骤（第 10 节）暂停。
 
+## 12. 第一步的 ask 和 D-026（2026-12-13 13:24 到 13:31）
+
+1. 用户约 13:24 UTC 回"e018改回去"（D-026）。那时执行者已经做完换表、重置、`01` 一整轮和第 1 次评分，提交 `a575ad4`；结果文件随后提交在 `a9d3451`。
+2. 执行者第一步的 ask 报的：新批次 `R-20261213T132149Z-6e14075c`；机器五项 20/20；n8n 评 1 次、本机评 1 次，一致；37 轮，0.016879 美元，每封 0.000844 美元；动手之前的现状和 D-024 结束时没有不同（用户没在界面里动过）；n8n 写 3 次、执行 3 次；夹具 166。
+3. 监工在回复之前只做了这几样本机的核对：`a575ad4`、`a9d3451` 两个提交没有动 README、分镜、验收、`retest/`、`rescore/`、`workflows/`、`prompts/`、`scripts/scoring.js`、两份判读和用户步骤（`git diff --stat 7812467 HEAD -- <这些路径>` 没有输出）；`scripts/check_data.py` 退出 0；读了 `retest2/results.json` 的合计和 20 封逐封的五列（都过），读了 `retest2/rows.json` 里 E-018 那一行（草稿空，理由里没有日期）。那时 n8n 还没有独立核对。
+4. 照 D-026 写了 `evidence/S6/brief_rerun2.md`（提交 `da57984`），13:31 UTC 回复执行者的 ask。执行者问的合同第 278 行那一句不用补：合同整份恢复成 `7812467` 的样子。
+5. 提交 `da57984` 时本来要一起改 HANDOFF 和本文件，改文件的脚本出错没跑成，那次提交里只有 `DECISIONS.md` 和说明；HANDOFF 和本节是执行者下一次停下来以后补的。
+
+## 13. D-026 那一步的核对（2026-12-13 13:37 到 13:43）
+
+执行者第二次 ask：提交 `57f5f3e`；最终那次评分（`scored_at` 2026-12-13T13:32:33Z）五项 20/20；两次 n8n 评分逐行相同；n8n 写 2 次（两次改名）、执行 1 次。
+
+### 13.1 本机（监工自己跑的，都按退出码看）
+
+1. `git diff --stat 7812467 HEAD -- data/demo_expected.csv scripts/case_spec.json scripts/check_data.py scripts/scoring_fixtures.json docs/contract.md evidence/S1/coverage.md docs/review_checklist.md`：没有输出，7 个文件和 `7812467` 逐字节相同。
+2. 不该动的没动（同一条命令换成这些路径，没有输出）：README、分镜、`acceptance.md`、三份 `readme_*.md`、`retest/`、`rescore/`、`workflows/`、`prompts/`、`scripts/scoring.js`、`scripts/check_readme.py`、上一批的两份判读、给用户的四份材料、`HANDOFF.md`、`SUPERVISOR.md`、`plan.md`、`reviews/`、`brief.md`、`brief_rerun.md`、本文件。
+3. `check_data`、`check_scorer`、`check_prompt`、`check_segments`、`check_review`、`check_readme`、红线自检两种模式：都退出 0。（`check_readme` 现在过，是因为 README 还没换，仍然对着上一批的结果文件。）
+4. `retest2/results.json`：`run_id` 是新批次；`scorings_in_n8n` 两次（13:23:29Z、13:32:33Z）各 20 行；合计五项都是 20；`not_passed_email_ids` 空；`n8n_and_local_agree`、`n8n_scorings_1_and_2_identical` 都是 true。
+5. 两批之间提示词、工作流导出、`scripts/scoring.js` 没变：`git diff --stat 0ce0903 HEAD -- prompts workflows scripts/scoring.js` 没有输出（`0ce0903` 是 12 月 12 日那一轮之前的最后一次改动）。
+
+### 13.2 n8n 只读（监工派的分身，13:38 到 13:41，调了 15 次只读工具）
+
+A 到 G 七项都对得上：
+
+- A `demo_expected`：20 行；E-018 的 `must_not_include` 是带 `date:none` 的那一串，`rationale` 里是 "No date appears."；20 行的创建时间都是 2026-12-12T18:04:12Z，也就是昨天 D-024 那张表。
+- B `demo_drafts`：20 行都是新批次；`pending_approval` 13 行（E-001 到 E-012、E-017）、`escalated` 7 行；没有批过或退过的；20 封的 `route`、`status` 和 `retest2/rows.json` 相同；E-018、E-011、E-001、E-013 四封的标题、正文、理由全文相同。E-018 草稿空、理由里没有日期。
+- C `demo_test_results`：40 行，两个 `scored_at` 各 20 行；五个 pass 列没有 false；和 `results.json`、`results_d025.json` 对得上。
+- D `demo_run_log`：20 行都是 `triage`；`status` 是 `error` 的只有 E-020。
+- E `demo_inbox`：20 行 `processed`，`run_id` 是新批次。
+- F 执行（从 13:00 UTC 起）：`01` 正好 1 次（13:21:49 到 13:22:43，success，manual）；`02` 正好 3 次（13:21:18 重置、13:23:27 评分、13:32:31 评分，都 success）；`03`、`99 Spike` 0 次。13:32 那一次：重置节点没运行，`Read Expected` 里 E-018 是 `date:none`，`Summary` 的合计六项都是 20、没过的名单是空的。
+- G 四个工作流：都没启用、没发布；`updatedAt` 和 12 月 12 日核的一样；节点数 26、17、18、5。
+
+局限：表里的值是分身手抄进临时脚本再比的；没比 `demo_expected` 另外 19 行的 `rationale` 全文、另外 16 封草稿的全文、日志的 `reason` 和 `tool_calls` 全文；"工作流和导出逐字节相同"在监工这边是从 `updatedAt` 没变推的（执行者那边是取回来 `cmp` 的）。分身看到 13:32 那次执行里钉住的数据只显示 `Scorer Settings` 一项，执行者写的是钉住 `Run Scorer` 和 `Scorer Settings` 两项；不影响结果，留给复核时看。
+
+### 13.3 之后
+
+- 13:40 UTC 新起 Codex（gpt-6.2-sol / xhigh，派工回执里写的型号和档位）对新一批做独立判读，只产出 `evidence/S6/checklist_retest2_reviewer.md`。
+- 第二步的说明 `evidence/S6/brief_rerun_part2.md`：README 里 5 处关键句子由监工对着结果文件定好，执行者照抄；别的按批次说的句子由执行者对着 `retest2/rows.json` 逐句重核，列表进 `readme_claims.md`。
+
