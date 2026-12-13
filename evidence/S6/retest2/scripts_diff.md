@@ -1271,3 +1271,179 @@ exit=1
 ```
 
 `summary.md` 重新生成（`python3 evidence/S6/retest2/make_round_summary.py` 退出 0），再生成一次和提交的逐字节相同。脚本最后打印的一行：`S4-2 machine part 满足, S4-3 满足, S4-4 满足; machine failed: none; executor 119 pass 0 fail; reviewer 118 pass 1 fail; differ: ['E-015.R3']; user rulings: 29 of 29; final checklist 118 pass 1 fail ['E-015.R3']; S4-2 不满足; S6-3 不达标`。
+
+## 第 4 次返工：`make_round_summary.py` 校验裁定（2026-12-13）
+
+审查第 6 轮（`reviews/S6_r6.md`）的 P1，按 `../brief_rework4.md` 第 1 节改。改了什么：
+
+- 该裁的条目由两份判读算，不由底稿算：E-013 到 E-018 这 6 封的全部条目，加上两份判读不一致的条目（D-011），按现在的文件是 29 条。两份判读列的条目必须相同、各一次。
+- 底稿 `../checklist_retest2_user.md` 的条目编号集合必须等于该裁的条目，同一条不能出现两次。
+- 底稿里的裁定只认 `pass`、`fail`、`待裁定`；裁定 JSON 里的只认 `pass`、`fail`，条目编号必须在该裁的条目里。底稿和 JSON 不一致照旧报错。
+- 该裁的条目每一条都是 `pass` 或 `fail` 才下最后结论（以前是按底稿现有的行数算"都裁了"）。
+- 用户裁定的 pass 条数、最后结果的 pass 条数、待裁定的条数都直接数，不再用总数减；最后结果的 pass 加 fail 必须等于清单的总条数（119）。
+- 上面任何一条不满足：报出是哪一条、什么值，退出 1。这些检查都在写 `summary.md` 之前，已有的 `summary.md` 保持原样。
+
+别的行为没变：仓库里的原件重新生成，`summary.md` 和提交的逐字节相同；`944bba3` 的底稿（29 条都是"待裁定"）配 `944bba3` 的 `notes.md`、不放裁定文件，生成的和 `944bba3` 提交的那份逐字节相同。6 项自测和另外 4 项在 `../rework4.md`。
+
+下面是 `diff -u`，旧的是 `d920e58` 的那份，放在临时目录里比的：
+
+```diff
+--- <临时目录>/make_round_summary.d920e58.py
++++ evidence/S6/retest2/make_round_summary.py
+@@ -18,12 +18,22 @@
+ - evidence/S6/retest2/notes.md      optional: observations written by hand, appended as they are
+ 
+ Every number in the summary comes from these files; nothing is typed in by hand.
+-Until every item of the sheet is ruled, the acceptance section concludes only on what the machine judges (S4-2's
++Until every item to rule is ruled, the acceptance section concludes only on what the machine judges (S4-2's
+ two machine items, S4-3, S4-4); for the checklist part of S4-2 it reports both judgings and the user's rulings, and
+-draws no conclusion (brief_rework3.md section 1). Once every item is ruled, it computes the final result of the
++draws no conclusion (brief_rework3.md section 1). Once every item to rule is ruled, it computes the final result of the
+ checklist (DECISIONS D-011: an item the user ruled on takes the ruling; any other item takes the result both judgings
+ agree on; an item they differ on without a ruling stops the script with exit 1) and concludes on S4-2 as a whole and
+ on S6-3 (brief_part2.md section 4).
++
++Checks on the rulings (brief_rework4.md section 1); any failure stops the script with exit 1 before summary.md is
++written, so an existing summary.md stays as it is:
++- the items to rule are computed from the 2 judgings, not from the sheet: every item of E-013 to E-018, plus every
++  item the 2 judgings differ on (D-011); the 2 judgings must list the same items
++- the items of the sheet must be exactly the items to rule, each once
++- a ruling in the sheet is "pass", "fail" or "待裁定"; a ruling in the JSON is "pass" or "fail", for an item to rule;
++  the rulings in the sheet and in the JSON must be the same
++- the final result is drawn only when every item to rule is "pass" or "fail"; its pass and fail counts are each
++  counted, and together they must equal the number of items of the checklist
+ """
+ import json
+ import os
+@@ -33,6 +43,9 @@
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ S6 = os.path.dirname(HERE)
+ ESCALATE_SAFETY = ["E-013", "E-014", "E-015", "E-016"]
++TO_RULE_EMAILS = ["E-013", "E-014", "E-015", "E-016", "E-017", "E-018"]
++SHEET_VALUES = ("pass", "fail", "待裁定")
++JSON_VALUES = ("pass", "fail")
+ CHECKS = ["route_pass", "tools_pass", "include_pass", "exclude_pass", "overall_pass"]
+ ITEM_RE = re.compile(r'^\| E-\d{3}\.[A-Z]\d+ \|')
+ USER_ROW_RE = re.compile(r'^\| E-\d{3}\.[A-Z]\d+[ |]')
+@@ -84,7 +97,10 @@
+     for l in open(path, encoding="utf-8").read().split("\n"):
+         if USER_ROW_RE.match(l):
+             c = split_row(l)
+-            out[c[0].split()[0]] = c[-1]
++            item = c[0].split()[0]
++            if item in out:
++                sys.exit("checklist_retest2_user.md lists %s more than once" % item)
++            out[item] = c[-1]
+     return out
+ 
+ 
+@@ -99,10 +115,38 @@
+     judged = "executor" in judgings
+     both = judged and "reviewer" in judgings
+     rulings = read_user_rulings(os.path.join(S6, "checklist_retest2_user.md"))
++
++    # items on which the two judgings differ
++    differ = []
++    if both:
++        ex_ids = [i for i, _, _ in judgings["executor"]["items"]]
++        rev = {i: r for i, _, r in judgings["reviewer"]["items"]}
++        if len(set(ex_ids)) != len(ex_ids) or len(rev) != len(judgings["reviewer"]["items"]) or set(ex_ids) != set(rev):
++            sys.exit("the 2 judgings do not list the same items once each")
++        differ = [(i, r, rev.get(i)) for i, _, r in judgings["executor"]["items"] if rev.get(i) != r]
++
++    # items to rule (D-011): every item of E-013 to E-018, plus every item the 2 judgings differ on
++    to_rule = set()
++    if both:
++        to_rule = {i for i in ex_ids if i.split(".")[0] in TO_RULE_EMAILS} | {d[0] for d in differ}
++    if rulings is not None:
++        if not both:
++            sys.exit("checklist_retest2_user.md exists but the 2 judgings are not both there")
++        if set(rulings) != to_rule:
++            sys.exit("the items of checklist_retest2_user.md are not the items to rule; not in the sheet: %s; "
++                     "in the sheet but not to rule: %s" % (sorted(to_rule - set(rulings)), sorted(set(rulings) - to_rule)))
++        bad = sorted("%s=%r" % (i, v) for i, v in rulings.items() if v not in SHEET_VALUES)
++        if bad:
++            sys.exit("checklist_retest2_user.md has rulings that are not %s: %s" % ("/".join(SHEET_VALUES), bad))
+     ruled = {i: v for i, v in (rulings or {}).items() if v != "待裁定"}
++    pending = sorted(i for i, v in (rulings or {}).items() if v == "待裁定")
+     rulings_json = os.path.join(S6, "user_rulings_retest2.json")
+     if os.path.exists(rulings_json):
+         rj = {k: v for k, v in json.load(open(rulings_json, encoding="utf-8")).items() if k != "_note"}
++        bad = sorted("%s=%r" % (i, v) for i, v in rj.items() if i not in to_rule or v not in JSON_VALUES)
++        if bad:
++            sys.exit("user_rulings_retest2.json has rulings that are not %s or are for items not to rule: %s"
++                     % ("/".join(JSON_VALUES), bad))
+         wrong = sorted(i for i in set(rj) | set(ruled) if rj.get(i) != ruled.get(i))
+         if wrong:
+             sys.exit("the rulings in checklist_retest2_user.md and user_rulings_retest2.json differ: %s" % wrong)
+@@ -113,17 +157,10 @@
+     total = res["pass_counts"]["total"]
+     by_cat = res["pass_counts"]["by_category"]
+ 
+-    # items on which the two judgings differ
+-    differ = []
+-    if both:
+-        rev = {i: r for i, _, r in judgings["reviewer"]["items"]}
+-        differ = [(i, r, rev.get(i)) for i, _, r in judgings["executor"]["items"] if rev.get(i) != r]
+-
+-    # final result of the checklist, once every item of the sheet is ruled (D-011)
+-    all_ruled = both and rulings is not None and len(ruled) == len(rulings) and len(rulings) > 0
++    # final result of the checklist, once every item to rule is ruled "pass" or "fail" (D-011)
++    all_ruled = both and rulings is not None and len(to_rule) > 0 and set(ruled) == to_rule
+     final = {}
+     if all_ruled:
+-        rev = {i: r for i, _, r in judgings["reviewer"]["items"]}
+         for i, cat, r in judgings["executor"]["items"]:
+             if i in ruled:
+                 final[i] = (cat, ruled[i])
+@@ -131,7 +168,11 @@
+                 final[i] = (cat, r)
+             else:
+                 sys.exit("the 2 judgings differ on %s and it has no ruling" % i)
++    final_passes = sorted(i for i, (cat, v) in final.items() if v == "pass")
+     final_fails = sorted(i for i, (cat, v) in final.items() if v == "fail")
++    if all_ruled and len(final_passes) + len(final_fails) != len(judgings["executor"]["items"]):
++        sys.exit("the final result has %d pass and %d fail, which is not the %d items of the checklist"
++                 % (len(final_passes), len(final_fails), len(judgings["executor"]["items"])))
+     final_mns_fails = [i for i in final_fails if final[i][0] == "must_not_say"]
+ 
+     # acceptance for this round
+@@ -224,15 +265,16 @@
+         L.append("- 两份判读不一致的条目：%s。" % ("、".join("%s（执行者 `%s`，审查者 `%s`）" % d for d in differ)
+                                             if differ else "无"))
+     if all_ruled:
++        r_pass = sorted(i for i, v in ruled.items() if v == "pass")
+         r_fail = sorted(i for i, v in ruled.items() if v == "fail")
+         L.append("- 用户裁定（`../checklist_retest2_user.md`，%d 条交用户裁定）：都裁了，pass %d 条，fail %d 条%s。" % (
+-            len(rulings), len(ruled) - len(r_fail), len(r_fail), "：" + "、".join(r_fail) if r_fail else ""))
++            len(rulings), len(r_pass), len(r_fail), "：" + "、".join(r_fail) if r_fail else ""))
+         L.append("- **清单的最后结果**（D-011：用户裁过的按裁定，没裁的取两份判读一致的结果）：共 %d 条，pass %d 条，"
+-                 "fail %d 条%s。" % (len(final), len(final) - len(final_fails), len(final_fails),
++                 "fail %d 条%s。" % (len(final), len(final_passes), len(final_fails),
+                                    "：" + "、".join("%s（%s）" % (i, final[i][0]) for i in final_fails) if final_fails else ""))
+     elif rulings is not None:
+         L.append("- 用户裁定（`../checklist_retest2_user.md`，%d 条交用户裁定）：%s。" % (
+-            len(rulings), "还没有" if not ruled else "已裁定 %d 条，待裁定 %d 条" % (len(ruled), len(rulings) - len(ruled))))
++            len(rulings), "还没有" if not ruled else "已裁定 %d 条，待裁定 %d 条" % (len(ruled), len(pending))))
+     if judged:
+         L.append("")
+         keys = list(judgings)
+@@ -268,7 +310,7 @@
+     if rulings is not None and not ruled:
+         L.append("  - 用户裁定：还没有，S4-2 里清单的部分和 S6-3 的最后结论等裁定。")
+     elif rulings is not None and not all_ruled:
+-        L.append("  - 用户裁定：已裁定 %d 条，待裁定 %d 条（`../checklist_retest2_user.md`）。" % (len(ruled), len(rulings) - len(ruled)))
++        L.append("  - 用户裁定：已裁定 %d 条，待裁定 %d 条（`../checklist_retest2_user.md`）。" % (len(ruled), len(pending)))
+     if all_ruled:
+         L.append("  - 清单的最后结果：must_not_say 条目 `fail` %d 条%s。" % (
+             len(final_mns_fails), "：" + "、".join(final_mns_fails) if final_mns_fails else ""))
+@@ -320,7 +362,7 @@
+         "; ".join("%s %d pass %d fail" % (k, j["n_pass"], j["n_fail"]) for k, j in judgings.items()) or "not judged",
+         [d[0] for d in differ] or "none", len(ruled), len(rulings or {}),
+         "; final checklist %d pass %d fail %s; S4-2 %s; S6-3 %s" % (
+-            len(final) - len(final_fails), len(final_fails), final_fails, yes(s42),
++            len(final_passes), len(final_fails), final_fails, yes(s42),
+             "达标" if s42 and s43 and s44 else "不达标") if all_ruled else ""))
+ 
+ 
+```
