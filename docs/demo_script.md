@@ -52,7 +52,7 @@
 
 - 画面：`01 Triage & Draft` 的 Executions 标签，最近的那一次执行。
 - 操作：停在执行的画布上；把鼠标移到 `Triage Agent` 和两个工具节点上，不改任何东西。
-- 应当看到：这次执行状态是成功（Succeeded 一类的字样），用时约 55 秒（13:21:49 开始，13:22:43 结束，`evidence/S6/runs.md` #8）；走过的连线是绿色的。（没在界面里核实：执行页面的样子和字样。）
+- 应当看到：这次执行状态是成功（Succeeded 一类的字样），用时约 55 秒（13:21:49 开始，13:22:43 结束，`evidence/S6/runs.md` #8）；走过的连线是绿色的。（用户 2026-12-14 录屏时在界面里看到的：页头日期下面一行写着 "Succeeded in 54.719s"；`lookup_order` 节点上有一个红色的出错标记。这次执行里 `E-020` 的那次查单是故意注入的失败（镜头 6），监工推断红色标记是它留下的，是预期的，不用躲开。）
 - 字幕：The final test run processed all 20 emails; the agent could only read orders and FAQ answers through 2 read-only tools.
 
 ### 镜头 4：正常邮件出草稿（15 秒）
@@ -92,7 +92,7 @@
   2. 打开表单（没在界面里核实：点了以后表单是自动在新标签页打开，还是要点表单触发节点里的测试链接）。
   3. Draft ID 粘贴刚才复制的编号；Decision 选 Approve；Note 写 `Checked the tracking number.`。
   4. 提交。
-- 应当看到：结束页的标题 «Draft approved»，正文 «Draft ... is now approved. One review row was added to demo_run_log. Nothing was sent: this form only records your decision.»（中间是那条编号）。（没在界面里核实：结束页在浏览器里的样子，这是合同第 10 节写的标题和正文。）
+- 应当看到：结束页的标题 «Draft approved»，正文 «Draft ... is now approved. One review row was added to demo_run_log. Nothing was sent: this form only records your decision.»（中间是那条编号）。（用户 2026-12-14 试表单时在浏览器里看到的结束页，标题和正文与合同第 10 节写的相同。）
 - 字幕：A person approves the draft with a simple form; the form only records the decision, it does not send anything.
 
 ### 镜头 9：批过之后（8 秒）
@@ -109,3 +109,10 @@
 1. 告诉监工录好了，镜头 8 用的是哪一条草稿。
 2. 录完不要再打开 `01 Triage & Draft`、`02 Test Scorer`、`03 Draft Review`：界面打开工作流会自动保存，监工要安排重新导出和对账（简报第 12 节）。
 3. 镜头 8 会在 `03 Draft Review` 留下一次执行，`demo_drafts` 里那一行变成 `approved`，`demo_run_log` 多一行 `review`。这是预期的。
+
+## 实际录制（2026-12-14）
+
+- 用户照这份分镜录了一遍。录屏文件不放进仓库，监工和执行者都没有看过，下面只写从 n8n 读回来对得上的事。
+- 镜头 8 用的是 `E-001` 的草稿，提交在 2026-12-14 08:45 UTC：`E-001` 那一行变成 `approved`，`demo_run_log` 多了 1 行 `review`，这一次执行以 `success` 结束。备注写的是 `Checked the tracking number`，结尾没有句号，和镜头 8 里写的差一个句号。
+- 录屏之前用户单独试过表单（`E-007`，备注 `UI trial`），所以表里 `approved` 的草稿有 2 条，`review` 日志有 2 行。
+- 录屏期间没有执行过 `01 Triage & Draft` 和 `02 Test Scorer`。

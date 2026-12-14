@@ -67,3 +67,19 @@
 - **推断（没核实）**：取执行记录时按节点筛选，`pinData` 好像也跟着筛：#5、#6 的 `pinData` 本来该有两项，筛成只要两个别的节点以后就是空的。监工看到只有 `Scorer Settings` 一项，可能是取的时候只要了 `Scorer Settings` 这个节点。要核实，可以不带节点筛选、或者带上 `Run Scorer` 再取一次 #10 的执行记录（只读）。这一步不连 n8n，执行者没有再取。
 - 所以 `runs.md` 每一行 "固定数据" 一列写的 `Run Scorer`、`Scorer Settings`，和 `n8n_writes.md` 里 #5、#7、#10 那几行的同样说法，都和执行者实际传的一致，不改。`n8n_writes.md` 里 #1、#3、#4、#9 那几行只写了 "钉住 `run_id` …、`reset_demo_data` …"，说的是 `Scorer Settings` 里的值，`Run Scorer` 也钉住了，只是没写出来。
 
+
+## 第二段（下）（2026-12-14）：用户在界面里做的 3 次执行，执行者没有执行
+
+执行者这一次对 n8n 只读，没有执行任何工作流（`brief_part2b.md` 第 6 节），全阶段执行者做的执行仍是 #1 到 #10。
+
+2026-12-14 09:09:41 到 09:09:44 UTC 查过执行列表：四个工作流各查一次，带工作流 ID 和 `startedAfter` 2026-12-13T13:33:00Z，原始内容在本机 `.local/raw/s6/part2b.executions.json`。结果是 `01 Triage & Draft`、`02 Test Scorer`、`99 Spike` 各 0 次，`03 Draft Review` 3 次。这 3 次都是用户本人在编辑器里点 Execute workflow 开始、在浏览器里提交表单的，用 U1、U2、U3 指代，不写执行编号：
+
+| 编号 | 工作流 | 开始（UTC） | 结束（UTC） | `mode` | 状态 | 做了什么（`rows_end.md`；页面上的字见 `supervisor_check.md` 第 23 节） |
+|---|---|---|---|---|---|---|
+| U1 | `03 Draft Review` | 2026-12-14 00:54:48 | 00:54:55 | `manual` | `success` | 不存在的编号，结束页 "Draft not found"，没写表 |
+| U2 | `03 Draft Review` | 2026-12-14 00:56:18 | 00:56:25 | `manual` | `success` | 批准 `E-007`（备注 `UI trial`）：草稿 3 列，加 1 行 `review` 日志 |
+| U3 | `03 Draft Review` | 2026-12-14 08:45:43 | 08:45:58 | `manual` | `success` | 录屏镜头 8，批准 `E-001`（备注 `Checked the tracking number`）：草稿 3 列，加 1 行 `review` 日志 |
+
+"没写表"和"3 列、1 行"的依据是四张表读全部行，和抄本逐格比（`rows_end.md`）：差异只有 `E-007`、`E-001` 两行各 3 列，加 2 行 `review` 日志。U1 没有留下任何行。
+
+这 3 次不调模型。调了模型的邮件封次仍是 40。`01 Triage & Draft` 在 2026-12-14T01:38:17Z 被界面保存过（`reexport.md`），保存之后没有执行过。

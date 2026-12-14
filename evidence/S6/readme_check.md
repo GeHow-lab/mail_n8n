@@ -20,9 +20,11 @@
 
 命令：`python3 scripts/check_readme.py ; echo "exit=$?"`
 
+第二段（下）加了 (A)、(B) 两处以后（`brief_part2b.md` 5.1、`brief_part2b_addendum1.md` 第 1 节 C）：(A) 加在原来那一行里，(B) 是新的一行，`readme_numbers.md` 跟着改了那一行、加了一行。脚本没改，9 个坏样本这一次没有重跑。
+
 ```
 generated blocks: 4 checked
-README lines with a digit outside the blocks: 45; rows in readme_numbers.md: 45
+README lines with a digit outside the blocks: 46; rows in readme_numbers.md: 46
 problems: 0
 exit=0
 ```

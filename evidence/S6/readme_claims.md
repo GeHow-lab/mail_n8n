@@ -270,3 +270,28 @@ README 改了 4 处，句子都是监工在 `evidence/S6/brief_part2.md` 第 3 �
 | (d) "The word "posted" was in the reason for `E-015` only in the final run, not in the other 4 full runs." | `evidence/S4/rounds/round1_rows.json`、`round2_rows.json`、`round3_rows.json`、`evidence/S6/retest/rows.json`、`evidence/S6/retest2/rows.json` 里 E-015 的 `reason` | 执行者用 Python 数 "posted"（不分大小写）：前 4 个各 0 处，最终复测 2 处 |
 | (d) "Likely cause: the model took the word from the FAQ answer." | 推断：FAQ-10 有 "posted twice"，理由第二句 «The FAQ says posted duplicate charges must be investigated by the billing team» | 句子本身写的是 "Likely" |
 | (d) "Not fixed: the prompt was left unchanged and the test was not run again (decision D-027)." | `DECISIONS.md` D-027 | — |
+
+## 13. 第二段（下）：表单在浏览器里看到的、`01` 的导出是界面保存之后的版本
+
+README 加了两处，都照抄：
+
+- (A) 来自 `brief_part2b.md` 5.1，加在 "The review form" 一条里、"status waiting." 后面，同一段。
+- (B) 来自 `brief_part2b_addendum1.md` 第 1 节 C，加在 "The review form" 一条后面，单独一条。`brief_part2b.md` 5.2 的那一段和它的二选一作废。
+
+执行者逐句对着自己的证据核过，没有对不上的。页面上的字是用户的截图，执行者没有看过截图，那几句的依据是监工的对照（`supervisor_check.md` 第 23 节）。
+
+| README 的句子 | 依据（文件） | 原文摘录或核法 |
+|---|---|---|
+| (A) "Submitted in a browser, the form did end." | `runs.md` 第二段（下）一节：U1 到 U3 都结束了 | 状态都是 `success`，都有结束时间 |
+| (A) "On December 14, 2026 the author ran `03 Draft Review` 3 times from the editor (Execute workflow), with the workflow not published, and submitted the form in a browser each time; all 3 executions ended with status success." | `runs.md`（2026-12-13T13:33Z 之后 `03` 的执行列表：3 次，开始时间都在 12 月 14 日，`mode` 都是 `manual`，状态都是 `success`）；`reexport.md` 第 1 节（`03` 是 `not_published`）；"在浏览器里提交"、"点 Execute workflow" 是用户说的、监工记的（`supervisor_check.md` 第 23 节） | — |
+| (A) "An id that does not exist ended on "Draft not found" and changed no table." | `rows_end.md`：四张表和抄本比，只有 `E-007`、`E-001` 两次批准留下的差异，U1 没有留下任何行；结束页的字见 `supervisor_check.md` 第 23 节 | — |
+| (A) "2 approvals (the drafts for `E-007` and `E-001`) each changed only `status`, `reviewed_at` and `review_note` of that draft and added 1 `review` row to `demo_run_log`." | `rows_end.md` 第 3 节输出原文 | `demo_drafts` 两行各 3 格（这 3 列）；`demo_run_log` 多第 21、22 行，`event` `review`，`email_id` `E-007`、`E-001` |
+| (A) "The form page, the "Draft not found" page and the "Draft approved" page showed the text that the export and `docs/contract.md` section 10 give, and the form page also carried n8n's own notice "This is a test version of your form"." | `supervisor_check.md` 第 23 节（截图和导出、合同逐字对过） | 执行者没看截图 |
+| (A) "Rejecting a draft, the other refusal messages and the checks the browser form makes by itself are not covered by these 3 submissions." | `runs.md`、`rows_end.md`：3 次是 1 次找不到、2 次批准，没有驳回；`03` 别的拒绝路径（`No draft id`、`Unknown decision`、`Draft id is not unique`、`Draft cannot be reviewed`、`Draft was not updated`）这 3 次都没走 | — |
+| (B) 标题 "`workflows/01_triage_and_draft.json` is the version the n8n editor saved, not byte for byte the version that was tested." | `reexport.md` 第 1、2 节 | 新导出和 `fc77acc` 的那份有 52 处差异；最终复测跑的是 `fc77acc` 的那份（`retest2/freeze_check.md`） |
+| (B) "The final full run ran on December 13, 2026." | `runs.md` #8 | 2026-12-13 13:21 开始 |
+| (B) "On December 14, 2026 `01 Triage & Draft` was opened in the n8n editor and the editor saved it again; the file in `workflows/` was exported after that." | `reexport.md` 第 1 节：更新时间 2026-12-14T01:38:17Z；执行者 S6 对 `01` 没有写操作（`n8n_writes.md`，唯一的 `update_workflow` 是 W1，对 `02`）；用户 12 月 14 日在界面里打开过 `01`（`supervisor_check.md` 第 24 节：录屏时发来过 `01` 执行页的截图）；导出是 09:08 读回后做的 | 保存时刻 01:38 在试表单之后、录屏之前；句子没有说是哪一次打开时保存的 |
+| (B) "Compared with the tested version it differs in 3 ways only: parameters whose value is the node's default are left out, node positions are moved onto the canvas grid, and the workflow setting `binaryMode` is added." | `reexport.md` 第 2 节（52 处 = 1 + 32 + 19，都在这三类里）；第 3 节（`01` 用到的 7 种被去掉的参数都查到了默认值的出处） | — |
+| (B) "The nodes, the connections, the prompt, the code and every other parameter value are the same; `evidence/S6/reexport.md` lists every difference." | `reexport.md` 第 2 节（节点、类型、`typeVersion`、连线相同；没有值变了的参数）；`check_prompt.py` 在新导出上退出 0 | — |
+| (B) "At the time of the export, `01 Triage & Draft` had not been executed since the editor saved it." | `runs.md`：2026-12-13T13:33Z 之后 `01` 0 次执行（09:09:41 查的，晚于保存时刻 01:38） | — |
+| (B) "`02 Test Scorer` and `03 Draft Review` were not saved again: the n8n connector still returns them byte for byte as the files in `workflows/`, last changed on December 12, 2026, before the final full run." | `reexport.md` 第 1 节 | 脱敏后 `cmp` 相同；更新时间 2026-12-12T11:07:11Z、2026-12-12T01:46:20Z |

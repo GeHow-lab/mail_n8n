@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check that the 5 passages fixed by the supervisor (evidence/S6/brief_rerun_part2.md section 4.2) are in
-README.md word for word.
+"""Check that the 5 passages fixed by the supervisor (evidence/S6/brief_rerun_part2.md section 4.2), and the 2
+passages of part 2 (lower half), are in README.md word for word.
 
 usage: python3 evidence/S6/check_part2_sentences.py   (run from the repo root; Python 3.9, standard library)
 
@@ -11,7 +11,12 @@ For (a) and (c), which replace whole paragraphs, also checks that the README lin
 first two ``...`` spans of that item are the old and the new sentence; the old one must occur once in block (a).
 (c) is checked with the 2 replacements of evidence/S6/brief_part2.md section 3 (c) (after DECISIONS D-027): each
 line "- `old` 换成 `new`" of that part; each old text must occur once in block (c).
-Exit 0: all found once (and (a), (c) equal whole lines); 1 otherwise.
+Part 2 (lower half), 2 more passages:
+(A) the second code block of evidence/S6/brief_part2b.md section 5.1: it must occur once in README.md, right after
+    the first code block of that section and one space, in the same line.
+(B) the code block of evidence/S6/brief_part2b_addendum1.md section 1 C (it replaces brief_part2b.md 5.2): a README
+    line must equal it, once.
+Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor); 1 otherwise.
 """
 import re
 import sys
@@ -54,5 +59,30 @@ for name, text in blocks:
         bad += len(eq) != 1
     print('(%s) %d chars, found %d time(s) in README.md, line %s%s' % (name, len(text), n, where, whole))
     bad += n != 1
-print('blocks: %d; problems: %d' % (len(blocks), bad))
-sys.exit(1 if bad or len(blocks) != 5 else 0)
+p2b = open('evidence/S6/brief_part2b.md', encoding='utf-8').read()
+p2b = p2b[p2b.index('### 5.1'):p2b.index('### 5.2')]
+p2b_blocks = re.findall(r'```\n(.*?)\n```', p2b, re.S)
+add = open('evidence/S6/brief_part2b_addendum1.md', encoding='utf-8').read()
+add = add[add.index('**C. '):add.index('## 2.')]
+add_blocks = re.findall(r'```\n(.*?)\n```', add, re.S)
+if len(p2b_blocks) != 2 or len(add_blocks) != 1:
+    print('found %d code blocks in brief_part2b.md 5.1 (expected 2) and %d in the addendum 1 C (expected 1)'
+          % (len(p2b_blocks), len(add_blocks)))
+    bad += 1
+else:
+    anchor, text = p2b_blocks
+    n = readme.count(text)
+    after = readme.count(anchor + ' ' + text)
+    where = [i + 1 for i, l in enumerate(lines) if text in l]
+    print('(A) %d chars, found %d time(s) in README.md, line %s; right after its anchor: %s'
+          % (len(text), n, where, 'yes' if after == 1 else 'no'))
+    bad += (n != 1) + (after != 1)
+    text = add_blocks[0]
+    n = readme.count(text)
+    eq = [i + 1 for i, l in enumerate(lines) if l == text]
+    print('(B) %d chars, found %d time(s) in README.md, line %s; whole line equal: %s'
+          % (len(text), n, [i + 1 for i, l in enumerate(lines) if text in l], 'yes, line %d' % eq[0] if len(eq) == 1 else 'no'))
+    bad += (n != 1) + (len(eq) != 1)
+total = len(blocks) + len(p2b_blocks[1:]) + len(add_blocks)
+print('blocks: %d; problems: %d' % (total, bad))
+sys.exit(1 if bad or len(blocks) != 5 or total != 7 else 0)

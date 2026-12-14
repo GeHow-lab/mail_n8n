@@ -298,3 +298,25 @@ exit=1
 - **推断（没核实）**：取执行记录时按节点筛选，`pinData` 好像也跟着筛：#5、#6 的 `pinData` 本来该有两项，筛成只要两个别的节点以后就是空的。监工看到只有 `Scorer Settings` 一项，可能是取的时候只要了 `Scorer Settings` 这个节点。要核实，可以不带节点筛选、或者带上 `Run Scorer` 再取一次 #10 的执行记录（只读）。这一步不连 n8n，执行者没有再取。
 - 所以 `runs.md` 每一行 "固定数据" 一列写的 `Run Scorer`、`Scorer Settings`，和 `n8n_writes.md` 里 #5、#7、#10 那几行的同样说法，都和执行者实际传的一致，不改。`n8n_writes.md` 里 #1、#3、#4、#9 那几行只写了 "钉住 `run_id` …、`reset_demo_data` …"，说的是 `Scorer Settings` 里的值，`Run Scorer` 也钉住了，只是没写出来。
 
+
+## 7. 第二段（下）（2026-12-14 09:08 到 09:20）：只读，没有写操作、没有执行
+
+按 `brief_part2b.md` 第 6 节，n8n 只读：
+
+- 没有 `update_workflow`，没有 `execute_workflow`、`test_workflow`，没有写表，没有调模型。
+- 没有用版本历史那一组工具，没有读 `.local/ui_downloads/`。
+- 全阶段执行者的写操作仍是 W1 到 W9，执行仍是 #1 到 #10。
+- 用户本人在界面里做的 3 次 `03 Draft Review` 执行记在 `runs.md`（U1 到 U3），不是执行者做的。
+
+时间是 2026-12-14 的 UTC 时间，取自会话记录里每次调用的时间。原始内容存在本机 `.local/raw/s6/`，不进 git，原文带实例信息。
+
+| 时间 | 工具 | 对象 | 用途 | 原始内容存成 |
+|---|---|---|---|---|
+| 09:08:44–09:08:46 | `get_workflow_details` ×4 | 四个工作流（各一次） | 重新导出（`reexport.md` 第 1 节） | `01.part2b…`、`02.part2b…`、`03.part2b…`、`99.part2b.get_workflow_details.json` |
+| 09:09:41–09:09:44 | `search_workflow_executions` ×4 | 四个工作流（按工作流 ID，从 2026-12-13T13:33:00Z 起） | 用户做了哪些执行（`runs.md`） | `part2b.executions.json`（四份合在一起） |
+| 09:13:20 | `get_node_types` | `dataTable` 1.1、`splitInBatches` 3、`set` 3.4、`code` 2 | 默认值的出处（`reexport.md` 第 3 节） | 没存，结论记在 `reexport.md` |
+| 09:16:44–09:16:47 | `get_data_table_rows` ×4 | `demo_drafts`、`demo_run_log`、`demo_inbox`、`demo_test_results`（全部行，`limit` 100） | 表的现状（`rows_end.md`）；`demo_run_log`、`demo_test_results` 这一次连接断了（`ECONNRESET`），没有内容 | `part2b.demo_drafts.json`、`part2b.demo_inbox.json` |
+| 09:16:54–09:16:55 | `get_data_table_rows` ×2 | `demo_run_log`、`demo_test_results`（重读） | 同上 | `part2b.demo_run_log.json`、`part2b.demo_test_results.json` |
+| 09:19:49 | `get_node_types` | `dataTableTool` 1.1 | 默认值的出处 | 没存，结论记在 `reexport.md` |
+
+一共 16 次只读调用。会话里另外有几次 `ToolSearch` 是连接器断线时重连用的，不是 n8n 调用。
