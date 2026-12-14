@@ -775,3 +775,15 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 ### 29.3 最后的复核先不派
 
 `SUPERVISOR.md` 第 5 节：有条目在等用户时不送下一轮。现在等用户两件事，都会动到要复核的东西：Q36（便签被挡，改不改；改的话 `01`、`02` 要重新导出）；"红点消失"读得对不对（README 的半句）。等执行者交了补充 1、用户回了这两件事，再派。
+
+## 30. 补充 1 交付后的抽查（2026-12-14 16:09 到 16:10）
+
+执行者 16:05 UTC 接到 `evidence/S6/brief_part2c_addendum1.md`，交付的提交是 `744af90`。它没有调连接器，没有调模型。
+
+- 改了 8 个文件：`README.md` 和 `evidence/S6/` 下它自己的 7 个（`acceptance.md`、`check_part2_sentences.py`、`part2c.md`、`readme_check.md`、`readme_claims.md`、`readme_numbers.md`、`redlines.md`）。`docs/demo_script.md`、`workflows/`、`scripts/`、`data/`、`prompts/`、`docs/contract.md` 对 `709bf99` 的差异是空的。
+- README：`git diff 709bf99..744af90 -- README.md` 只有 4 行变了，变的地方就是补充 1 的 4 句。监工从补充 1 第 2 节的代码块里取句子比：4 处新句子各出现 1 次，4 处旧句子都是 0 次。
+- 11 条检查，监工一条一条跑，都退出 0。`check_part2_sentences.py` 现在是 17 块，问题 0。
+- 执行者在 `part2c.md` 第 6.3 节把补充 1 里它能自己核的几件事核了一遍（`03` 一共 3 次执行；收件表 20 行都是 `processed`；`02` 按默认值停在 `Check Run Id`；Part B 的重置删的三张表里现在是最终复测的行），都对得上。它还记了一句：上一次交付时它已经注意到试表单是小窗口，没有停下来问。
+- 没抽查的：执行者说的 3 个坏样本各退出 1，监工没有重跑；`readme_claims.md`、`readme_numbers.md` 跟着改的行没有逐行读。
+
+结论：对得上。最后的复核仍然先不派，等用户回两件事（第 29.3 节）。
