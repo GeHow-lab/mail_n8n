@@ -839,3 +839,40 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 
 - 改完以后的样子：要等用户截图。余量是从截图折算的，换一台机器、换一种字体，折行可能不一样。
 - `update_workflow` 的 `setNodePosition` 和写 `/height` 会不会连带改别的字段：第 0 步的 W1（写便签的 `/content`）读回只差那一句；这一次由执行者读回逐条比，多一处就停下来问。
+
+## 32. 挪布局交付后的抽查（2026-12-14 22:29 到 22:31）
+
+执行者 22:20 UTC 接到 `evidence/S6/brief_part2d.md`，交付的提交是 `52d8252`。它对 n8n 写了 2 次（W10、W11，都是 `update_workflow`），没有执行、没有调模型、没有读表写表。
+
+### 32.1 本机抽查
+
+- 改了 16 个文件：`workflows/01_triage_and_draft.json`、`workflows/02_test_scorer.json`、`README.md`、`docs/demo_script.md` 和 `evidence/S6/` 下它自己的 12 个（新增 `layout.md`、`part2d.md`）。`workflows/03_draft_review.json`、`workflows/99_spike.json`、`scripts/`、`data/`、`prompts/`、`docs/contract.md`、`docs/review_checklist.md`、`retest/`、`retest2/`、`rescore/`、监工的文件对 `c36926a` 的差异是空的。
+- 两份新导出和监工预跑的两份（第 31.2 节，`.local/tmp_drill/sim/workflows/`）用 `cmp` 比，**逐字节相同**。`git diff c36926a..52d8252 -- workflows/` 里变了的行正好 22 对：`01` 的 5 个 y（80 → -16）和 5 个 `height`（4 个 600 → 696，1 个 900 → 996）；`02` 的 10 个 y（300 → 480）和 2 个 `height`（440 → 620，360 → 540）。
+- README：只换了 1 行，新的一行和说明第 4.1 节的代码块（`[DATE]` 换成 `December 14, 2026`）逐字相同；旧的那一条不在了。分镜：只多 1 行，和说明第 4.3 节的代码块逐字相同，位置在"留在成片里没有剪的"和"写这一节的时候"两条之间。
+- `[DATE]`：两次写操作读回的更新时间都在 2026-12-14（UTC），和监工自己读回的一样（第 32.2 节）。
+- 11 条检查，监工一条一条跑，都退出 0。`check_part2_sentences.py` 现在是 18 块，问题 0。监工第一遍用循环跑时，带参数的 4 条（两条 `check_judging.py`、两条 `check_redlines.py`）退出 2，是监工的循环没把参数拆开（zsh 不拆变量里的空格），不是检查的问题；单独重跑都退出 0。
+- `n8n_writes.md` 第 9 节：12 次连接器调用，2 次写操作、10 次只读（读回 5 次、查执行 4 次、`get_user_preferences` 1 次）。写操作的内容和说明第 2 节的两张表一样，`versionName`、`versionDescription` 没填，两次都一次成功。连接器的返回里带一条 `TOP_LEVEL_ITEMS_OVER_CEILING` 的校验提示，标着改之前就有；它指什么监工没查。
+- 执行者自己定的一处：分镜新加的那一条插在 `brief_part2c.md` 3.4 那 5 条的第 4、5 条之间，`check_part2_sentences.py` 原来按整段连续的行比，会失败；它让脚本先把新的一行插进期望的文字再比，另加了这一行的检查。监工看了脚本的改动，认可：起因是监工在说明里定的插入位置，脚本没有少查东西。
+- 没抽查的：执行者说的 6 个坏样本各退出 1，监工没有重跑；`readme_claims.md` 第 15 节、`readme_check.md`、`acceptance.md` 跟着改的地方没有逐行读；`.local/raw/s6/` 里的原始读回监工没有看。
+
+### 32.2 监工只读核对 n8n（22:30 UTC 前后）
+
+| 核什么 | 结果 |
+|---|---|
+| `01 Triage & Draft` | 更新时间 2026-12-14T22:20:51.346Z（就是 W10），没有发布，没有归档，26 个节点，设置里有 `binaryMode` |
+| `02 Test Scorer` | 更新时间 2026-12-14T22:21:05.227Z（就是 W11），没有发布，没有归档，17 个节点，设置里没有 `binaryMode` |
+| `03 Draft Review` | 更新时间 2026-12-12T01:46:20.004Z，没变；没有发布 |
+| `01`、`02` 在 2026-12-13T13:33:00Z 之后开始的执行 | 各 0 次 |
+| `03` 在 2026-12-14T08:46:00Z 之后开始的执行 | 0 次 |
+| `demo_drafts` | 20 行，最新改动 2026-12-14T08:45:43Z（E-001），没变 |
+| `demo_run_log` | 22 行，最新一行是 E-001 的 `review`（08:45:44Z），没变 |
+| `demo_inbox` | 20 行，最新改动 2026-12-13T13:22:43Z，没变 |
+| `demo_test_results` | 40 行，最新 2026-12-13T13:32:33Z，没变 |
+
+`99 Spike`、`demo_faq`、演练留下的副本这一次没有读。
+
+### 32.3 结论和接下来
+
+对得上。改完以后画布上的样子，执行者和监工都没看到。
+
+接下来请用户做第三次界面操作（`evidence/S6/user_steps.md` 的"第三次"）：关旧页面；`01`、`02` 各打开、截图、下载；把改过的两个文件再导入一次、截图。用户回话以后监工看图、重做这两个的 S6-5 比对、只读核更新时间，再发一份短的说明补 README `## Import`。最后的复核在那之后。
