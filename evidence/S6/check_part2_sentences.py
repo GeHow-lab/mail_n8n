@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Check that the 5 passages fixed by the supervisor (evidence/S6/brief_rerun_part2.md section 4.2), and the 2
-passages of part 2 (lower half), are in README.md word for word.
+"""Check that the 5 passages fixed by the supervisor (evidence/S6/brief_rerun_part2.md section 4.2), the 2
+passages of part 2 (lower half), and the later passages listed below are in README.md (and docs/demo_script.md)
+word for word.
 
 usage: python3 evidence/S6/check_part2_sentences.py   (run from the repo root; Python 3.9, standard library)
 
@@ -14,8 +15,10 @@ line "- `old` 换成 `new`" of that part; each old text must occur once in block
 Part 2 (lower half), 2 more passages:
 (A) the second code block of evidence/S6/brief_part2b.md section 5.1: it must occur once in README.md, right after
     the first code block of that section and one space, in the same line.
-(B) the code block of evidence/S6/brief_part2b_addendum1.md section 1 C (it replaces brief_part2b.md 5.2): a README
-    line must equal it, once.
+(B) the last item of "More limits". It was the code block of evidence/S6/brief_part2b_addendum1.md section 1 C;
+    evidence/S6/brief_part2d.md section 4.1 replaces the whole item. Now checked: the code block of brief_part2d.md
+    section 4.1, with "[DATE]" replaced by DATE below (the UTC date of the 2 layout updates, evidence/S6/layout.md),
+    must equal a README line, once; and the start of the old item (OLD_B below) must no longer occur in README.md.
 Part 2 (last brief, evidence/S6/brief_part2c.md and its addendum 1), 10 more checks:
 README, section 2: the 8 code blocks of 2.1 to 2.4 are old/new pairs. Each new text must occur once in README.md;
     2.1 (a paragraph, a list and a paragraph) and 2.3 as whole lines, 2.2 and 2.4 inside a line (they replace part
@@ -28,12 +31,19 @@ docs/demo_script.md, section 3: 3.1 old/new (two list lines), 3.2 and 3.3 one li
     item and the 5 added items. Each new text must occur once as whole lines; the old texts of 3.1 and 3.4 must no
     longer occur; the line before 3.2 must be item 6 of the preparation list ("6. "), the line before 3.3 must be
     item 3 of the after-recording list ("3. "), the line before the 5 added items must be the 4th item of the
-    "actual recording" section (it begins "- 录屏期间没有执行过").
-Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor, the part 2c checks above);
-1 otherwise.
+    "actual recording" section (it begins "- 录屏期间没有执行过"). The line of evidence/S6/brief_part2d.md section
+    4.3 was added later between the 4th and the 5th of the 5 added items, so it is put there in the expected text.
+Part 2 (layout change, evidence/S6/brief_part2d.md), 1 more check:
+docs/demo_script.md, section 4.3: the code block must occur once as a whole line; the line before it begins
+    "- 留在成片里没有剪的" and the line after it begins "- 写这一节的时候".
+Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor, the old start of (B) gone,
+the part 2c and 2d checks above); 1 otherwise.
 """
 import re
 import sys
+
+DATE = 'December 14, 2026'
+OLD_B = '**`workflows/01_triage_and_draft.json` is the version the n8n editor saved'
 
 brief = open('evidence/S6/brief_rerun_part2.md', encoding='utf-8').read()
 sec = brief[brief.index('### 4.2'):brief.index('### 4.3')]
@@ -76,12 +86,12 @@ for name, text in blocks:
 p2b = open('evidence/S6/brief_part2b.md', encoding='utf-8').read()
 p2b = p2b[p2b.index('### 5.1'):p2b.index('### 5.2')]
 p2b_blocks = re.findall(r'```\n(.*?)\n```', p2b, re.S)
-add = open('evidence/S6/brief_part2b_addendum1.md', encoding='utf-8').read()
-add = add[add.index('**C. '):add.index('## 2.')]
-add_blocks = re.findall(r'```\n(.*?)\n```', add, re.S)
-if len(p2b_blocks) != 2 or len(add_blocks) != 1:
-    print('found %d code blocks in brief_part2b.md 5.1 (expected 2) and %d in the addendum 1 C (expected 1)'
-          % (len(p2b_blocks), len(add_blocks)))
+p2d = open('evidence/S6/brief_part2d.md', encoding='utf-8').read()
+add_blocks = re.findall(r'```\n(.*?)\n```', p2d[p2d.index('### 4.1'):p2d.index('### 4.2')], re.S)
+d43_blocks = re.findall(r'```\n(.*?)\n```', p2d[p2d.index('### 4.3'):p2d.index('## 5.')], re.S)
+if len(p2b_blocks) != 2 or len(add_blocks) != 1 or add_blocks[0].count('[DATE]') != 1:
+    print('found %d code blocks in brief_part2b.md 5.1 (expected 2) and %d in brief_part2d.md 4.1 (expected 1, with'
+          ' "[DATE]" once)' % (len(p2b_blocks), len(add_blocks)))
     bad += 1
 else:
     anchor, text = p2b_blocks
@@ -91,12 +101,14 @@ else:
     print('(A) %d chars, found %d time(s) in README.md, line %s; right after its anchor: %s'
           % (len(text), n, where, 'yes' if after == 1 else 'no'))
     bad += (n != 1) + (after != 1)
-    text = add_blocks[0]
+    text = add_blocks[0].replace('[DATE]', DATE)
     n = readme.count(text)
     eq = [i + 1 for i, l in enumerate(lines) if l == text]
-    print('(B) %d chars, found %d time(s) in README.md, line %s; whole line equal: %s'
-          % (len(text), n, [i + 1 for i, l in enumerate(lines) if text in l], 'yes, line %d' % eq[0] if len(eq) == 1 else 'no'))
-    bad += (n != 1) + (len(eq) != 1)
+    old_gone = readme.count(OLD_B) == 0
+    print('(B) %d chars, found %d time(s) in README.md, line %s; whole line equal: %s; old item gone: %s'
+          % (len(text), n, [i + 1 for i, l in enumerate(lines) if text in l], 'yes, line %d' % eq[0] if len(eq) == 1 else 'no',
+             'yes' if old_gone else 'no'))
+    bad += (n != 1) + (len(eq) != 1) + (not old_gone)
 total = len(blocks) + len(p2b_blocks[1:]) + len(add_blocks)
 
 
@@ -154,6 +166,13 @@ else:
     bad += a_gone != len(a_pairs) or len(a_pairs) != 4
     total += 1
     old31, new31, new32, new33, old34, new34, add34 = d_sec
+    # brief_part2d.md 4.3 put 1 line between the 4th and the 5th added item
+    if len(d43_blocks) == 1 and add34.count('\n') == 4:
+        add34 = add34[:add34.rindex('\n')] + '\n' + d43_blocks[0] + add34[add34.rindex('\n'):]
+    else:
+        print('found %d code blocks in brief_part2d.md 4.3 (expected 1) and %d added items in brief_part2c.md 3.4'
+              ' (expected 5)' % (len(d43_blocks), add34.count('\n') + 1))
+        bad += 1
     for name, new, old, prev in (('3.1', new31, old31, None), ('3.2', new32, None, '6. '),
                                  ('3.3', new33, None, '3. '), ('3.4 added items', add34, None, '- 录屏期间没有执行过')):
         n, line = whole_lines(demo, new)
@@ -175,5 +194,15 @@ else:
           % (len(new34), n, line, 'yes' if gone else 'no'))
     bad += (n != 1) + (not gone)
     total += 1
+if len(d43_blocks) == 1:
+    n, line = whole_lines(demo, d43_blocks[0])
+    ok = (n == 1 and line > 1 and line < len(demo_lines) and demo_lines[line - 2].startswith('- 留在成片里没有剪的')
+          and demo_lines[line].startswith('- 写这一节的时候'))
+    print('demo_script 4.3 (brief_part2d.md): %d chars, found %d time(s) as whole lines, line %s; between the right '
+          'lines: %s' % (len(d43_blocks[0]), n, line, 'yes' if ok else 'no'))
+    bad += (n != 1) + (not ok)
+else:
+    bad += 1
+total += 1
 print('blocks: %d; problems: %d' % (total, bad))
-sys.exit(1 if bad or len(blocks) != 5 or total != 17 else 0)
+sys.exit(1 if bad or len(blocks) != 5 or total != 18 else 0)

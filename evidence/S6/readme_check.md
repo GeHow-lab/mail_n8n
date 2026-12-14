@@ -33,6 +33,19 @@ exit=0
 
 补充 1（`brief_part2c_addendum1.md`）换了 README 的 4 句，都在带数字的行里（列表的 Step 4、Step 1 两条，列表后面那一段，Part B 第 4 步），行数不变。换完、改表之前跑：退出 1，`problems: 8`（4 行新的不在表里、4 行旧的不在 README 里），是预期的。`readme_numbers.md` 跟着改了这 4 行以后又是 52 行对 52 行、`problems: 0`、退出 0。
 
+第二段（再补一份）（`brief_part2d.md` 第 4.1 节）把 "More limits" 最后一条整条换掉：换前换后都是 1 行带数字的，行数不变。`readme_numbers.md` 换了那一行（新的出处写到 `layout.md`、`reexport.md`、`runs.md` 的节）。拿换之前的出处表（`HEAD` 里的那份，放在本机临时目录）对新的 README 跑一次，退出 1，是预期的：
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 52; rows in readme_numbers.md: 52
+PROBLEM README line with a digit is not in readme_numbers.md: - **The files of `01 Triage & Draft` and `02 Test Scorer` in `workflows/` are not byte for byte the 
+PROBLEM readme_numbers.md row is not a README line with a digit: - **`workflows/01_triage_and_draft.json` is the version the n8n editor saved, not byte for byte the 
+problems: 2
+exit=1
+```
+
+换了表以后：52 行对 52 行、`problems: 0`、退出 0（输出同上面那一段）。脚本没改，9 个坏样本这一次没有重跑。
+
 ## 3. 9 个坏样本
 
 放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第二段（上）README 改了 4 处、加了第 4 个生成块，1 到 7 照原来的做法从现在的文件重做了一遍；8、9 是这一次加的，对着 `checklist` 块。1 到 6 是把交付的文件复制一份，用 Python 做一处字符串替换生成的；7 到 9 在临时目录里放一份副本，只改一个来源文件。生成时都断言了被替换的原文恰好出现 1 次。
@@ -178,7 +191,7 @@ exit=1
 
 `brief_rerun_part2.md` 4.1 节给的两段样子（`test-results` 第一行、`earlier-run` 整段），和 README 里生成出来的逐字相同（用 Python 比的，`==` 为真）。
 
-## 5. 监工定的句子逐字照抄（第一次是 5 处，后来加到 README 11 处、分镜 4 处）
+## 5. 监工定的句子逐字照抄（第一次是 5 处，后来加到 README 11 处、分镜 5 处）
 
 命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找；第二段（上）起，(c) 先套上 `brief_part2.md` 第 3 节 (c) 的两处替换再找）
 
@@ -203,5 +216,30 @@ demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; li
 demo_script 3.4 added items: new text 573 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
 demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
 blocks: 17; problems: 0
+exit=0
+```
+
+第二段（再补一份）（`brief_part2d.md` 第 5 节）起，(B) 查的是 `brief_part2d.md` 第 4.1 节的代码块（`[DATE]` 换成 `December 14, 2026`）整行相等，另查旧的那一条的开头 `` **`workflows/01_triage_and_draft.json` is the version the n8n editor saved `` 已经不在；分镜加 1 项，查第 4.3 节那 1 条整行出现 1 次、前一行以 "- 留在成片里没有剪的" 开头、后一行以 "- 写这一节的时候" 开头；第 4.3 节那 1 条插在 `brief_part2c.md` 3.4 加的 5 条中间，所以 3.4 那一项先把它插到第 4、5 条之间再比。一共 18 项。6 个坏样本（在本机临时目录的副本里改，`README.md` 换回旧的那一条、新的那一条改一个数、新旧两条都在、`[DATE]` 没填、分镜那 1 条删掉、分镜那 1 条挪到最后）各退出 1。这一次提交之前的输出：
+
+```
+(a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
+(b) 306 chars, found 1 time(s) in README.md, line [78]
+(c) 948 chars, found 1 time(s) in README.md, line [175]; whole line equal: yes, line 175
+(d) 214 chars, found 1 time(s) in README.md, line [184]
+(e) 496 chars, found 1 time(s) in README.md, line [183]
+(A) 870 chars, found 1 time(s) in README.md, line [192]; right after its anchor: yes
+(B) 1827 chars, found 1 time(s) in README.md, line [193]; whole line equal: yes, line 193; old item gone: yes
+README 2.1: new text 1685 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
+README 2.2: new text 154 chars, found 1 time(s) inside a line, line [158]; old text gone: yes
+README 2.3: new text 247 chars, found 1 time(s) as whole lines, line 162; old text gone: yes
+README 2.4: new text 300 chars, found 1 time(s) inside a line, line [171]; old text gone: yes
+README addendum 1: 4 of 4 old sentences gone
+demo_script 3.1: new text 158 chars, found 1 time(s) as whole lines, line 92; old text gone: yes
+demo_script 3.2: new text 191 chars, found 1 time(s) as whole lines, line 32; line before begins with '6. ': yes
+demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; line before begins with '3. ': yes
+demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
+demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
+demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
+blocks: 18; problems: 0
 exit=0
 ```

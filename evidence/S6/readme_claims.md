@@ -325,3 +325,27 @@ README 改了 4 处，都照抄 `brief_part2c.md` 第 2 节：`## Import` 开头
 | 乙 4 "When the author did this (3 times, see Known limitations), the form opened by itself: 2 times in a separate small browser window and 1 time in a new browser tab."（`brief_part2c_addendum1.md` 第 2.4 节换的，原来只说了新标签页） | `supervisor_check.md` 第 23 节（试表单的 2 次）、第 26.3 节（"用户试表单时的截图里是一个单独的小窗口，两次不一样"；录屏那次在同一个窗口的新标签页里自己打开）、第 29.2 节（三张截图都是带自己标题栏的小浏览器窗口）；前 2 次自己打开是用户说的，第 3 次是监工在录屏里看到的 | 3 次：`runs.md` 第二段（下）一节 `03` 的 3 次执行；README Known limitations 的 "The review form" 一条也写了 3 次 |
 
 分镜 `docs/demo_script.md` 改了 4 处，照抄 `brief_part2c.md` 第 3 节（镜头 8 的第 1、2 步，"录之前的准备"第 7 条，"录完以后"第 4 条，"实际录制"一节的第 1 条和新加的 5 条）。录屏的事实出处 `supervisor_check.md` 第 26.3、27 节，执行者没看过录屏。
+
+## 15. 第二段（再补一份）：改布局之后，"More limits" 最后一条整条换掉
+
+README 只改了 1 处：Known limitations 的 "More limits" 最后一条（第 13 节的 (B) 那一条）整条换成 `brief_part2d.md` 第 4.1 节的代码块，`[DATE]` 填 `December 14, 2026`（两次 `update_workflow` 的 UTC 日期，`layout.md` 第 5 节第 5 点）。第 13 节表里 (B) 的几行说的是换掉之前的那一条，留着当记录。`evidence/S6/check_part2_sentences.py` 逐字查新的这一条整行相等，也查旧的那一条的开头已经不在。
+
+执行者逐句对着自己的证据核过，没有对不上的。挡住字的事是监工从截图看的，执行者没看过截图，那一句的依据只能写到监工的记录。照老规矩，带 only、no、not、every、neither 的句子都在表里（这一条里每一句都列了）。
+
+| README 的句子 | 依据（文件和节） | 原文摘录或核法 |
+|---|---|---|
+| 标题 "The files of `01 Triage & Draft` and `02 Test Scorer` in `workflows/` are not byte for byte the versions that were tested." | `reexport.md` 第 2 节（`01` 和测试的版本差 52 处）；`layout.md` 第 4 节（`01` 再差 10 处，`02` 差 12 处） | 最终复测跑的是 `fc77acc` 的那两份（`retest2/freeze_check.md`）；`git diff fc77acc -- workflows/01_triage_and_draft.json workflows/02_test_scorer.json` 不空 |
+| "The final full run ran on December 13, 2026." | `runs.md` #8 | 2026-12-13 13:21 开始 |
+| "2 kinds of change came after it." | `reexport.md`（界面保存）、`layout.md`（改布局）；`n8n_writes.md` 第 7、8 节（这中间执行者对 n8n 没有写操作）、第 9 节（W10、W11） | 最终复测之后对 `01`、`02` 的写入只有界面保存（`01`）和 W10、W11 |
+| "First, on December 14, 2026 `01 Triage & Draft` was opened in the n8n editor and the editor saved it again." | `reexport.md` 第 1 节：更新时间 2026-12-14T01:38:17Z；执行者那时对 `01` 没有写操作 | — |
+| "After that save it differed from the tested version in 3 ways only: parameters whose value is the node's default are left out, node positions are moved onto the canvas grid, and the workflow setting `binaryMode` is added; `evidence/S6/reexport.md` lists every difference." | `reexport.md` 第 2 节（52 处 = 1 + 32 + 19）；这一次没改 `reexport.md` 的正文 | 这一次改布局之前读回的 `01` 和那时的导出逐字节相同（`layout.md` 第 2 节），所以"保存之后"的就是 `reexport.md` 比的那一份 |
+| "Second, on December 14, 2026 the layout of `01 Triage & Draft` and `02 Test Scorer` was changed through the n8n connector, because nodes covered part of the text of 4 sticky notes." | 日期和"through the n8n connector"：`n8n_writes.md` 第 9 节 W10、W11，`layout.md` 第 3、4 节（读回的更新时间 2026-12-14T22:20:51Z、22:21:05Z）；"covered part of the text of 4 sticky notes"：`brief_part2d.md` 第 0、1 节，`supervisor_check.md` 第 28.4、31 节 | 挡住的事执行者没看过截图 |
+| "In `01 Triage & Draft` the 5 sticky notes were moved up by 96 and made 96 taller (in canvas coordinates); no other node was moved." | `layout.md` 第 4 节 `01` 的 `diff_exports.py` 输出 | 10 处：5 张便签各 1 处 `/position/1`（80 → -16）、1 处 `/parameters/height`（+96）；没有别的节点的 `position` 在差异里 |
+| "In `02 Test Scorer` the 10 nodes of the bottom row were moved down by 180 and the 2 sticky notes around them were made 180 taller; the 4 reset nodes and their note were not moved." | `layout.md` 第 4 节 `02` 的输出 | 12 处：10 个节点 `/position/1`（300 → 480）、`Note Entries`、`Note Scoring` 的高度 +180；`Note Reset` 和 4 个重置节点不在差异里 |
+| "This change touched node positions and the height of sticky notes only; `evidence/S6/layout.md` lists every difference." | `layout.md` 第 4 节 | 22 处差异只有 `/position/1` 和 `/parameters/height`；原始内容（脱敏之前）比，除了更新时间和版本号，顶层字段都一样 |
+| "Apart from the changes named in this item, the nodes, the connections, the prompt, the code, the text of the notes and every parameter value are the same as in the tested versions." | `01`：`reexport.md` 第 2 节（没有值变了的参数；去掉的参数取的是默认值）加 `layout.md` 第 4 节。`02`：改之前读回和导出逐字节相同（`layout.md` 第 2 节），那份导出从最终复测之前起没变过（`reexport.md` 第 1 节；`retest2/freeze_check.md`；`git log -- workflows/02_test_scorer.json` 在这一次之前最后一次是 `0ce0903`，第 0 步），加 `layout.md` 第 4 节 | 提示词：`check_prompt.py` 在新导出上退出 0（`part2d.md` 第 4 节） |
+| "The files of these 2 workflows in `workflows/` were exported after the layout change." | `layout.md` 第 5 节 | 覆盖导出在 22:21:18，晚于两次读回 |
+| "At the time of that export, neither workflow had been executed since the final full run and its scorings, so neither the editor's save nor the layout change has been tested by a run." | `layout.md` 第 2 节、第 5 节第 4 点；`runs.md` 的"第二段（再补一份）"一节 | 2026-12-13T13:33:00Z 之后开始的执行，`01`、`02` 改之前各 0 次，导出之后（22:21:21）各 0 次；最后一次评分 #10 在 13:32:31 开始 |
+| "`03 Draft Review` was not saved again: the n8n connector still returns it byte for byte as the file in `workflows/`, last changed on December 12, 2026, before the final full run." | `layout.md` 第 2 节 | 2026-12-14 22:20 读回，脱敏后 `cmp` 相同；更新时间 2026-12-12T01:46:20Z，早于 #8 |
+
+分镜 `docs/demo_script.md` 加了 1 条，照抄 `brief_part2d.md` 第 4.3 节，加在"实际录制（2026-12-14）"一节以 "留在成片里没有剪的" 开头的那一条后面。录屏之后才改布局：录屏是 2026-12-14 08:45 前后（`runs.md` U3），改布局是 22:20。"约第 113 秒"那一处是监工看录屏记的（`brief_part2d.md` 第 0 节、`supervisor_check.md` 第 28.4、31 节），执行者没看过录屏。
