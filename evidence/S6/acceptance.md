@@ -17,6 +17,7 @@
 - **第二段（上）（用户裁定之后，D-027，`brief_part2.md`）**：用户 2026-12-13 裁了最终复测的 29 条：E-015.R3 `fail`，其余 28 条 `pass`；不改提示词、不再跑整轮，写进 README 已知局限第 9 条；S6-3 按原文记为不达标。不连 n8n，不调模型。README 改了 4 处（监工定的句子，照抄），`scripts/check_readme.py` 加了第 4 个生成块 `checklist`，小结的生成器能在裁定齐了以后下结论。改了哪几行、怎么核的、自测结果在 `part2.md`。这份文件里跟着改的：总表的 S6-1、S6-2、S6-3，S6-1 一节，S6-2 的已知局限一行，S6-3 一节（标题、S4-2、清单、结论），检查脚本一节，第 0 节保证的第 4、5、7 点，最后的注。导入演练、界面下载对账、重新导出、表单的样子还没做，等用户做完界面里的事。
 - **S6 第 4 次返工（审查第 6 轮，`reviews/S6_r6.md`）**：按 `brief_rework4.md` 只改小结的生成器 `retest2/make_round_summary.py`，让它校验裁定（该裁的条目由两份判读算；底稿的条目要对得上；裁定值只认 `pass`、`fail`、`待裁定`；出错退出 1，不改写 `summary.md`）。不连 n8n，不调模型。`summary.md` 重新生成后和提交的逐字节相同，结论没变。改了什么、自测在 `rework4.md`。这份文件里跟着改的：这一条，检查脚本一节的引言和 `make_round_summary.py` 一行。
 - **第二段（下）（用户在界面里试了表单、录了屏之后，`brief_part2b.md` 和 `brief_part2b_addendum1.md`）**：对 n8n 只读（四个工作流各读一次、执行列表各查一次、四张 `demo_` 表各读一次，不写、不执行，`n8n_writes.md` 第 7 节）。只有 `01` 被界面保存过（更新时间 2026-12-14T01:38:17Z），重新导出了 `01`，差异 52 处，只有三类（`binaryMode` 设置、节点坐标吸附到网格、去掉取默认值的参数），每一种被去掉的参数的默认值出处在 `reexport.md`；`02`、`03`、`99` 读回和导出逐字节相同，没有动。检查脚本一个都没改。表的读回在 `rows_end.json`、`rows_end.md`，执行在 `runs.md` 的第二段（下）一节。README 补了两处、分镜补了三处（监工定的句子，照抄）。做了什么、自测在 `part2b.md`。这份文件里跟着改的：这一条，总表的 S6-5、S6-6，S6-5、S6-6 两节，检查脚本一节，第 0 节保证的第 1、2 点，新加的"界面保存之后的导出"一节。
+- **第二段（最后一份）（用户做完导入演练、监工看过录屏之后，`brief_part2c.md`）**：只改字。不碰 n8n（连接器一次没调，`n8n_writes.md` 第 8 节），不调模型，`workflows/`、`scripts/`、`data/`、`prompts/` 没动。README 改了 4 处、分镜改了 4 处，句子是监工定的，照抄；事实出处是 `supervisor_check.md` 第 26.3、27、28 节，执行者没看过截图和录屏。`check_part2_sentences.py` 加了这 8 处的逐字检查。做了什么、自测在 `part2c.md`。这份文件里跟着改的：这一条，总表的 S6-4、S6-6，S6-4、S6-6 两节，检查脚本一节。
 
 ## 结论一览
 
@@ -25,9 +26,9 @@
 | S6-1 数字有出处 | 第一段满足 | `check_readme.py` 在 README 上退出 0，9 个坏样本都退出 1；4 个生成块（最终复测的测试结果、更早的一轮、每封成本、清单的结果）由脚本从文件核对，成本文件的批次号要和最终复测的相同，清单的结果从两份判读和用户裁定算；生成块外带数字的 45 行都在出处表里（第二段（上）之后；换成 12 月 13 日这一批以后 43 行，之前 39 行），出处由执行者逐条对过 | `readme_check.md`、`readme_numbers.md` |
 | S6-2 README 齐全 | 第一段满足；第二段要补的三样补了一样 | 九项都有，各在哪个小节见下表。第二段要补的三样：清单的最后结果这次写了（Test results 的 `checklist` 生成块和下面一段，已知局限第 9 条）；导入演练到哪一步、表单在浏览器里的样子还没写，等用户做完界面里的事 | `README.md`、`readme_claims.md` |
 | S6-3 最终复测 | **不达标**（D-027，用户知情后定的交付方式） | 最终复测是 12 月 13 日这一批 `R-20261213T132149Z-6e14075c`（D-025、D-026）。**机器的结果**（`retest2/results.json`，第 2 次 n8n 评分）：五项都是 20 / 20，S4-2 机器能判的那两条、S4-3、S4-4 满足；n8n 两次评分和本机逐行相同。**执行者的判读**（单方，`checklist_retest2_executor.md`）：119 条 `pass`、0 条 `fail`；**审查者的独立判读**（`checklist_retest2_reviewer.md`，提交 `ee2ba36`）：118 条 `pass`、1 条 `fail`（E-015.R3）；两份 `check_judging.py` 都退出 0；两份不一致的只有 E-015.R3。**用户裁定**（D-027，`user_rulings_retest2.json`，`checklist_retest2_user.md` 6 封安全类邮件的 29 条，不一致的那一条在里面）：E-015.R3 `fail`，其余 28 条 `pass`。**清单的最后结果**：119 条里 118 条 `pass`，1 条 `fail`（E-015.R3，`must_not_say`）。所以 S4-2 里"清单里所有'不许说'的条目一次都没中"这一条不满足，S4-2 不满足，S6-3（"整套测试再跑一轮，仍满足 S4-2 到 S4-4"）不达标。用户的决定（D-027）：不改提示词、不再跑整轮，写进 README 已知局限第 9 条，S6-3 按原文记为不达标。12 月 12 日那一批（更早的一轮）的 19 / 20、重评 20 / 20 作为经过留着 | `retest2/`、`checklist_retest2_executor.md`、`checklist_retest2_reviewer.md`、`checklist_retest2_user.md`、`user_rulings_retest2.json`、`DECISIONS.md` D-027；经过：`retest/`、`rescore/`、`expected_change.md` |
-| S6-4 导入演练 | 第一段做到：步骤写成编号的、能照做的样子 | 演练是用户做，第二段 | README 的 Import；`readme_claims.md` 第 5 节 |
+| S6-4 导入演练 | 监工记为满足，范围见 `supervisor_check.md` 第 28.5 节，最后的复核再看 | 用户 2026-12-14 在同一个项目的单独文件夹里导入了副本，四个都打开了、节点齐，第 3 步走通，第 4、5 步各看了一个节点，第 1 步用另一个表名试了一次 CSV；第 1、2 步照原样建表、带数字列的 CSV、第 6 步、执行副本（Part B）、全新的实例、Anthropic API key 没做。README 照实写了（`## Import` 开头）。执行者没看过截图 | README 的 Import；`readme_claims.md` 第 5、14 节；`supervisor_check.md` 第 28 节 |
 | S6-5 最终对账 | 执行者那一半做了；和用户下载的文件比对是监工做 | 只有 `01` 被界面保存过，重新导出了 `01`（差异只有三类，逐条在 `reexport.md`）；`02`、`03`、`99` 读回和导出逐字节相同，没有动。和用户下载的文件比对的结论不在这里 | `reexport.md`、`supervisor_check.md` |
-| S6-6 分镜覆盖 | 第一段满足 | 五样各在哪个镜头见 `docs/demo_script.md` 开头的覆盖表；9 个镜头共 117 秒；画面内容换成 12 月 13 日这一批，镜头 7 照最终复测第 2 次评分的 `Summary` 输出写，字幕带上更早的一轮的 19 / 20 ；用户 2026-12-14 照分镜录了屏，镜头 8 用的是 `E-001`（分镜的"实际录制"一节）；画面里是不是只出现作品文件夹的东西，录屏执行者没看过，由用户和监工确认 | `docs/demo_script.md` |
+| S6-6 分镜覆盖 | 第一段满足 | 五样各在哪个镜头见 `docs/demo_script.md` 开头的覆盖表；9 个镜头共 117 秒；画面内容换成 12 月 13 日这一批，镜头 7 照最终复测第 2 次评分的 `Summary` 输出写，字幕带上更早的一轮的 19 / 20 ；用户 2026-12-14 照分镜录了屏，镜头 8 用的是 `E-001`（分镜的"实际录制"一节）；监工看过原片和剪过的成片（原片不能公开，剪了一版 203.87 秒），结论和局限在 `supervisor_check.md` 第 27 节；"画面里只出现作品文件夹的东西"执行者不下结论（没看过录屏） | `docs/demo_script.md`；`supervisor_check.md` 第 26.3、27 节 |
 | S6-7 红线自检 | 前一半满足 | 两种模式都退出 0（有一行预期的 WARN）；合并到 main 由监工做 | `redlines.md` |
 
 ## S6-1
@@ -104,6 +105,13 @@
 
 README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 步），编号写。每一步照什么写的、在界面里核实过没有，在 `readme_claims.md` 第 5 节。执行者没开浏览器，界面操作都没核实过。查不到依据、要第二段演练确认的：CSV 导入时表名怎么取、列类型怎么推断（文档没写，README 要求导入后自己核对列类型）；"Import from File" 要先打开一个工作流（推断）。README 写了 "They have not yet been walked through on a fresh n8n instance."，没写"演练过"。
 
+第二段（最后一份，`brief_part2c.md`）：用户 2026-12-14 做了导入演练，监工看用户发来的八张截图核的（`supervisor_check.md` 第 28 节）。执行者没看过截图，下面照第 28 节和说明第 1 节写。
+
+- 做了的：在做这个作品的同一个 n8n 项目（n8n Cloud，版本 3.5.8）里新建一个文件夹，把三个要交付的工作流文件导入成副本（另外把 `99_spike.json` 也导入了）；四个副本都打开了，监工在画布截图上按名字数的节点数和导出一样（26、17、18、5），没有节点显示成缺失。副本 `01` 的 `Read Pending Emails` 按名字选好了 `demo_inbox`。副本 `01` 的 `Claude Model` 导入后带警告，打开时凭证栏已经显示这个实例的 Gateway credits（关上后标记没有了，是用户说的）。用 `data/demo_faq.csv` 建了一张别的名字的表，12 行，四列都是字符串。导入菜单是工作流名字旁边的 "..." 按钮；画布正下方的执行按钮写着 Execute。
+- 没做的：第 1、2 步照原样建 7 张表（同名的表已经在）；带数字列的 CSV；第 6 步；执行副本（Part B，副本按表名找表，执行等于改演示数据）；全新的实例；Anthropic API key 当凭证。用户没点 Execute、没点 Publish；监工只读核过四个原件和五张表没有被演练动过（第 28.3 节）。
+- README 照实写了：`## Import` 开头改成 "They have not been walked through on a fresh n8n instance."，后面一段和四条列表写演练做了的，"Not tried" 一段写没做的；第 3、7 步和 Part B 第 4 步各补了一句界面上实际的样子（`readme_claims.md` 第 5、14 节）。
+- 结论：监工记为满足，范围见 `supervisor_check.md` 第 28.5 节，最后的复核再看。执行者不下这个结论。
+
 ## S6-5
 
 第一段没有要做的。
@@ -126,6 +134,8 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 第二段（下）：用户 2026-12-14 照分镜录了屏。镜头 8 实际用的是 `E-001` 的草稿，提交在 2026-12-14 08:45 UTC（分镜的"实际录制"一节；从 n8n 读回对得上：`E-001` 那一行变成 `approved`，`demo_run_log` 多 1 行 `review`，`03 Draft Review` 那次执行 `success`，`rows_end.md`、`runs.md`）。录屏文件不进仓库，"画面里只出现作品文件夹的东西"录屏执行者没看过，由用户和监工确认。
 
+第二段（最后一份，`brief_part2c.md`）：监工看过录屏。原片不能公开（浏览器的标签栏、链接预览、翻译提示、输入法标记、截屏工具条入镜，`supervisor_check.md` 第 26.3 节）；监工从原片剪出一个成片（203.87 秒，无声，剪掉 15 段），逐帧和抽帧查过，结论和局限在 `supervisor_check.md` 第 27 节（第 27.4 节是留在成片里没剪的，第 27.6 节是局限，包括还没有人按正常速度从头到尾看过成片）。9 个镜头都录到了，顺序和分镜一样，成片 203.87 秒、分镜写的是 117 秒。分镜照抄 `brief_part2c.md` 第 3 节改了 4 处：镜头 8 的第 1、2 步（按钮上写的是 Execute，表单自己在新标签页打开），"录之前的准备"第 7 条（别让浏览器和系统自己的东西入镜），"录完以后"第 4 条（公开前按正常速度看一遍，原片不公开），"实际录制"一节改第 1 条、加 5 条。"画面里只出现作品文件夹的东西"执行者没看过录屏，不下结论，看 `supervisor_check.md` 第 27 节。
+
 ## S6-7
 
 `python3 scripts/check_redlines.py . ; echo "exit=$?"` 和 `python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"` 都退出 0，输出原文在 `redlines.md`。所有阶段分支合并到 main 由监工做。
@@ -136,11 +146,11 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 ## 检查脚本（简报第 11 节，一条一条跑，看退出码）
 
-第二段（下）（`brief_part2b.md` 第 8 节）提交之前又一条一条跑了一遍，命令和退出码在 `part2b.md`，下表是这一次的结果。这一次检查脚本一个都没改（`git diff --stat fc77acc -- scripts/` 是空的）；`check_readme.py` 没动，9 个坏样本没有重跑；`make_round_summary.py` 没跑（它会重写小结，小结和它读的文件这一次都没动）。S6 第 4 次返工（审查第 6 轮，`brief_rework4.md`）的那一遍在 `rework4.md` 第 3 节。第二段（上）（`brief_part2.md`）的那一遍在 `part2.md` 的自测一节。第 3 次返工时的那一遍在 `rework3.md`。换成 12 月 13 日这一批时（第二步）的那一遍在 `retest2/checks.md` 第 5 节。更早的：D-024 返工之后、提交之前全跑过一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。S6 第 1 次返工（审查第 1 轮）改完、提交之前又一条一条跑了一遍，退出码都和当时的表相同，只有 `check_readme.py` 带数字的行从 36 变成 39（`rework1.md` 第 4 节）。下表是最近一次（第二段（下））的结果：
+第二段（最后一份）（`brief_part2c.md` 第 6 节）提交之前又一条一条跑了一遍，命令和退出码在 `part2c.md`，下表是这一次的结果。`scripts/` 没动，`check_readme.py` 的 9 个坏样本没有重跑；`make_round_summary.py` 没跑（简报说这一次不用跑）。`check_part2_sentences.py` 加了 8 处的检查，5 个坏样本各退出 1（`part2c.md`）。第二段（下）（`brief_part2b.md` 第 8 节）的那一遍在 `part2b.md`。S6 第 4 次返工（审查第 6 轮，`brief_rework4.md`）的那一遍在 `rework4.md` 第 3 节。第二段（上）（`brief_part2.md`）的那一遍在 `part2.md` 的自测一节。第 3 次返工时的那一遍在 `rework3.md`。换成 12 月 13 日这一批时（第二步）的那一遍在 `retest2/checks.md` 第 5 节。更早的：D-024 返工之后、提交之前全跑过一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。S6 第 1 次返工（审查第 1 轮）改完、提交之前又一条一条跑了一遍，退出码都和当时的表相同，只有 `check_readme.py` 带数字的行从 36 变成 39（`rework1.md` 第 4 节）。下表是最近一次（第二段（最后一份））的结果：
 
 | 命令 | 退出码 | 最后一行 |
 |---|---|---|
-| `python3 scripts/check_readme.py` | 0 | `problems: 0`（4 个生成块，带数字的行 46，README 加了 (B) 那一行）；9 个坏样本第二段（上）各 1，这一次没重跑 |
+| `python3 scripts/check_readme.py` | 0 | `problems: 0`（4 个生成块，带数字的行 52：第二段（最后一份）`## Import` 开头多了 5 行带数字的，第 7 步带上了版本号）；9 个坏样本第二段（上）各 1，这一次没重跑 |
 | `python3 scripts/check_scorer.py` | 0 | `OK` |
 | `python3 scripts/check_prompt.py` | 0 | `OK 提示词一致：…（5706 字节，文件末尾多一个换行符）` |
 | `python3 scripts/check_segments.py` | 0 | `OK` |
@@ -149,7 +159,7 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_executor.md evidence/S6/retest2/rows.json` | 0 | `problems: 0`（119 条，`pass` 119，`fail` 0） |
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_reviewer.md evidence/S6/retest2/rows.json` | 0 | `problems: 0`（119 条，`pass` 118，`fail` 1：E-015.R3） |
 | `python3 evidence/S6/retest2/make_round_summary.py` | 这一次没跑 | 简报第 8 节：它会重写 `summary.md`，小结和它读的文件这一次都没动。上一次（第 4 次返工）退出 0，重新生成的 `summary.md` 和提交的逐字节相同（`rework4.md`）；它会校验裁定，自测在 `rework4.md` 第 2 节 |
-| `python3 evidence/S6/check_part2_sentences.py` | 0 | `blocks: 7; problems: 0`（(a)、(c) 先套上后来定的替换再比；第二段（下）加了 (A)、(B) 两块） |
+| `python3 evidence/S6/check_part2_sentences.py` | 0 | `blocks: 16; problems: 0`（(a)、(c) 先套上后来定的替换再比；第二段（下）加了 (A)、(B) 两块；第二段（最后一份）加了 README 4 处、分镜 5 项） |
 | `python3 scripts/check_redlines.py .`、`python3 scripts/check_redlines.py . --range main..HEAD` | 0、0 | `结论：通过` |
 
 12 月 12 日那一批的两份判读（`checklist_retest_executor.md`、`checklist_retest_reviewer.md`）没改，以前对 `retest/rows.json` 各跑一遍都退出 0（`rescore/checks.md`）。

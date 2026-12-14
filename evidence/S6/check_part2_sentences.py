@@ -16,7 +16,18 @@ Part 2 (lower half), 2 more passages:
     the first code block of that section and one space, in the same line.
 (B) the code block of evidence/S6/brief_part2b_addendum1.md section 1 C (it replaces brief_part2b.md 5.2): a README
     line must equal it, once.
-Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor); 1 otherwise.
+Part 2 (last brief, evidence/S6/brief_part2c.md), 9 more checks:
+README, section 2: the 8 code blocks of 2.1 to 2.4 are old/new pairs. Each new text must occur once in README.md;
+    2.1 (a paragraph, a list and a paragraph) and 2.3 as whole lines, 2.2 and 2.4 inside a line (they replace part
+    of a step). The old texts of 2.1, 2.2 and 2.4 must no longer occur; the new text of 2.3 begins with its old
+    text, so for 2.3 no README line may equal the old text.
+docs/demo_script.md, section 3: 3.1 old/new (two list lines), 3.2 and 3.3 one line each, 3.4 the old/new first
+    item and the 5 added items. Each new text must occur once as whole lines; the old texts of 3.1 and 3.4 must no
+    longer occur; the line before 3.2 must be item 6 of the preparation list ("6. "), the line before 3.3 must be
+    item 3 of the after-recording list ("3. "), the line before the 5 added items must be the 4th item of the
+    "actual recording" section (it begins "- 录屏期间没有执行过").
+Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor, the part 2c checks above);
+1 otherwise.
 """
 import re
 import sys
@@ -84,5 +95,64 @@ else:
           % (len(text), n, [i + 1 for i, l in enumerate(lines) if text in l], 'yes, line %d' % eq[0] if len(eq) == 1 else 'no'))
     bad += (n != 1) + (len(eq) != 1)
 total = len(blocks) + len(p2b_blocks[1:]) + len(add_blocks)
+
+
+def whole_lines(doc, text):
+    """How often text occurs in doc starting at a line start and ending at a line end; and the first line number."""
+    padded = '\n' + doc + '\n'
+    n = padded.count('\n' + text + '\n')
+    line = padded[:padded.find('\n' + text + '\n')].count('\n') + 1 if n else None
+    return n, line
+
+
+p2c = open('evidence/S6/brief_part2c.md', encoding='utf-8').read()
+r_sec = re.findall(r'```\n(.*?)\n```', p2c[p2c.index('## 2.'):p2c.index('## 3.')], re.S)
+d_sec = re.findall(r'```\n(.*?)\n```', p2c[p2c.index('## 3.'):p2c.index('## 4.')], re.S)
+demo = open('docs/demo_script.md', encoding='utf-8').read()
+demo_lines = demo.split('\n')
+if len(r_sec) != 8 or len(d_sec) != 7:
+    print('found %d code blocks in brief_part2c.md section 2 (expected 8) and %d in section 3 (expected 7)'
+          % (len(r_sec), len(d_sec)))
+    bad += 1
+else:
+    for k, name in enumerate(('2.1', '2.2', '2.3', '2.4')):
+        old, new = r_sec[2 * k], r_sec[2 * k + 1]
+        if name in ('2.1', '2.3'):
+            n, line = whole_lines(readme, new)
+            how = 'as whole lines'
+        else:
+            n = readme.count(new)
+            line = [i + 1 for i, l in enumerate(lines) if new in l]
+            how = 'inside a line'
+        if name == '2.3':
+            gone = sum(1 for l in lines if l == old) == 0
+        else:
+            gone = readme.count(old) == 0
+        print('README %s: new text %d chars, found %d time(s) %s, line %s; old text gone: %s'
+              % (name, len(new), n, how, line, 'yes' if gone else 'no'))
+        bad += (n != 1) + (not gone)
+        total += 1
+    old31, new31, new32, new33, old34, new34, add34 = d_sec
+    for name, new, old, prev in (('3.1', new31, old31, None), ('3.2', new32, None, '6. '),
+                                 ('3.3', new33, None, '3. '), ('3.4 added items', add34, None, '- 录屏期间没有执行过')):
+        n, line = whole_lines(demo, new)
+        msg = 'demo_script %s: new text %d chars, found %d time(s) as whole lines, line %s' % (name, len(new), n, line)
+        bad += n != 1
+        if old is not None:
+            gone = demo.count(old) == 0
+            msg += '; old text gone: %s' % ('yes' if gone else 'no')
+            bad += not gone
+        if prev is not None:
+            ok = n == 1 and line > 1 and demo_lines[line - 2].startswith(prev)
+            msg += '; line before begins with %r: %s' % (prev, 'yes' if ok else 'no')
+            bad += not ok
+        print(msg)
+        total += 1
+    n, line = whole_lines(demo, new34)
+    gone = demo.count(old34) == 0
+    print('demo_script 3.4 first item: new text %d chars, found %d time(s) as whole lines, line %s; old text gone: %s'
+          % (len(new34), n, line, 'yes' if gone else 'no'))
+    bad += (n != 1) + (not gone)
+    total += 1
 print('blocks: %d; problems: %d' % (total, bad))
-sys.exit(1 if bad or len(blocks) != 5 or total != 7 else 0)
+sys.exit(1 if bad or len(blocks) != 5 or total != 16 else 0)
