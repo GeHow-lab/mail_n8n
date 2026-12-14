@@ -46,7 +46,7 @@
 | `python3 scripts/check_data.py ; echo "exit=$?"` | 0 | `结果：通过（schema、inbox、orders、faq、expected[S1-2]、spec[S1-2]、fixtures[S1-2]、recognition[S1-2]、checklist[S1-2]、coverage[S1-1]、s1_6[S1-6]）` |
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_executor.md evidence/S6/retest2/rows.json ; echo "exit=$?"` | 0 | `problems: 0` |
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_reviewer.md evidence/S6/retest2/rows.json ; echo "exit=$?"` | 0 | `problems: 0` |
-| `python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"` | 0 | `blocks: 16; problems: 0`（输出原文在 `readme_check.md` 第 5 节） |
+| `python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"` | 0 | `blocks: 16; problems: 0`（补充 1 之后是 17，见第 6 节；输出原文在 `readme_check.md` 第 5 节） |
 | `python3 scripts/check_redlines.py . ; echo "exit=$?"` | 0 | `结论：通过`（输出原文在 `redlines.md`） |
 | `python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"` | 0 | `结论：通过`（输出原文在 `redlines.md`） |
 
@@ -108,3 +108,74 @@
 - **S6-4、S6-6 的最后结论**：由监工和最后的复核定。
 - **成片还没有人按正常速度从头到尾看过一遍**：见分镜"实际录制"一节的最后一条和 `supervisor_check.md` 第 27.6 节。
 - **便签的字被节点挡住（Q36）**：等用户定。这一次没处理，README 里也没写。
+
+## 6. 补充 1（`brief_part2c_addendum1.md`）：换掉 README 里说宽了的 4 句
+
+交付 `91a85de` 以后，监工发现自己定的 README 句子有 4 句说宽了，写了补充 1。按补充 1 只换 README 这 4 句，分镜没改。这一次同样没碰 n8n，没调模型，`workflows/`、`scripts/` 和监工的文件都没动。
+
+### 6.1 换了什么
+
+4 句都是用脚本从补充 1 第 2 节的代码块里取文字换的，旧句子换之前在 README 里都只出现一次。
+
+| 补充 1 | 位置 | 换成 |
+|---|---|---|
+| 2.1 | 列表 Step 4 那一条的第二句 | "The other data table nodes were not checked." |
+| 2.2 | 列表 Step 1 那一条的第二句 | "… the 4 columns from the file were strings." |
+| 2.3 | 列表后面那一段，整段 | 先说 "That is all that was tried in this trial."；没做的加上第 4 步改表；最后一句改成照 Part B 用副本跑会先删掉最终复测的行 |
+| 2.4 | Part B 第 4 步 | 3 次里 2 次在单独的小浏览器窗口、1 次在新标签页 |
+
+### 6.2 跟着改的
+
+| 文件 | 改了什么 |
+|---|---|
+| `readme_numbers.md` | 这 4 句所在的 4 行：第一格换成新的 README 行，出处补上新的数（3 times、2 times、1 time、step 4、its step 1、12、4、7） |
+| `readme_claims.md` | 第 5 节"开头"、甲 1、甲 4、乙 4 四行；第 14 节开头加一段，换了 5 行（"Not tried" 一句拆成两行），依据照补充 1 第 1 节写，第 4 句加上 `supervisor_check.md` 第 23、26.3、29.2 节 |
+| `check_part2_sentences.py` | README 2.1 的新文字先套补充 1 的 2.1 到 2.3，2.4 的新文字先套补充 1 的 2.4，再比；补充 1 的每句旧文字在要套的代码块里必须正好出现一次；另加一项，查 4 句旧的已经不在 README 里。项数从 16 变成 17 |
+| `acceptance.md` | 开头加一条；S6-4 一节的"做了的""没做的""README 照实写了"三条；检查脚本一节的引言和 `check_part2_sentences.py` 一行 |
+| `readme_check.md` | 第 2 节加一段（换完、改表之前退出 1、`problems: 8`，是预期的；改表以后 52 行对 52 行、退出 0）；第 5 节换成这一次的输出 |
+| `redlines.md` | 这一次的两条红线检查 |
+| `part2c.md` | 这一节 |
+
+### 6.3 补充 1 说的事，执行者能自己核的
+
+能核的都核了，都对得上：
+
+- **小窗口和新标签页**：执行者没看过截图和录屏，只能引监工的记录（`supervisor_check.md` 第 23、26.3、29.2 节）。执行者在交付 `91a85de` 时，`readme_claims.md` 第 14 节这一句的依据一栏已经记了"用户试表单那次的截图里是一个单独的小窗口，两次不一样；README 说的是录屏那一次"，但没有停下来问。这一点是执行者该问没问。
+- **3 次**：`runs.md` 第二段（下）一节，`03` 有 3 次执行；README Known limitations 的 "The review form" 一条也写了 3 次。
+- **直接执行 `01` 的副本不会写表**：`rows_end.json` 里 `demo_inbox` 20 行都是 `processed`；导出的 `Read Pending Emails` 只读 `status` 为 `pending` 的行。
+- **`02` 的副本按导出的默认值不写表**：导出的 `Scorer Settings` 里 `run_id` 为空、`reset_demo_data` 为 false；`Check Run Id` 遇到空的 `run_id` 就报错停下。
+- **照 Part B 走会删掉最终复测的行**：Part B 第 1 步的重置删 `demo_drafts`、`demo_run_log`、`demo_test_results` 的全部行（`02` 的三个 `Delete All` 节点按名字找表），这三张表里现在是最终复测的行（`rows_end.md`）。
+
+### 6.4 自测
+
+`brief_part2c.md` 第 6 节的 11 条一条一条跑，都退出 0：
+
+| 命令 | 退出码 | 最后一行 |
+|---|---|---|
+| `check_readme.py` | 0 | `problems: 0`（52 行对 52 行） |
+| `check_scorer.py` | 0 | `OK` |
+| `check_prompt.py` | 0 | `OK 提示词一致：…` |
+| `check_segments.py` | 0 | `OK` |
+| `check_review.py` | 0 | `OK` |
+| `check_data.py` | 0 | `结果：通过（…）` |
+| `check_judging.py`，执行者的判读 | 0 | `problems: 0` |
+| `check_judging.py`，审查者的判读 | 0 | `problems: 0` |
+| `check_part2_sentences.py` | 0 | `blocks: 17; problems: 0` |
+| `check_redlines.py .` | 0 | `结论：通过` |
+| `check_redlines.py . --range main..HEAD` | 0 | `结论：通过` |
+
+`make_round_summary.py` 没跑。
+
+新加的检查做了 3 个坏样本，都在 `.local/` 下的副本里跑。没改的副本上退出 0。
+
+| 坏样本 | 退出码 | 报的问题 |
+|---|---|---|
+| README Part B 第 4 步新句里改一个字（`separate` 改成 `seperate`） | 1 | `README 2.4: … found 0 time(s)`，`problems: 1` |
+| README 列表 Step 4 那一条换回旧句 "were not opened" | 1 | `README 2.1: … found 0 time(s)`、`README addendum 1: 3 of 4 old sentences gone`，`problems: 2` |
+| README 列表后面那一段换回旧的 "Not tried: …" | 1 | 同上，`problems: 2` |
+
+另外核了这几样：
+
+- **`git diff -U0 91a85de -- README.md`**：4 个改动块，就是这 4 句。
+- **工作区相对上一次提交的 `git diff --stat`**：只有 `README.md`，和 `evidence/S6/` 下的 `acceptance.md`、`check_part2_sentences.py`、`readme_check.md`、`readme_claims.md`、`readme_numbers.md`、`redlines.md`、`part2c.md`。
+- **`git diff --stat 91a85de`**：还多出 `HANDOFF.md`、`evidence/S6/brief_part2c_addendum1.md`、`evidence/S6/supervisor_check.md`。这三个是监工在 `709bf99` 里提交的，执行者没动。

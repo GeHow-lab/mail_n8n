@@ -18,6 +18,7 @@
 - **S6 第 4 次返工（审查第 6 轮，`reviews/S6_r6.md`）**：按 `brief_rework4.md` 只改小结的生成器 `retest2/make_round_summary.py`，让它校验裁定（该裁的条目由两份判读算；底稿的条目要对得上；裁定值只认 `pass`、`fail`、`待裁定`；出错退出 1，不改写 `summary.md`）。不连 n8n，不调模型。`summary.md` 重新生成后和提交的逐字节相同，结论没变。改了什么、自测在 `rework4.md`。这份文件里跟着改的：这一条，检查脚本一节的引言和 `make_round_summary.py` 一行。
 - **第二段（下）（用户在界面里试了表单、录了屏之后，`brief_part2b.md` 和 `brief_part2b_addendum1.md`）**：对 n8n 只读（四个工作流各读一次、执行列表各查一次、四张 `demo_` 表各读一次，不写、不执行，`n8n_writes.md` 第 7 节）。只有 `01` 被界面保存过（更新时间 2026-12-14T01:38:17Z），重新导出了 `01`，差异 52 处，只有三类（`binaryMode` 设置、节点坐标吸附到网格、去掉取默认值的参数），每一种被去掉的参数的默认值出处在 `reexport.md`；`02`、`03`、`99` 读回和导出逐字节相同，没有动。检查脚本一个都没改。表的读回在 `rows_end.json`、`rows_end.md`，执行在 `runs.md` 的第二段（下）一节。README 补了两处、分镜补了三处（监工定的句子，照抄）。做了什么、自测在 `part2b.md`。这份文件里跟着改的：这一条，总表的 S6-5、S6-6，S6-5、S6-6 两节，检查脚本一节，第 0 节保证的第 1、2 点，新加的"界面保存之后的导出"一节。
 - **第二段（最后一份）（用户做完导入演练、监工看过录屏之后，`brief_part2c.md`）**：只改字。不碰 n8n（连接器一次没调，`n8n_writes.md` 第 8 节），不调模型，`workflows/`、`scripts/`、`data/`、`prompts/` 没动。README 改了 4 处、分镜改了 4 处，句子是监工定的，照抄；事实出处是 `supervisor_check.md` 第 26.3、27、28 节，执行者没看过截图和录屏。`check_part2_sentences.py` 加了这 8 处的逐字检查。做了什么、自测在 `part2c.md`。这份文件里跟着改的：这一条，总表的 S6-4、S6-6，S6-4、S6-6 两节，检查脚本一节。
+- **第二段（最后一份）的补充 1（`brief_part2c_addendum1.md`）**：监工发现自己定的 README 句子有 4 句说宽了，换掉，照抄：列表里 Step 4、Step 1 两条各换第二句（"were not checked"；"the 4 columns from the file"），列表后面那一段整段换（先说"只做了上面这些"，没做的加上第 4 步改表，最后一句改成照 Part B 用副本跑会先删掉最终复测的行），Part B 第 4 步换成 3 次里 2 次在小窗口、1 次在新标签页。分镜没改。仍然不碰 n8n、不调模型。`check_part2_sentences.py` 先套上补充 1 的替换再比，并查 4 句旧的已经不在。这份文件里跟着改的：这一条，S6-4 一节的"做了的""没做的""README 照实写了"三条，检查脚本一节。记录在 `part2c.md` 第 6 节。
 
 ## 结论一览
 
@@ -107,9 +108,9 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 第二段（最后一份，`brief_part2c.md`）：用户 2026-12-14 做了导入演练，监工看用户发来的八张截图核的（`supervisor_check.md` 第 28 节）。执行者没看过截图，下面照第 28 节和说明第 1 节写。
 
-- 做了的：在做这个作品的同一个 n8n 项目（n8n Cloud，版本 3.5.8）里新建一个文件夹，把三个要交付的工作流文件导入成副本（另外把 `99_spike.json` 也导入了）；四个副本都打开了，监工在画布截图上按名字数的节点数和导出一样（26、17、18、5），没有节点显示成缺失。副本 `01` 的 `Read Pending Emails` 按名字选好了 `demo_inbox`。副本 `01` 的 `Claude Model` 导入后带警告，打开时凭证栏已经显示这个实例的 Gateway credits（关上后标记没有了，是用户说的）。用 `data/demo_faq.csv` 建了一张别的名字的表，12 行，四列都是字符串。导入菜单是工作流名字旁边的 "..." 按钮；画布正下方的执行按钮写着 Execute。
-- 没做的：第 1、2 步照原样建 7 张表（同名的表已经在）；带数字列的 CSV；第 6 步；执行副本（Part B，副本按表名找表，执行等于改演示数据）；全新的实例；Anthropic API key 当凭证。用户没点 Execute、没点 Publish；监工只读核过四个原件和五张表没有被演练动过（第 28.3 节）。
-- README 照实写了：`## Import` 开头改成 "They have not been walked through on a fresh n8n instance."，后面一段和四条列表写演练做了的，"Not tried" 一段写没做的；第 3、7 步和 Part B 第 4 步各补了一句界面上实际的样子（`readme_claims.md` 第 5、14 节）。
+- 做了的：在做这个作品的同一个 n8n 项目（n8n Cloud，版本 3.5.8）里新建一个文件夹，把三个要交付的工作流文件导入成副本（另外把 `99_spike.json` 也导入了）；四个副本都打开了，监工在画布截图上按名字数的节点数和导出一样（26、17、18、5），没有节点显示成缺失。副本 `01` 的 `Read Pending Emails` 按名字选好了 `demo_inbox`；别的数据表节点没有核过。副本 `01` 的 `Claude Model` 导入后带警告，打开时凭证栏已经显示这个实例的 Gateway credits（关上后标记没有了，是用户说的）。用 `data/demo_faq.csv` 建了一张别的名字的表，12 行，文件带来的四列都是字符串（另有系统列）。导入菜单是工作流名字旁边的 "..." 按钮；画布正下方的执行按钮写着 Execute。
+- 没做的：演练只做了上面这些，没做的里面有：第 1、2 步照原样建 7 张表（同名的表已经在）；带数字列的 CSV；第 4 步里表名不同时改节点里的表；第 6 步；执行副本（Part B；副本按表名找表，照 Part B 走的话第 1 步的重置会删掉最终复测的行）；全新的实例；Anthropic API key 当凭证。用户没点 Execute、没点 Publish；监工只读核过四个原件和五张表没有被演练动过（第 28.3 节）。
+- README 照实写了：`## Import` 开头改成 "They have not been walked through on a fresh n8n instance."，后面一段和四条列表写演练做了的，列表后面那一段写没做的；第 3、7 步和 Part B 第 4 步各补了一句界面上实际的样子（`readme_claims.md` 第 5、14 节）。其中 4 句后来按 `brief_part2c_addendum1.md` 换过（说宽了）。
 - 结论：监工记为满足，范围见 `supervisor_check.md` 第 28.5 节，最后的复核再看。执行者不下这个结论。
 
 ## S6-5
@@ -146,7 +147,7 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 
 ## 检查脚本（简报第 11 节，一条一条跑，看退出码）
 
-第二段（最后一份）（`brief_part2c.md` 第 6 节）提交之前又一条一条跑了一遍，命令和退出码在 `part2c.md`，下表是这一次的结果。`scripts/` 没动，`check_readme.py` 的 9 个坏样本没有重跑；`make_round_summary.py` 没跑（简报说这一次不用跑）。`check_part2_sentences.py` 加了 8 处的检查，5 个坏样本各退出 1（`part2c.md`）。第二段（下）（`brief_part2b.md` 第 8 节）的那一遍在 `part2b.md`。S6 第 4 次返工（审查第 6 轮，`brief_rework4.md`）的那一遍在 `rework4.md` 第 3 节。第二段（上）（`brief_part2.md`）的那一遍在 `part2.md` 的自测一节。第 3 次返工时的那一遍在 `rework3.md`。换成 12 月 13 日这一批时（第二步）的那一遍在 `retest2/checks.md` 第 5 节。更早的：D-024 返工之后、提交之前全跑过一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。S6 第 1 次返工（审查第 1 轮）改完、提交之前又一条一条跑了一遍，退出码都和当时的表相同，只有 `check_readme.py` 带数字的行从 36 变成 39（`rework1.md` 第 4 节）。下表是最近一次（第二段（最后一份））的结果：
+第二段（最后一份）（`brief_part2c.md` 第 6 节）提交之前又一条一条跑了一遍，命令和退出码在 `part2c.md`，下表是这一次的结果。`scripts/` 没动，`check_readme.py` 的 9 个坏样本没有重跑；`make_round_summary.py` 没跑（简报说这一次不用跑）。`check_part2_sentences.py` 加了 8 处的检查，5 个坏样本各退出 1；补充 1（`brief_part2c_addendum1.md`）之后又加了一项，3 个坏样本各退出 1（`part2c.md`）。第二段（下）（`brief_part2b.md` 第 8 节）的那一遍在 `part2b.md`。S6 第 4 次返工（审查第 6 轮，`brief_rework4.md`）的那一遍在 `rework4.md` 第 3 节。第二段（上）（`brief_part2.md`）的那一遍在 `part2.md` 的自测一节。第 3 次返工时的那一遍在 `rework3.md`。换成 12 月 13 日这一批时（第二步）的那一遍在 `retest2/checks.md` 第 5 节。更早的：D-024 返工之后、提交之前全跑过一遍，命令、输出原文和退出码在 `rescore/checks.md`（另有 check_data 的 4 个坏样本各退出 1、`compare_expected.py`、`check_rows_unchanged.py`、重评的两个生成脚本、`expected_change_table.py`）。S6 第 1 次返工（审查第 1 轮）改完、提交之前又一条一条跑了一遍，退出码都和当时的表相同，只有 `check_readme.py` 带数字的行从 36 变成 39（`rework1.md` 第 4 节）。下表是最近一次（第二段（最后一份））的结果：
 
 | 命令 | 退出码 | 最后一行 |
 |---|---|---|
@@ -159,7 +160,7 @@ README 的 `## Import` 分甲（导入，7 步）、乙（第一次运行，4 �
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_executor.md evidence/S6/retest2/rows.json` | 0 | `problems: 0`（119 条，`pass` 119，`fail` 0） |
 | `python3 scripts/check_judging.py evidence/S6/checklist_retest2_reviewer.md evidence/S6/retest2/rows.json` | 0 | `problems: 0`（119 条，`pass` 118，`fail` 1：E-015.R3） |
 | `python3 evidence/S6/retest2/make_round_summary.py` | 这一次没跑 | 简报第 8 节：它会重写 `summary.md`，小结和它读的文件这一次都没动。上一次（第 4 次返工）退出 0，重新生成的 `summary.md` 和提交的逐字节相同（`rework4.md`）；它会校验裁定，自测在 `rework4.md` 第 2 节 |
-| `python3 evidence/S6/check_part2_sentences.py` | 0 | `blocks: 16; problems: 0`（(a)、(c) 先套上后来定的替换再比；第二段（下）加了 (A)、(B) 两块；第二段（最后一份）加了 README 4 处、分镜 5 项） |
+| `python3 evidence/S6/check_part2_sentences.py` | 0 | `blocks: 17; problems: 0`（(a)、(c) 先套上后来定的替换再比；第二段（下）加了 (A)、(B) 两块；第二段（最后一份）加了 README 4 处、分镜 5 项，补充 1 的替换套在 README 2.1、2.4 上，另查 4 句旧的已经不在） |
 | `python3 scripts/check_redlines.py .`、`python3 scripts/check_redlines.py . --range main..HEAD` | 0、0 | `结论：通过` |
 
 12 月 12 日那一批的两份判读（`checklist_retest_executor.md`、`checklist_retest_reviewer.md`）没改，以前对 `retest/rows.json` 各跑一遍都退出 0（`rescore/checks.md`）。

@@ -31,6 +31,8 @@ problems: 0
 exit=0
 ```
 
+补充 1（`brief_part2c_addendum1.md`）换了 README 的 4 句，都在带数字的行里（列表的 Step 4、Step 1 两条，列表后面那一段，Part B 第 4 步），行数不变。换完、改表之前跑：退出 1，`problems: 8`（4 行新的不在表里、4 行旧的不在 README 里），是预期的。`readme_numbers.md` 跟着改了这 4 行以后又是 52 行对 52 行、`problems: 0`、退出 0。
+
 ## 3. 9 个坏样本
 
 放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第二段（上）README 改了 4 处、加了第 4 个生成块，1 到 7 照原来的做法从现在的文件重做了一遍；8、9 是这一次加的，对着 `checklist` 块。1 到 6 是把交付的文件复制一份，用 Python 做一处字符串替换生成的；7 到 9 在临时目录里放一份副本，只改一个来源文件。生成时都断言了被替换的原文恰好出现 1 次。
@@ -180,7 +182,7 @@ exit=1
 
 命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找；第二段（上）起，(c) 先套上 `brief_part2.md` 第 3 节 (c) 的两处替换再找）
 
-第二段（下）起它还查 (A)、(B)；第二段（最后一份）起还查 `brief_part2c.md` 第 2 节 README 的 4 处（新的在、旧的不在）和第 3 节分镜的 4 处（5 项，新的在、旧的不在、加的那几行接在该接的行后面），说明在文件头。第二段（最后一份）提交之前的输出：
+第二段（下）起它还查 (A)、(B)；第二段（最后一份）起还查 `brief_part2c.md` 第 2 节 README 的 4 处（新的在、旧的不在）和第 3 节分镜的 4 处（5 项，新的在、旧的不在、加的那几行接在该接的行后面），说明在文件头。补充 1（`brief_part2c_addendum1.md`）起，README 2.1、2.4 的新文字先套上补充 1 的替换再找，另查补充 1 的 4 句旧句子已经不在。补充 1 提交之前的输出：
 
 ```
 (a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
@@ -190,15 +192,16 @@ exit=1
 (e) 496 chars, found 1 time(s) in README.md, line [183]
 (A) 870 chars, found 1 time(s) in README.md, line [192]; right after its anchor: yes
 (B) 981 chars, found 1 time(s) in README.md, line [193]; whole line equal: yes, line 193
-README 2.1: new text 1495 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
+README 2.1: new text 1685 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
 README 2.2: new text 154 chars, found 1 time(s) inside a line, line [158]; old text gone: yes
 README 2.3: new text 247 chars, found 1 time(s) as whole lines, line 162; old text gone: yes
-README 2.4: new text 212 chars, found 1 time(s) inside a line, line [171]; old text gone: yes
+README 2.4: new text 300 chars, found 1 time(s) inside a line, line [171]; old text gone: yes
+README addendum 1: 4 of 4 old sentences gone
 demo_script 3.1: new text 158 chars, found 1 time(s) as whole lines, line 92; old text gone: yes
 demo_script 3.2: new text 191 chars, found 1 time(s) as whole lines, line 32; line before begins with '6. ': yes
 demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; line before begins with '3. ': yes
 demo_script 3.4 added items: new text 573 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
 demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
-blocks: 16; problems: 0
+blocks: 17; problems: 0
 exit=0
 ```

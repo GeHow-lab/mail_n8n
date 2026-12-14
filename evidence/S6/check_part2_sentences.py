@@ -16,11 +16,14 @@ Part 2 (lower half), 2 more passages:
     the first code block of that section and one space, in the same line.
 (B) the code block of evidence/S6/brief_part2b_addendum1.md section 1 C (it replaces brief_part2b.md 5.2): a README
     line must equal it, once.
-Part 2 (last brief, evidence/S6/brief_part2c.md), 9 more checks:
+Part 2 (last brief, evidence/S6/brief_part2c.md and its addendum 1), 10 more checks:
 README, section 2: the 8 code blocks of 2.1 to 2.4 are old/new pairs. Each new text must occur once in README.md;
     2.1 (a paragraph, a list and a paragraph) and 2.3 as whole lines, 2.2 and 2.4 inside a line (they replace part
     of a step). The old texts of 2.1, 2.2 and 2.4 must no longer occur; the new text of 2.3 begins with its old
     text, so for 2.3 no README line may equal the old text.
+    evidence/S6/brief_part2c_addendum1.md section 2 replaces 4 sentences of these: its 8 code blocks are old/new
+    pairs; pairs 1 to 3 are applied to the new text of 2.1 and pair 4 to the new text of 2.4 before they are looked
+    for (each old text must occur once in that block), and the 4 old texts must no longer occur in README.md.
 docs/demo_script.md, section 3: 3.1 old/new (two list lines), 3.2 and 3.3 one line each, 3.4 the old/new first
     item and the 5 added items. Each new text must occur once as whole lines; the old texts of 3.1 and 3.4 must no
     longer occur; the line before 3.2 must be item 6 of the preparation list ("6. "), the line before 3.3 must be
@@ -115,8 +118,22 @@ if len(r_sec) != 8 or len(d_sec) != 7:
           % (len(r_sec), len(d_sec)))
     bad += 1
 else:
+    p2c_a = open('evidence/S6/brief_part2c_addendum1.md', encoding='utf-8').read()
+    a_sec = re.findall(r'```\n(.*?)\n```', p2c_a[p2c_a.index('## 2.'):p2c_a.index('## 3.')], re.S)
+    a_pairs = list(zip(a_sec[0::2], a_sec[1::2]))
+    if len(a_sec) != 8:
+        print('found %d code blocks in brief_part2c_addendum1.md section 2, expected 8' % len(a_sec))
+        bad += 1
+        a_pairs = []
+    # which replacements of the addendum go into which new text of brief_part2c.md section 2
+    a_into = {'2.1': a_pairs[:3], '2.4': a_pairs[3:]}
     for k, name in enumerate(('2.1', '2.2', '2.3', '2.4')):
         old, new = r_sec[2 * k], r_sec[2 * k + 1]
+        for a_old, a_new in a_into.get(name, []):
+            if new.count(a_old) != 1:
+                print('README %s: addendum 1 old text %r occurs %d time(s) in the block' % (name, a_old[:40], new.count(a_old)))
+                bad += 1
+            new = new.replace(a_old, a_new)
         if name in ('2.1', '2.3'):
             n, line = whole_lines(readme, new)
             how = 'as whole lines'
@@ -132,6 +149,10 @@ else:
               % (name, len(new), n, how, line, 'yes' if gone else 'no'))
         bad += (n != 1) + (not gone)
         total += 1
+    a_gone = sum(1 for a_old, _ in a_pairs if readme.count(a_old) == 0)
+    print('README addendum 1: %d of %d old sentences gone' % (a_gone, len(a_pairs)))
+    bad += a_gone != len(a_pairs) or len(a_pairs) != 4
+    total += 1
     old31, new31, new32, new33, old34, new34, add34 = d_sec
     for name, new, old, prev in (('3.1', new31, old31, None), ('3.2', new32, None, '6. '),
                                  ('3.3', new33, None, '3. '), ('3.4 added items', add34, None, '- 录屏期间没有执行过')):
@@ -155,4 +176,4 @@ else:
     bad += (n != 1) + (not gone)
     total += 1
 print('blocks: %d; problems: %d' % (total, bad))
-sys.exit(1 if bad or len(blocks) != 5 or total != 16 else 0)
+sys.exit(1 if bad or len(blocks) != 5 or total != 17 else 0)

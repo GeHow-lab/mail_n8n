@@ -145,11 +145,11 @@ Computed from the token counts of every `Claude Model` call in the final full ru
 These steps follow the n8n documentation and this project's contract. They have not been walked through on a fresh n8n instance. On December 14, 2026 the author tried part of part A in the n8n project this demo was built in (n8n Cloud, version 3.5.8), where the demo tables already existed:
 
 - Step 3: the 3 workflow files were imported as copies into a separate folder. Each copy opened with all of its nodes and notes (26, 17 and 18, notes included), and no node was shown as missing.
-- Step 4: in the copy of `01 Triage & Draft`, `Read Pending Emails` showed the table `demo_inbox`, chosen by name, and its condition column as `status (string)`. The other data table nodes were not opened.
+- Step 4: in the copy of `01 Triage & Draft`, `Read Pending Emails` showed the table `demo_inbox`, chosen by name, and its condition column as `status (string)`. The other data table nodes were not checked.
 - Step 5: after the import, `Claude Model` had a red warning mark on the canvas. When the node was opened, its credential field already showed the Gateway credits of that instance, and after the node was closed the mark was gone. On an instance with other credentials, check which credential the field shows.
-- Step 1: 1 CSV import was tried, `data/demo_faq.csv` into a table with a different name. The table got 12 rows, and its 4 columns were strings.
+- Step 1: 1 CSV import was tried, `data/demo_faq.csv` into a table with a different name. The table got 12 rows, and the 4 columns from the file were strings.
 
-Not tried: creating the 7 tables as steps 1 and 2 describe (they already existed in that project), a CSV file with a number column, step 6, running the imported copies (part B), and an Anthropic API key as the credential (this demo ran on Gateway credits). The copies find the demo tables by name, so running them would have changed the demo data.
+That is all that was tried in this trial. Not tried in particular: creating the 7 tables as steps 1 and 2 describe (they already existed in that project), a CSV file with a number column, changing the table in a data table node (step 4), step 6, running the imported copies (part B), and an Anthropic API key as the credential (this demo ran on Gateway credits). The copies find the demo tables by name, so part B run with the copies would have started by deleting the rows of the final test run (the reset in its step 1).
 
 **Part A: import**
 
@@ -168,7 +168,7 @@ Part B runs the imported workflows, and they find their tables by name: the rese
 1. Reset: open `02 Test Scorer`, set `reset_demo_data` in `Scorer Settings` to true, and click Execute workflow. This sets every `demo_inbox` row back to `pending` and deletes every row of `demo_drafts`, `demo_run_log` and `demo_test_results`. Set `reset_demo_data` back to false.
 2. Triage: open `01 Triage & Draft` and click Execute workflow. Each pending email gets a row in `demo_drafts` and in `demo_run_log`, and is marked `processed` in `demo_inbox`.
 3. Score: copy the `run_id` of the new rows in `demo_drafts`, paste it into `run_id` in `Scorer Settings` of `02 Test Scorer` (with `reset_demo_data` false), and click Execute workflow. The results are added to `demo_test_results`, and the output of the `Summary` node shows the pass counts. Leave at least 1 second between 2 scorings of the same run.
-4. Review: in `demo_drafts`, copy the whole `draft_id` of a row with status `pending_approval`. Open `03 Draft Review` and click Execute workflow. When the author did this, the form opened by itself in a new browser tab. In the form, paste the id, choose Approve or Reject, add a note if you like and submit. The row's `status`, `reviewed_at` and `review_note` change, and `demo_run_log` gets a `review` row. Each Execute workflow takes 1 submission.
+4. Review: in `demo_drafts`, copy the whole `draft_id` of a row with status `pending_approval`. Open `03 Draft Review` and click Execute workflow. When the author did this (3 times, see Known limitations), the form opened by itself: 2 times in a separate small browser window and 1 time in a new browser tab. In the form, paste the id, choose Approve or Reject, add a note if you like and submit. The row's `status`, `reviewed_at` and `review_note` change, and `demo_run_log` gets a `review` row. Each Execute workflow takes 1 submission.
 
 ## Known limitations
 
