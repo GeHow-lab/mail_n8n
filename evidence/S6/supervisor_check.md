@@ -743,3 +743,35 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 - README 和分镜要补的字写进 `evidence/S6/brief_part2c.md`，派给执行者（对 n8n 不读不写，不调模型）。
 - 便签被挡的事等用户定（Q36）。定了要改，再写一份说明。
 - 演练留下的东西（`S6 import drill` 文件夹、四个 `DRILL` 开头的副本、`demo_drill_faq` 表）删不删由用户定，要删用户自己在界面里删。监工的建议是删：副本按表名找的是现在这几张演示表，`DRILL 01` 的 `Claude Model` 现在带着凭证，误点执行会动到演示数据。
+
+## 29. 最后一份说明交付后的抽查，和监工自己句子的更正（2026-12-14 16:00 到 16:04）
+
+执行者 15:54 UTC 接到 `evidence/S6/brief_part2c.md`，交付的提交是 `91a85de`。它没有调连接器，没有调模型。
+
+### 29.1 抽查
+
+- 改了 10 个文件：`README.md`、`docs/demo_script.md`，和 `evidence/S6/` 下它自己的 8 个（`acceptance.md`、`check_part2_sentences.py`、`n8n_writes.md`、`part2c.md`、`readme_check.md`、`readme_claims.md`、`readme_numbers.md`、`redlines.md`）。都在说明第 4 节放开的范围里。`workflows/`、`scripts/`、`data/`、`prompts/`、`docs/contract.md`、监工的文件没动。
+- README：`git diff 4fe1862..91a85de -- README.md` 只有 4 处。监工自己写了几行脚本，从说明第 2 节的代码块里取句子比：4 处新句子各出现 1 次；2.1、2.2、2.4 的旧句子 0 次；2.3 的新句子以旧句子开头，所以旧句子还算出现 1 次，那一行整行等于新句子。Known limitations 一节没有变。
+- 分镜：diff 只有 4 处（镜头 8 的两行、"录之前的准备"第 7 条、"录完以后"第 4 条、"实际录制"第 1 条换掉并加 5 条），和说明第 3 节的代码块逐字相同。
+- 说明第 6 节的 11 条检查，监工一条一条跑，都退出 0。`check_part2_sentences.py` 现在是 16 块，问题 0。
+- `acceptance.md`：S6-4 写的是"监工记为满足，范围见第 28.5 节，最后的复核再看"，S6-6 写的是执行者不下结论。它没有替监工下结论。
+- `readme_claims.md` 新加的第 14 节，监工读了：每一句的依据都写到本文件的节号，并写明执行者没看过截图和录屏。
+- 没抽查的：执行者说它给 `check_part2_sentences.py` 造了 5 个坏样本、各退出 1，监工没有重跑；`readme_numbers.md`、`readme_check.md` 新加的行没有逐行读（`check_readme.py` 退出 0）。
+
+结论：对得上。
+
+### 29.2 监工自己定的句子有 4 句说宽了
+
+执行者在 `readme_claims.md` 第 14 节给"表单自己在新标签页打开"那一句找依据时，引了本文件第 26.3 节的一句话：用户试表单时的截图里是一个单独的小窗口，和录屏那次不一样。监工回头看了当时的截图：三张都是带自己标题栏的小浏览器窗口（约 700×820）。所以 README 那一句对录屏那 1 次成立，对试表单的 2 次不成立。句子是监工在 `brief_part2c.md` 里定的，错在监工。
+
+监工把自己定的 README 句子对着记录又过了一遍，另有 3 句同样说宽了：
+
+- "The other data table nodes were not opened."：记录里只有一张数据表节点的截图，用户有没有打开别的，不知道。
+- "its 4 columns were strings"：表里还有三个系统列，是字符串的是文件带来的 4 列。
+- "Not tried: ..." 一段：列的几样读起来像全部；最后一句说执行副本会改演示数据，不准（现在收件表都是 `processed`，直接执行 `01` 的副本什么也不写；`02` 的副本按默认值停在 `Check Run Id`；会动数据的是照 Part B 走，它第 1 步的重置会删掉最终复测的行）。
+
+更正写在 `evidence/S6/brief_part2c_addendum1.md`，派给同一个执行者。分镜里的几句说的都是录屏那一次，不用改。
+
+### 29.3 最后的复核先不派
+
+`SUPERVISOR.md` 第 5 节：有条目在等用户时不送下一轮。现在等用户两件事，都会动到要复核的东西：Q36（便签被挡，改不改；改的话 `01`、`02` 要重新导出）；"红点消失"读得对不对（README 的半句）。等执行者交了补充 1、用户回了这两件事，再派。
