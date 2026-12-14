@@ -390,3 +390,43 @@ P1：小结的生成器 `evidence/S6/retest2/make_round_summary.py` 不校验裁
 这一轮没有审的：119 条没有重判；界面里的事、对账、导入演练、合并都在后面。
 
 审查只动了 `reviews/S6_r7.md` 一个文件。
+
+## 23. 用户在界面里试了审批表单，监工只读核对（2026-12-14 00:54 到 01:03）
+
+用户发来三张截图，没有附文字：表单页、"Draft not found" 结束页、"Draft approved" 结束页。截图带浏览器地址栏（里面是实例地址），不进仓库；下面只抄页面上的字。
+
+**截图里看到的，和导出、合同对的结果**
+
+| 页面 | 截图里的字 | 对的是哪里 | 结果 |
+|---|---|---|---|
+| 表单页 | 标题 "Review a draft reply"；说明 "Approve or reject one draft reply that is waiting in demo_drafts. Only drafts in status pending_approval can be reviewed. Nothing is sent: the decision is only recorded."；三栏：Draft ID（带必填的星号）、Decision（带必填的星号，下拉，选的是 Approve）、Note（多行）；按钮 Submit；页面最上面有一条 n8n 自己加的提示 "This is a test version of your form"；地址的路径是 `form-test/draft-review` | `workflows/03_draft_review.json` 的 `Review Form`：`formTitle`、`formDescription`、三个字段的名字、类型和必填、`options.path`（`draft-review`） | 逐字相同 |
+| 第一次提交的结束页 | 标题 "Draft not found"；正文 "There is no draft with this id. Nothing was changed. Check the id in demo_drafts and try again." | `docs/contract.md` 第 10 节的路径表 | 逐字相同 |
+| 第二次提交的结束页 | 标题 "Draft approved"；正文 "Draft R-20261213T132149Z-6e14075c-E-007 is now approved. One review row was added to demo_run_log. Nothing was sent: this form only records your decision." | 同上 | 逐字相同，编号是 E-007 那一条的 |
+
+和 `user_steps.md` 写的不一样的有一处：第一次提交（不存在的编号）时，Note 栏里填了 `UI trial`，步骤里写的是不填。不影响结果：被拒绝的提交不写任何表，下面核过。
+
+用户还没说的：第 2、4 步表单是自己打开的，还是点了触发节点里的 Test URL。已在对话里问。
+
+**n8n 只读核对**（监工自己做的，只用白名单里的编号，只读表里的行和执行列表）
+
+| # | 查的 | 结果 |
+|---|---|---|
+| 1 | `03 Draft Review` 在 2026-12-13 13:33 UTC 之后开始的执行 | 2 次，都是手动执行，状态都是 `success`：2026-12-14 00:54:48 到 00:54:55，00:56:18 到 00:56:25 |
+| 2 | `01 Triage & Draft`、`02 Test Scorer` 在同一时间之后开始的执行 | 各 0 次 |
+| 3 | `demo_drafts` 里 E-007 那一行 | `status` 是 `approved`，`reviewed_at` 是 `2026-12-14T00:56:18Z`，`review_note` 是 `UI trial`；和 `evidence/S6/retest2/rows.json` 里的那一行比，11 列里只有这 3 列不同（脚本比的） |
+| 4 | `demo_drafts` 里别的行 | 13:33 之后改过的别的行 0 行；`approved` 或 `rejected` 的别的行 0 行；按状态数：`pending_approval` 12、`approved` 1、`escalated` 7，合计 20 |
+| 5 | `demo_run_log` 里不是 `triage` 的行 | 1 行：`event` 是 `review`，`email_id` 是 E-007，`draft_id` 是那一条的，`decision` 是 `approved`，`note` 是 `UI trial`，`logged_at` 是 `2026-12-14T00:56:18Z`（和 `reviewed_at` 相同），`status` 是 `ok`，`run_id` 以 `R-20261214T005618Z` 开头 |
+| 6 | `demo_run_log` 里 `triage` 的行 | 20 行；13:33 之后改过的 0 行 |
+| 7 | `demo_inbox`、`demo_test_results` 里 13:33 之后改过的行 | 各 0 行 |
+| 8 | `demo_drafts` 里 E-001 那一行（录屏镜头 4、8、9 要用） | 还是 `pending_approval`，`reviewed_at`、`review_note` 是空的 |
+
+结论：
+
+- 表单页和两个结束页在浏览器里显示的字，和导出、合同写的一样。S5 留下的"没人在浏览器里看过"那一项，这三个页面看过了。
+- 第一次提交没有写任何表：两张表各只有 1 处变化，时间都是 00:56:18，属于第二次执行。第二次提交只改了 E-007 那一行的 3 列，加了 1 行 `review` 日志。和合同第 10 节写的一致。
+- 两次执行在浏览器里都以 `success` 结束，执行记录里从开始到结束各约 7 秒。S5 经连接器提交的那些执行一直停在 `waiting`（README 的 Known limitations 里写着"经连接器提交的从没以 success 结束"）。浏览器里能正常结束是新看到的事实，第二段的下半让执行者照实补进 README。
+- 用户没有执行 `01`、`02`，没有动别的表。
+
+没看到、没核的：浏览器表单自己的必填检查（没人试过留空提交）；Reject 在浏览器里的样子；别的几种拒绝页（编号为空、草稿不是 `pending_approval`、编号重复、更新没有得到确认）；发布以后的表单；表单是怎么打开的。截图是用户发到对话里的，监工只看了图，没有开浏览器。"没有行被删"是靠行数核的（草稿 20、分诊日志 20、评分和收件表没有新改动），没有逐行和抄本比。
+
+n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approved` 1、`escalated` 7）；`demo_run_log` 21 行（20 行 `triage`、1 行 `review`）；别的和第 13 节一样。这一步没有调模型，没有花钱；监工对 n8n 只有读。
