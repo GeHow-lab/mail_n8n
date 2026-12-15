@@ -84,3 +84,33 @@
 | `python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"` | 0 | `结论：通过` |
 
 另外：`check_readme.py` 拿改之前的出处表对新的 README 跑，退出 1、`problems: 2`（预期的）；`check_part2_sentences.py` 的 4 个坏样本各退出 1（`readme_check.md` 第 5 节）；`git diff HEAD -- README.md` 只有那一行变了，变的只是行末多出 " The copies were not run."；`git diff HEAD --stat` 只有 `README.md` 和 `evidence/S6/` 下补充 1 第 3 节列的文件；暂存的内容里查过 ID、实例主机名、本机用户名和路径、临时目录名、时区偏移，都没有。
+
+## 5. 补充 2（`brief_part2e_addendum2.md`，2026-12-15）
+
+起因：交付 `69498e3` 的同时，用户回了监工的问题，5 张图里两张 `02 Test Scorer` 的画布"是，一张原件一张副本"（`supervisor_check.md` 第 35.2 节）。第 4 节写进证据的"也不能排除两张都是原件""副本 `02` 的画面能不能算看到了分不出来"过时了。
+
+做了什么（只换证据里的几句话；连接器一次没调，没调模型；`README.md`、`docs/`、`workflows/`、`scripts/`、`check_part2_sentences.py`、`readme_numbers.md` 都没动）：
+
+1. `acceptance.md`：S6-4 一节讲收尾的那一条，"哪一张是原件、哪一张是副本分不出来，也不能排除两张都是原件"换成：用户说是一张原件一张副本，所以副本 `02` 的画面监工在图上也看到了；"其中一张是副本"是用户说的；是哪一张图上仍然分不出来，用户也没有说，两张看到的一样。开头讲收尾的那一条、总表的 S6-4 一行，在"两张 `02` 哪张是副本分不出来"后面补"用户说是一张原件、一张副本"，开头那一条带上补充 2。S6-4 的结论指向的节号改成"第 33.6、34.4、35.3 节"，执行者不另下结论。
+2. `readme_claims.md` 第 16 节：开头那一段同上换；"README 这一段不写节点数"的理由改成"监工定的，`brief_part2e_addendum1.md` 第 2 节"；"Both copies opened." 那一行"是谁看到的"一栏写副本 `02` 的画面监工也看到了（两张里的一张，用户说的；哪一张分不出来）。
+3. `n8n_writes.md` 第 10 节补一句：补充 2 也没有调连接器。`readme_check.md`（第 5 节末尾）、`redlines.md` 照老规矩。这一节。
+
+仍然只有用户的话的，照旧写成用户的话：两张 `02` 里有一张是副本；"红色标记打开再关上就没有了"；副本建在哪个文件夹；没有点过 Execute 或 Publish。带红色标记的那张 `01` 是副本，是监工判断的。执行者没看过任何截图。
+
+自测（一条一条跑，看退出码）：`brief_part2e.md` 第 5 节那 11 条都退出 0。
+
+| 命令 | 退出码 |
+|---|---|
+| `python3 scripts/check_readme.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_scorer.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_prompt.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_segments.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_review.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_data.py ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_judging.py evidence/S6/checklist_retest2_executor.md evidence/S6/retest2/rows.json ; echo "exit=$?"` | 0 |
+| `python3 scripts/check_judging.py evidence/S6/checklist_retest2_reviewer.md evidence/S6/retest2/rows.json ; echo "exit=$?"` | 0 |
+| `python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"` | 0（`blocks: 19; problems: 0`，输出和补充 1 时逐字节相同） |
+| `python3 scripts/check_redlines.py . ; echo "exit=$?"` | 0（输出原文在 `redlines.md`） |
+| `python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"` | 0 |
+
+另外：`git diff HEAD --stat` 只有 `evidence/S6/` 下补充 2 第 2 节列的文件，`README.md` 的差异是空的；暂存的内容里查过 ID、实例主机名、本机用户名和路径、临时目录名、时区偏移，都没有。

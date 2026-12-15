@@ -320,3 +320,5 @@ README part2e (brief_part2e.md section 2): 531 chars, whole line equal 1 time(s)
 blocks: 19; problems: 0
 exit=0
 ```
+
+补充 2（`brief_part2e_addendum2.md`）只换了证据里的几句话，README、`readme_numbers.md` 和这个脚本都没动。提交之前重跑：输出和上面补充 1 那一段逐字节相同，`blocks: 19; problems: 0`，退出 0。`check_readme.py` 也仍是 53 行对 53 行、`problems: 0`、退出 0。
