@@ -1211,7 +1211,7 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 - 要执行者改的：`evidence/S6/brief_rework5.md`。README 那一句换成带脱敏条件的说法（监工定的句子，照抄），并用两句话讲清楚 `workflows/` 里的文件是怎么从连接器读回的内容来的；执行者的证据里"读回和导出逐字节相同"的简写补上"脱敏后"的口径；"副本建在哪个文件夹……仍然只有用户的话"换成事实并指向第 37.5 节。连接器不调，`workflows/`、`docs/`、`scripts/` 不动。
 - README 新句子的预跑：监工在 `git archive HEAD` 解出来的临时副本里换上新句子，`check_readme.py` 退出 1，只有两条，都是 `readme_numbers.md` 里那一行要跟着换（预期的）；`check_part2_sentences.py` 退出 1，是定稿位置那一项要跟着换（预期的）。
 
-## 38. 第 5 次返工交付后的抽查（2026-12-15 05:47 到 05:49 UTC）
+## 38. 第 5 次返工交付后的抽查（2026-12-15 05:47 到 05:48 UTC）
 
 执行者 05:43:10 UTC 接到 `brief_rework5.md`，交付提交 `5de7b63`（`worker_done`，自报 claude-opus-5-5 / high，和 Orca 的回执一致）。
 
