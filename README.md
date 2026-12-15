@@ -151,6 +151,8 @@ These steps follow the n8n documentation and this project's contract. They have 
 
 That is all that was tried in this trial. Not tried in particular: creating the 7 tables as steps 1 and 2 describe (they already existed in that project), a CSV file with a number column, changing the table in a data table node (step 4), step 6, running the imported copies (part B), and an Anthropic API key as the credential (this demo ran on Gateway credits). The copies find the demo tables by name, so part B run with the copies would have started by deleting the rows of the final test run (the reset in its step 1).
 
+That trial used the files of `01 Triage & Draft` and `02 Test Scorer` as they were before the layout change of December 14, 2026 (see the last item under Known limitations). After the layout change, the author imported these 2 files again as copies in the same n8n project. Both copies opened. `Claude Model` in the copy of `01 Triage & Draft` again had a red warning mark, and again the mark was gone after the node was opened and closed. The author saw no note text covered by nodes in these 2 workflows.
+
 **Part A: import**
 
 1. In your n8n project, open the Data tables tab and create the data tables. Import `data/demo_inbox.csv`, `data/demo_orders.csv`, `data/demo_faq.csv` and `data/demo_expected.csv` with Import CSV, and name each table after its file (`demo_inbox`, `demo_orders`, `demo_faq`, `demo_expected`). After the import, check the column types against `docs/contract.md` section 6: `total_usd` in `demo_orders` is a number, every other column is a string.

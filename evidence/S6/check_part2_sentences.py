@@ -36,8 +36,11 @@ docs/demo_script.md, section 3: 3.1 old/new (two list lines), 3.2 and 3.3 one li
 Part 2 (layout change, evidence/S6/brief_part2d.md), 1 more check:
 docs/demo_script.md, section 4.3: the code block must occur once as a whole line; the line before it begins
     "- 留在成片里没有剪的" and the line after it begins "- 写这一节的时候".
+Part 2 (closing brief, evidence/S6/brief_part2e.md), 1 more check:
+README, section 2: exactly 1 README line equals the code block, and it comes after the line that begins
+    "That is all that was tried in this trial." and before the line "**Part A: import**".
 Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor, the old start of (B) gone,
-the part 2c and 2d checks above); 1 otherwise.
+the part 2c, 2d and 2e checks above); 1 otherwise.
 """
 import re
 import sys
@@ -204,5 +207,19 @@ if len(d43_blocks) == 1:
 else:
     bad += 1
 total += 1
+p2e = open('evidence/S6/brief_part2e.md', encoding='utf-8').read()
+e_blocks = re.findall(r'```\n(.*?)\n```', p2e[p2e.index('## 2.'):p2e.index('## 3.')], re.S)
+if len(e_blocks) == 1:
+    eq = [i for i, l in enumerate(lines) if l == e_blocks[0]]
+    before = [i for i, l in enumerate(lines) if l.startswith('That is all that was tried in this trial.')]
+    after = [i for i, l in enumerate(lines) if l == '**Part A: import**']
+    ok = len(eq) == 1 and len(before) == 1 and len(after) == 1 and before[0] < eq[0] < after[0]
+    print('README part2e (brief_part2e.md section 2): %d chars, whole line equal %d time(s), line %s; between the right '
+          'lines: %s' % (len(e_blocks[0]), len(eq), [i + 1 for i in eq], 'yes' if ok else 'no'))
+    bad += (len(eq) != 1) + (not ok)
+else:
+    print('found %d code blocks in brief_part2e.md section 2, expected 1' % len(e_blocks))
+    bad += 1
+total += 1
 print('blocks: %d; problems: %d' % (total, bad))
-sys.exit(1 if bad or len(blocks) != 5 or total != 18 else 0)
+sys.exit(1 if bad or len(blocks) != 5 or total != 19 else 0)

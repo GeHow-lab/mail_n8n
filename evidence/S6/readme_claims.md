@@ -349,3 +349,17 @@ README 只改了 1 处：Known limitations 的 "More limits" 最后一条（第 
 | "`03 Draft Review` was not saved again: the n8n connector still returns it byte for byte as the file in `workflows/`, last changed on December 12, 2026, before the final full run." | `layout.md` 第 2 节 | 2026-12-14 22:20 读回，脱敏后 `cmp` 相同；更新时间 2026-12-12T01:46:20Z，早于 #8 |
 
 分镜 `docs/demo_script.md` 加了 1 条，照抄 `brief_part2d.md` 第 4.3 节，加在"实际录制（2026-12-14）"一节以 "留在成片里没有剪的" 开头的那一条后面。录屏之后才改布局：录屏是 2026-12-14 08:45 前后（`runs.md` U3），改布局是 22:20。"约第 113 秒"那一处是监工看录屏记的（`brief_part2d.md` 第 0 节、`supervisor_check.md` 第 28.4、31 节），执行者没看过录屏。
+
+## 16. 第二段（收尾）：改布局之后又导入了一次，`## Import` 加 1 段
+
+README 只加了 1 段：`brief_part2e.md` 第 2 节的代码块，照抄，加在以 "That is all that was tried in this trial." 开头的那一段后面、"**Part A: import**" 前面。README 别处没动，分镜没动。`evidence/S6/check_part2_sentences.py` 查这一行整行相等、只出现 1 次、在这两行之间。
+
+这一段的事实，出处只有两种：记录（日期）和用户 2026-12-15 的三句话（`supervisor_check.md` 第 33.1 节）。**这一次的截图监工没有收到**（第 33.2 节：消息里带的 8 张图是第二次导入演练的那 8 张），执行者也没看过任何截图。所以"打开了""红色标记""字没有被挡住"都是用户说的；这一次导入的两个副本，节点数没有人数过；副本建在哪个文件夹没有人读回；副本有没有被执行过，没有人读回，用户也没有说，这一段和这份记录都不写。照老规矩，带 no、not、again 这类词的句子都在表里（这一段每一句都列了）。
+
+| README 的句子 | 出处（文件和节） | 是谁看到的 |
+|---|---|---|
+| "That trial used the files of `01 Triage & Draft` and `02 Test Scorer` as they were before the layout change of December 14, 2026 (see the last item under Known limitations)." | 导入演练在 2026-12-14 15:53 UTC 之前（`supervisor_check.md` 第 28 节标题的时间）；布局是 2026-12-14 22:20 到 22:21 UTC 改的（`layout.md` 第 2 节表头时间、第 4 节读回的更新时间；`n8n_writes.md` 第 9 节）；"the last item under Known limitations" 是第 15 节那一条 | 记录 |
+| "After the layout change, the author imported these 2 files again as copies in the same n8n project." | 用户的第 2 句"导入成功"（第 33.1 节）；监工给的步骤（`user_steps.md` 的"第三次"一节第 5 步：进 `S6 import drill` 文件夹，在空白工作流里 Import from File）；原件 `01`、`02` 的更新时间没变，所以不是导进了原件（`supervisor_check.md` 第 33.4 节） | 用户说的；"同一个项目"照步骤写，没有人读回 |
+| "Both copies opened." | 用户的第 2 句"导入成功"（第 33.1 节） | 用户说的，监工没看到图 |
+| "`Claude Model` in the copy of `01 Triage & Draft` again had a red warning mark, and again the mark was gone after the node was opened and closed." | 用户的第 2 句"依旧是Claude model显示红点，双击打开该节点再关闭就没了"（第 33.1 节）；"again" 对的是第二次演练的同一件事（第 28.1 节第 2 条、第 28.2 节，本文件第 14 节） | 用户说的，监工没看到图 |
+| "The author saw no note text covered by nodes in these 2 workflows." | 用户的第 3 句"没有被挡住的"（第 33.1 节；监工怎么理解这句在第 33.7 节） | 用户说的，监工没看到图 |

@@ -46,6 +46,18 @@ exit=1
 
 换了表以后：52 行对 52 行、`problems: 0`、退出 0（输出同上面那一段）。脚本没改，9 个坏样本这一次没有重跑。
 
+第二段（收尾）（`brief_part2e.md` 第 2 节）在 `## Import` 加了 1 段，带数字（December 14, 2026；2 files；2 workflows），是新的一行。拿加之前的出处表（`HEAD` 里的那份，放在本机临时目录）对新的 README 跑一次，退出 1，是预期的：
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 53; rows in readme_numbers.md: 52
+PROBLEM README line with a digit is not in readme_numbers.md: That trial used the files of `01 Triage & Draft` and `02 Test Scorer` as they were before the layout
+problems: 1
+exit=1
+```
+
+`readme_numbers.md` 加了这一行以后：53 行对 53 行、`problems: 0`、退出 0。脚本没改，9 个坏样本这一次没有重跑。
+
 ## 3. 9 个坏样本
 
 放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第二段（上）README 改了 4 处、加了第 4 个生成块，1 到 7 照原来的做法从现在的文件重做了一遍；8、9 是这一次加的，对着 `checklist` 块。1 到 6 是把交付的文件复制一份，用 Python 做一处字符串替换生成的；7 到 9 在临时目录里放一份副本，只改一个来源文件。生成时都断言了被替换的原文恰好出现 1 次。
@@ -191,7 +203,7 @@ exit=1
 
 `brief_rerun_part2.md` 4.1 节给的两段样子（`test-results` 第一行、`earlier-run` 整段），和 README 里生成出来的逐字相同（用 Python 比的，`==` 为真）。
 
-## 5. 监工定的句子逐字照抄（第一次是 5 处，后来加到 README 11 处、分镜 5 处）
+## 5. 监工定的句子逐字照抄（第一次是 5 处，后来加到 README 12 处、分镜 5 处）
 
 命令：`python3 evidence/S6/check_part2_sentences.py ; echo "exit=$?"`（脚本说明见文件头：在 README 里找 `brief_rerun_part2.md` 4.2 节五个代码块的文字，(e) 只找方括号之前的部分；(a)、(c) 还核整行相同；第 3 次返工起，(a) 先把讲重置的旧句换成 `brief_rework3.md` 第 3 节定好的新句再找；第二段（上）起，(c) 先套上 `brief_part2.md` 第 3 节 (c) 的两处替换再找）
 
@@ -241,5 +253,31 @@ demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines,
 demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
 demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
 blocks: 18; problems: 0
+exit=0
+```
+
+第二段（收尾）（`brief_part2e.md` 第 3 节）起，另查 `brief_part2e.md` 第 2 节的代码块：README 里有且只有一行和它整行相等，这一行在以 "That is all that was tried in this trial." 开头的那一行后面、"**Part A: import**" 那一行前面。一共 19 项，别的检查没动。5 个坏样本（在本机临时目录的副本里改 `README.md`：那一段删掉、改一个词、出现两次、挪到 "**Part A: import**" 后面、挪到 "That is all that was tried" 那一段前面）各退出 1。这一次提交之前的输出：
+
+```
+(a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
+(b) 306 chars, found 1 time(s) in README.md, line [78]
+(c) 948 chars, found 1 time(s) in README.md, line [177]; whole line equal: yes, line 177
+(d) 214 chars, found 1 time(s) in README.md, line [186]
+(e) 496 chars, found 1 time(s) in README.md, line [185]
+(A) 870 chars, found 1 time(s) in README.md, line [194]; right after its anchor: yes
+(B) 1827 chars, found 1 time(s) in README.md, line [195]; whole line equal: yes, line 195; old item gone: yes
+README 2.1: new text 1685 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
+README 2.2: new text 154 chars, found 1 time(s) inside a line, line [160]; old text gone: yes
+README 2.3: new text 247 chars, found 1 time(s) as whole lines, line 164; old text gone: yes
+README 2.4: new text 300 chars, found 1 time(s) inside a line, line [173]; old text gone: yes
+README addendum 1: 4 of 4 old sentences gone
+demo_script 3.1: new text 158 chars, found 1 time(s) as whole lines, line 92; old text gone: yes
+demo_script 3.2: new text 191 chars, found 1 time(s) as whole lines, line 32; line before begins with '6. ': yes
+demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; line before begins with '3. ': yes
+demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
+demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
+demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
+README part2e (brief_part2e.md section 2): 506 chars, whole line equal 1 time(s), line [154]; between the right lines: yes
+blocks: 19; problems: 0
 exit=0
 ```
