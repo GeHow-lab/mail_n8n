@@ -275,6 +275,7 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - 审查者干活的时候不要动分支引用（改历史、合并）。等它 `worker_done` 再动；`worker-list` 里 `state=succeeded` 而 `liveness=live`、`terminalState=reclaimable` 是已经交完、终端还没收。
 - **提交时前面加 `TZ=UTC`**（`TZ=UTC git commit …`）。git 默认按电脑的时区写提交时间，D-030 定了时间都写成 UTC；改完历史以后的第一个提交就又带上了本机的偏移，是事后把那个提交的时间写法改回 UTC 的（内容和说明没变）。推送前跑一遍 `git log main --format=%ad --date=format:%z | sort | uniq -c`，应当只有 `+0000`。红线自检不查这个。
 - 字幕的文字逐字取自 `docs/demo_script.md`，生成脚本 `evidence/prepub/make_subs.py`；视频在用户桌面，不进仓库。
+- **配音不能用 Mac 自带的朗读声音（`say`）。**macOS 的软件许可第 2.F 节把系统声音限在个人、非商业的用途，不许公开发布。监工派工时把它定成了一个候选，是工作者查出来的。要公开的东西里用到别人的素材（声音、字体、音乐），先查许可再定。用的是开源的 Kokoro（Apache-2.0），脚本 `evidence/prepub/make_voice.py`，记录第 8 节。AI 听不到声音，成品要用户听。
 
 ## 预算
 
