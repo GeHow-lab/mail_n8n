@@ -279,6 +279,19 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - 字幕的文字逐字取自 `docs/demo_script.md`，生成脚本 `evidence/prepub/make_subs.py`；视频在用户桌面，不进仓库。
 - **配音不能用 Mac 自带的朗读声音（`say`）。**macOS 的软件许可第 2.F 节把系统声音限在个人、非商业的用途，不许公开发布。监工派工时把它定成了一个候选，是工作者查出来的。要公开的东西里用到别人的素材（声音、字体、音乐），先查许可再定。用的是开源的 Kokoro（Apache-2.0），脚本 `evidence/prepub/make_voice.py`，记录第 8 节。AI 听不到声音，成品要用户听。
 
+### 公开以后（2026-12-15 起）
+
+- 仓库是公开的，推上去的东西马上谁都看得到。本机的远端：`origin` 是公开的那个；`old_2nd_n8n` 是第一次推的旧仓库（私有，用户说先不删），不要往它推。
+- **记录提交查过以后直接推（D-033）。**只改记录文档（HANDOFF、DECISIONS、SUPERVISOR、`evidence/` 和 `reviews/` 下的 Markdown）的提交才算。查五样，有一样不过就不推、报用户：
+  1. `git diff --name-only origin/main main` 列出来的都是上面这些文件；
+  2. `git log main --format='%an <%ae> | %cn <%ce>' | sort -u` 只有一行，代号和隐私邮箱；
+  3. `python3 .local/prepub/rewrite2.py --repo . --email <隐私邮箱> --state .local/prepub --verify` 通过；
+  4. `python3 scripts/check_redlines.py . --range main --strict-history` 退出 0；
+  5. `git push --dry-run origin main` 只有一行 main 的快进。
+  本机有一个把这五样连起来的脚本 `.local/prepub/push_records.py`（不进仓库；加 `--push` 才真推）。
+- 别的推送（README、工作流、脚本、数据、提示词有改动）每次都要用户说，照记录第 9、12 节先查、先预演。
+- 托管平台的账号名、仓库在平台上的名字、隐私邮箱本身，都不写进仓库的文件和提交说明里。
+
 ## 预算
 
 - 模型额度 2 美元，花到 1.4 美元叫停。到 S0 结束花了 0.0036 美元（用户看后台报的）。到 S4 结束后台显示已用 0.09 美元（用户 2026-12-12 报的，D-021）；按公开价估算是 0.0905 美元，对得上。S4 三轮整轮实测每封 0.000861 美元，20 封一轮约 0.017 美元。S5 不调模型，花费 0。S6 调模型两轮整轮（12 月 12 日 0.017342 美元、12 月 13 日 0.016879 美元，都是按 token 和公开价算的），按 token 累计 0.124681 美元；2026-12-14 用户发来的截图里界面显示余额 1.87 美元，对得上。
