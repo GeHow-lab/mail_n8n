@@ -1,6 +1,6 @@
 # HANDOFF：现状
 
-> 2026-12-15 05:50 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
+> 2026-12-15 05:58 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和给后面阶段的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
 - **S0 到 S5 都已合并到 main**（S5 于 2026-12-12 02:31 UTC 快进合并）。没有远端。`work` 工作目录在 `s6` 分支（2026-12-12 02:44 UTC 从 main 开的）。
@@ -35,6 +35,7 @@
 - **审查第 8 轮 2026-12-15 05:28 UTC 前后回来：不通过，P0 1、P1 1，两条都归监工**（`reviews/S6_r8.md`，提交 `8ec47af`；监工的核实在抽查记录第 37 节）。导出文件、数据、n8n 里的东西都没有问题，出错的是监工定的两句话。P0：README 说连接器读回的 `03 Draft Review` 和仓库文件 byte for byte 相同，漏了"过脱敏脚本以后"；监工的对账表把设置差别写成 0 处，没说比之前排除了 `availableInMCP`（D-008 去掉的那一项设置）。监工复核过：四份读回脱敏之前都和仓库文件不相同，脱敏之后都逐字节相同；六份下载和导出比，脱敏前后的差别逐类列在第 37.3 节，节点、连线、参数的值仍然没有一处不同，S6-5 的结论不变。P1：改布局之后重新导入的两个副本在不在 `S6 import drill` 文件夹里，没有你的话也没有截图，监工却写成了"只有用户的话"。监工已经在对话里问你（"等你的事"第 0 条）。返工说明是 `evidence/S6/brief_rework5.md`（README 换一句、证据里补口径、文件夹那一句换成事实并指向第 37.5 节），2026-12-15 05:42 UTC 提交后派给执行者。**第 9 轮复核要等两件事都齐了才送：执行者交付并抽查过；你回答了文件夹的问题。**
 - **第 5 次返工交付了（提交 `5de7b63`），监工抽查对得上**（抽查记录第 38 节）：README 只换了那一句，和说明逐字相同；验收文件加了口径那一段，三个文件里 13 处简写补了"脱敏后"；文件夹那 4 处换成了事实并指向第 37.5 节；不该动的文件没动；11 条检查都退出 0。**现在只等你回答文件夹的问题**，回答以后监工把原话记进第 37.5 节，再送第 9 轮复核。
 - **你 2026-12-15 05:50 UTC 前后回了"两个都在S6 import drill"**，监工记进了抽查记录第 37.5 节（依据是你的这句话，没有截图，没有读回）。第 8 轮的两条监工这边都做完了，随即送第 9 轮复核（只复核这两条加新的 P0）。
+- **审查第 9 轮 2026-12-15 05:54 UTC 前回来：复核通过，P0 0、P1 0、P2 0、P3 0**（`reviews/S6_r9.md`，提交 `646e56e`）。第 8 轮的两条都关了；审查者自己复跑了脱敏前后的对账，数和抽查记录第 37.2、37.3 节一样。它在范围外提了一句：第 33.3 节旧表里"凭证栏是导出脱敏时去掉的"说得不对，监工已在原处更正。合并之前监工看到验收文件的总表有几格还是早先的说法（"第一段满足""还没写""最后的复核再看"），发了收尾说明 `evidence/S6/brief_closing.md` 让执行者照抄换掉（只动 `acceptance.md`，2026-12-15 05:58 UTC 提交后派出）。之后：抽查、收尾文档、快进合并到 main。
 - **S6 已经超过时间盒**：11:05 UTC 派出，17:05 UTC 满 6 小时，其中约 5 小时 40 分在等你答复。照 D-015 报你一声，不停工。
 - **S6 分两段**（D-023）：第一段不需要你（改一句便签、最终复测、README、分镜），交付后做完整审查；然后是你在界面里要做的事；第二段是重新导出、对账、README 补事实，之后复核、合并。
 - 监工对话 02:45 UTC 前后断过，11:02 UTC 接上，中间没有派活，所以第一段比原打算晚了约 8 小时才派出。时间盒从派出时算，派出时间在 `.local/supervisor_state.md` 最后一节。
@@ -45,7 +46,7 @@
 - 模型花费（共 2 美元 Gateway credits，花到 1.4 美元叫停）：后台已用 0.09 美元，是你 2026-12-12 报的（S6 两轮之前）。S6 调模型两轮：12 月 12 日那一轮 0.017342 美元，12 月 13 日这一轮 0.016879 美元（都是按 token 和公开价算的）。按 token 累计 0.124681 美元，余额估计约 1.88 美元；2026-12-14 用户发来的截图里界面显示余额 1.87 美元，对得上。计划的 4 轮整轮已经用完，第 5 轮是你在 D-025 里加的；再跑整轮要你批准。重评不调模型，不花钱。
 
 ## 在跑的工作者
-- 审查者（Codex gpt-6.2-sol / xhigh）在做第 9 轮复核，2026-12-15 05:50 UTC 提交记录后派出，只产出 `reviews/S6_r9.md`。执行者（Opus 5.5 / high）停着，第 5 次返工交了（`5de7b63`）。编号在 `.local/supervisor_state.md` 最后一节。
+- 执行者（Opus 5.5 / high）在做收尾说明（`evidence/S6/brief_closing.md`，只改 `acceptance.md` 的几格字），2026-12-15 05:58 UTC 提交后派出。审查者（Codex gpt-6.2-sol / xhigh）停着，第 9 轮的报告交了。编号在 `.local/supervisor_state.md` 最后一节。
 
 ## 未关问题
 级别：P2＝审查留下的；局限＝已知、不再修；待定＝要你定；待核＝没验证；门槛＝某一步之前必须做。
@@ -100,7 +101,7 @@
 5. 不急：Q3（旧表，现在 11 张）、Q4；Q6 到推送前再批。
 
 ## 下一步
-0. **在等第 9 轮复核**（只复核第 8 轮的两条加新的 P0，只产出 `reviews/S6_r9.md`；规格在 `.local/tmp_drill/review_r9_spec_sent.txt`）。第 8 轮的两条：P0 的返工交付并抽查过（`5de7b63`，抽查记录第 37、38 节）；P1 用户答了，记在第 37.5 节。报告回来以后：先核它自报的是不是 gpt-6.2-sol / xhigh，提交 `reviews/S6_r9.md`；有 P0 立刻告诉用户并派返工，关掉之前不合并；同一条连续 3 轮不过要停下来找用户（D-017，这两条是第 1 次报）。通过以后：合并前手工补查（`.local/sup_s1/premerge_check.py main..HEAD`、红线两种模式）、收尾文档（`evidence/S6/history.md`、`evidence/carryover.md`、`SUPERVISOR.md` 的 S6 一节、HANDOFF、DECISIONS）、快进合并到 main 的工作目录（只快进，不推送）。监工复核 P0 用的脚本是 `.local/tmp_drill/verify_r8.py`、`verify_r8b.py`、`cmp_full.py`（都不进仓库）。用户还没回的另两件：成片自己看一遍、留在成片里的四样遮不遮（"等你的事"第 0b 条）。剪录屏的脚本在 `.local/recording_cut/`（不进仓库）；监工的临时文件放 `.local/tmp_drill/`，第三次截图放大的几张在 `.local/tmp_drill/shots3/`。
+0. **第 9 轮复核通过了，在收尾。**顺序：(1) 等执行者交付收尾说明（`evidence/S6/brief_closing.md`），监工抽查：`python3 -I .local/tmp_drill/closing_pairs.py check <派出时的提交>` 要说完全相同；`git diff <派出时的提交> --stat` 只有 `evidence/S6/acceptance.md`；11 条检查一条一条跑都退出 0。记在抽查记录第 39 节（连同七条验收最后的结论）。(2) 合并前手工补查（`python3 .local/sup_s1/premerge_check.py main..HEAD`、红线两种模式；05:52 UTC 前后预跑过一次：68 个提交，署名行、文件名都没有问题，放宽匹配的 2 种命中是 `pkg@1.2.34` 这种版本号写法）。(3) 收尾文档：`evidence/S6/history.md`（草稿在 `.local/tmp_drill/history_draft.md`，后台起草的，监工要核过才用）、`evidence/carryover.md`、`SUPERVISOR.md` 的 S6 一节（草稿在 `.local/tmp_drill/supervisor_s6_draft.md`）、HANDOFF 压成现状、DECISIONS。(4) `git worktree list` 看 main 的工作目录干不干净，只快进合并，不推送。之后的事（发布、建远端、推送、加进 Upwork 作品集、删演练副本和旧表）都要用户另行批准。用户还没回的另两件：成片自己看一遍、留在成片里的四样遮不遮（"等你的事"第 0b 条）。监工的临时文件放 `.local/tmp_drill/`。
 1. 第一段做完了：复测、D-024 返工和重评、README、分镜；审查三轮（第 1 轮完整审查 P0 3、P1 1；第 2 轮复核四条都关、新报 P0 3；第 3 轮复核通过）。经过在 `evidence/S6/supervisor_check.md`，返工说明是 `brief_addendum2.md`、`brief_addendum3.md`、`brief_rework1.md`、`brief_rework2.md`。
 2. **等用户做第一次界面操作**（`evidence/S6/user_steps.md`）。用户回话以后：
    - 裁定：做完了（D-027，`evidence/S6/user_rulings_retest2.json`）。真要重新生成底稿：`python3 evidence/S6/make_user_sheet.py evidence/S6/checklist_retest2_user.md evidence/S6/user_rulings_retest2.json`（脚本默认就是 12 月 13 日那一批）。12 月 12 日那一批的底稿 `evidence/S6/checklist_retest_user.md` 只留档；真要重新生成它，命令后面必须加 `--round=retest`，否则会把新一批的内容写到旧文件名下。

@@ -921,7 +921,7 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 | 设置不同（不算 `availableInMCP`） | 0 处 | 下载里多一个 `binaryMode` |
 | 设置里的 `availableInMCP`（照 D-008 从导出里去掉的，单列） | 下载里有（true），导出里没有 | 下载里有（true），导出里没有 |
 | 节点上别的字段不同（不算节点的 `id`、`webhookId`） | 0 处 | 0 处 |
-| 取法上的差别 | 导出带 `description`，下载没有；下载里 `Claude Model` 带凭证栏，导出脱敏时去掉了 | 导出带 `description`，下载没有 |
+| 取法上的差别 | 导出带 `description`，下载没有；下载里 `Claude Model` 带凭证栏，导出里没有（2026-12-15 审查第 9 轮以后更正：这里原来写"导出脱敏时去掉了"，不对。连接器读回的内容里本来就没有这一栏；下载的文件过脱敏脚本以后这一栏还在，只留凭证名。见第 37.2、37.3 节） | 导出带 `description`，下载没有 |
 | 下载里的 `active`、`pinData`、标签 | false、空、0 个 | false、空、0 个 |
 
 `02` 那 21 处是：`resource` = `row` 8 处，`matchType` = `anyCondition` 4 处，`mode` = `runOnceForAllItems` 3 处，`condition` = `eq` 3 处，`operation` = `insert`、`mode` = `manual`、`includeOtherFields` = false 各 1 处。和第 26.2 节那一次是同一类：编辑器载入工作流时省略取默认值的参数、把坐标对齐网格、加上 `binaryMode`。n8n 里存的 `02` 没有被界面保存过（第 33.4 节：更新时间还是 W11 那一次），仓库里的导出是照存的版本导的，所以这些差别还在。
