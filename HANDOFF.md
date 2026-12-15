@@ -3,7 +3,7 @@
 > 2026-12-15 06:11 UTC 更新，时间都按 UTC。这里只写现状。经过在 `evidence/S{n}/history.md`；下表每条的细节和留下的要点在 `evidence/carryover.md`；决定在 `DECISIONS.md`。
 
 ## 阶段和分支
-- **S0 到 S6 都已合并到 main，制作阶段做完了。**S6 的收尾提交之后随即快进合并（不推送），合并的时间和提交号记在 `evidence/S6/history.md` 时间线的最后两行。没有远端，没有推送过。`work` 工作目录还在 `s6` 分支上。
+- **S0 到 S6 都已合并到 main，制作阶段做完了。**S6 在 2026-12-15 06:12 UTC 快进合并到 main（收尾提交 `57c0480`；记合并结果的那一个提交随后也快进了），经过在 `evidence/S6/history.md` 时间线的最后两行。没有远端，没有推送过。`work` 工作目录还在 `s6` 分支上。
 - **之后的事都要你另行批准，监工不动**：发布工作流、建远端和推送（先过 D-009 的门槛）、公开录屏、加进 Upwork 作品集、删 n8n 里的演练副本和旧表、再跑模型。
 - **S6（打包交付）的结果**，第八任监工。经过在 `evidence/S6/history.md`；七条验收最后的结论在 `evidence/S6/supervisor_check.md` 第 39.3 节；留下的要点在 `evidence/carryover.md` 的 Q37。
   - 交付物：`README.md`（英文）、`docs/demo_script.md`（分镜）、`workflows/` 下四份导出（三个要交付的工作流和 `99 Spike`）。录屏的成片在你的桌面上，不在仓库里。
