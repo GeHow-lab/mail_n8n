@@ -272,6 +272,31 @@ add("H25", "身份是示例域名的地址，后面多了一行以 parent 开头
     lambda: sample_raw_commit(raw_commit(author=b"author " + _EX, committer=b"committer " + _EX,
                                          extra=("parent dev" + AT + BAD_DOM).encode("utf-8"))))
 
+# ---- 审查第 4 轮（reviews/prepub_r4.md 第 1 条）以后加的：两行身份有一行畸形，另一行也不放行 ----
+_PRIV_C = ("committer Sample <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8")
+_PRIV_A = ("author Sample <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8")
+add("H26", "author 行是示例域名的地址、名字里有 NUL 字节，committer 行是隐私邮箱", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author Sam\x00ple <sample%sexample.com> 1700000000 +0000" % AT).encode("utf-8"),
+                                         committer=_PRIV_C)))
+add("H27", "author 行是示例域名的地址、缺时间和时区，committer 行是隐私邮箱", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author Sample <sample%sexample.com>" % AT).encode("utf-8"), committer=_PRIV_C)))
+add("H28", "committer 行是示例域名的地址、缺时区，author 行是隐私邮箱", 1,
+    lambda: sample_raw_commit(raw_commit(author=_PRIV_A,
+                                         committer=("committer Sample <sample%sexample.com> 1700000000" % AT).encode("utf-8"))))
+add("H29", "两行都是隐私邮箱，author 的名字里有控制字符 U+0085", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author Sam\u0085ple <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+add("H30", "两行都是隐私邮箱，author 的名字里有零宽空格 U+200B", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author Sam\u200bple <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+add("H31", "两行都是隐私邮箱，author 的名字不是合法的 UTF-8", 1,
+    lambda: sample_raw_commit(raw_commit(author=b"author Sam\xffple <" + PRIV_ADDR.encode("utf-8") + b"> 1700000000 +0000")))
+add("H32", "两行都是隐私邮箱，时区后面多了字", 1,
+    lambda: sample_raw_commit(raw_commit(author=_PRIV_A + b" extra")))
+add("H33", "对照：两行都是隐私邮箱，名字里有非 ASCII 的字母", 0,
+    lambda: sample_raw_commit(raw_commit(author=("author Zo\u00eb \u4f5c\u8005 <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+add("H34", "对照：author 是示例域名的地址，committer 是隐私邮箱，两行都正常", 0,
+    lambda: sample_raw_commit(raw_commit(author=("author Sample <sample%sexample.com> 1700000000 +0000" % AT).encode("utf-8"),
+                                         committer=_PRIV_C)))
+
 
 def main():
     bad = 0

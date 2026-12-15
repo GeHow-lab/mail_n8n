@@ -36,7 +36,8 @@ HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本�
   头部结构正常时（tree、parent 之后第一行是 author、第二行是 committer，后面再没有以这两个词开头的行），
   这两行尖括号里的地址正好是托管平台给账号的隐私邮箱（数字 ID、加号、用户名，域名
   users.noreply.github.com）的，这一个地址不算 R1（DECISIONS D-031）；它照常查 R2，名字和这一行其余的字
-  R1、R2 都照常查。结构不正常（多出来的、重复的、顺序反了的身份行，名字里有控制字符）时不放行。
+  R1、R2 都照常查。结构不正常时这个提交一个地址也不放行：多出来的、重复的、顺序反了的身份行；两行里
+  任何一行不是 git 写的整行的样子（缺时间、时区等）、不是合法的 UTF-8、名字或地址里有控制字符或格式字符。
   同样的地址写在文件内容、提交说明或别的头部行里不放行，不带数字 ID 的旧写法也不放行。
   提交说明最后一段是署名段（每行都是"键: 值"）时，其中整行写成 "Co-Authored-By: 名字 <Anthropic 的 noreply 地址>"
   的行，尖括号里的那个地址放行（DECISIONS D-009），这一行其余的字照常查；同样的字写在正文里或别的段里不放行。
@@ -102,11 +103,13 @@ TRAILER_LINE_RE = re.compile(r"^(%s [^<>@]+ <)%s>$" % (re.escape(TRAILER_PREFIX)
 TRAILER_SHAPE_RE = re.compile(r"^[A-Za-z0-9-]+: \S.*$")
 # 作者、提交者两行里唯一放行的非示例地址：托管平台给账号的隐私邮箱（DECISIONS D-031）。
 # 写法是 数字 ID + 加号 + 用户名，域名固定、全小写；用户名只认字母、数字和中间的连字符。
-# 只认 git 写的整行（author 或 committer、名字、<地址>、时间、时区；名字里不能有控制字符），而且只认头部里
-# 正式的那两行（见 blank_allowed_identity）。放行的只是尖括号里的那一个地址的 R1：这个地址照常查 R2，
-# 名字照常查 R1、R2（reviews/prepub_r3.md 第 1、2 条）。域名拆成两段拼，免得本文件自己触发 R1。
+# 只认头部里正式的那两行，而且两行都得是 git 写的整行的样子（见 identity_line、blank_allowed_identity）：
+# 有一行不对，这个提交就一个地址也不放行。放行的只是尖括号里的那一个地址的 R1：这个地址照常查 R2，
+# 名字照常查 R1、R2（reviews/prepub_r3.md 第 1、2 条，reviews/prepub_r4.md 第 1 条）。
+# 域名拆成两段拼，免得本文件自己触发 R1。
 IDENTITY_EMAIL = rb"[0-9]{1,20}\+[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?" + b"@" + rb"users\.noreply\.github\.com"
-IDENTITY_LINE_RE = re.compile(rb"((?:author|committer) [^<>\x00-\x1f\x7f]* <)" + IDENTITY_EMAIL + rb"(> [0-9]+ [+-][0-9]{4})")
+IDENTITY_EMAIL_RE = re.compile(IDENTITY_EMAIL)
+IDENTITY_LINE_RE = re.compile(rb"(author|committer) ([^<>]*) <([^<>]*)> [0-9]+ [+-][0-9]{4}")
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
 # 再加进来，并在该阶段的证据里写一句。
@@ -466,20 +469,35 @@ def header_rest(lines):
     return lines[i:]
 
 
+def identity_line(line, word):
+    """line 是不是 git 写的一整行身份（word 是 b"author" 或 b"committer"）：词、名字、<地址>、时间、时区，
+    合法的 UTF-8，名字和地址里没有控制字符、格式字符（Unicode 类别 C 开头的）。是就给出匹配结果，不是给 None。"""
+    m = IDENTITY_LINE_RE.fullmatch(line)
+    if not m or m.group(1) != word:
+        return None
+    try:
+        text = (m.group(2) + m.group(3)).decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if any(unicodedata.category(ch)[0] == "C" for ch in text):
+        return None
+    return m
+
+
 def blank_allowed_identity(rest):
     """rest 是 header_rest 给的行。头部结构正常时，把正式的 author、committer 两行里放行的那个地址拿掉
     （留下 "author 名字 <> 时间 时区"），其余原样返回；拿掉以后的文本只用来查 R1。
-    结构正常：第一行以 author 开头、第二行以 committer 开头，后面再没有以这两个词开头的行。
-    不正常（多出来的、重复的、顺序反了的身份行）时整个原样返回，一个地址也不放行。"""
-    if len(rest) < 2 or not rest[0].startswith(b"author ") or not rest[1].startswith(b"committer "):
+    结构正常：第一行是一整行 author 身份、第二行是一整行 committer 身份（identity_line），后面再没有以这两个词
+    开头的行。有一处不正常（多出来的、重复的、顺序反了的、畸形的身份行）就整个原样返回，一个地址也不放行。"""
+    if len(rest) < 2 or any(l.startswith((b"author ", b"committer ")) for l in rest[2:]):
         return rest
-    if any(l.startswith((b"author ", b"committer ")) for l in rest[2:]):
+    ms = [identity_line(rest[0], b"author"), identity_line(rest[1], b"committer")]
+    if ms[0] is None or ms[1] is None:
         return rest
     out = list(rest)
-    for i in (0, 1):
-        m = IDENTITY_LINE_RE.fullmatch(rest[i])
-        if m:
-            out[i] = m.group(1) + m.group(2)
+    for i, m in enumerate(ms):
+        if IDENTITY_EMAIL_RE.fullmatch(m.group(3)):
+            out[i] = rest[i][:m.start(3)] + rest[i][m.end(3):]
     return out
 
 
