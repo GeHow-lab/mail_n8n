@@ -110,7 +110,8 @@ TRAILER_SHAPE_RE = re.compile(r"^[A-Za-z0-9-]+: \S.*$")
 # 域名拆成两段拼，免得本文件自己触发 R1。
 IDENTITY_EMAIL = rb"[0-9]{1,20}\+[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?" + b"@" + rb"users\.noreply\.github\.com"
 IDENTITY_EMAIL_RE = re.compile(IDENTITY_EMAIL)
-IDENTITY_LINE_RE = re.compile(rb"(author|committer) ([^<>]*) <([^<>]*)> [0-9]+ [+-][0-9]{4}")
+# 名字不能是空的（git commit 自己不肯写空名字；reviews/prepub_r6.md 的 P3）。
+IDENTITY_LINE_RE = re.compile(rb"(author|committer) ([^<>]+) <([^<>]*)> [0-9]+ [+-][0-9]{4}")
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
 # 再加进来，并在该阶段的证据里写一句。

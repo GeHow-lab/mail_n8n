@@ -308,6 +308,10 @@ add("H37", "对照：author 行是示例域名的地址，名字里有完整的�
     lambda: sample_raw_commit(raw_commit(author=b"author Sam\xc3\xa9 \xe4\xbd\x9c <sample" + AT.encode() + b"example.com> 1700000000 +0000",
                                          committer=_PRIV_C)))
 
+# ---- 审查第 6 轮（reviews/prepub_r6.md 的 P3）以后加的：名字是空的 ----
+add("H38", "两行都是隐私邮箱，author 的名字是空的", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author  <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+
 
 def main():
     bad = 0
