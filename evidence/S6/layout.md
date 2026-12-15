@@ -7,7 +7,7 @@
 - `01 Triage & Draft`：5 张便签上移 96、加高 96（底边不变），功能节点没动。读回和改之前的导出比，差 10 处，就是这 10 个值。
 - `02 Test Scorer`：最下面一排 10 个节点下移 180，`Note Entries`、`Note Scoring` 加高 180（位置不变）；`Note Reset` 和 4 个重置节点没动。读回和改之前的导出比，差 12 处，就是这 12 个值。
 - 两份导出已经用读回的内容覆盖（`workflows/01_triage_and_draft.json`、`workflows/02_test_scorer.json`），再脱敏一次和自己逐字节相同。
-- `03 Draft Review` 改之前读回，和 `workflows/03_draft_review.json` 逐字节相同，没有动。`99 Spike` 没读、没动。
+- `03 Draft Review` 改之前读回，脱敏后和 `workflows/03_draft_review.json` 逐字节相同，没有动。`99 Spike` 没读、没动。
 - 改完以后 `01`、`02` 都没有被执行过（2026-12-13T13:33:00Z 之后开始的执行，改之前、导出之后各查一次，都是 0 次）。
 - **改完以后画布上便签的字还挡不挡，执行者没看过**：执行者不开浏览器，只核了数。要等用户在界面里看。
 

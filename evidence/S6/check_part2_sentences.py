@@ -19,6 +19,8 @@ Part 2 (lower half), 2 more passages:
     evidence/S6/brief_part2d.md section 4.1 replaces the whole item. Now checked: the code block of brief_part2d.md
     section 4.1, with "[DATE]" replaced by DATE below (the UTC date of the 2 layout updates, evidence/S6/layout.md),
     must equal a README line, once; and the start of the old item (OLD_B below) must no longer occur in README.md.
+    evidence/S6/brief_rework5.md section 2 replaces the last sentence of this item: its 2 code blocks are old/new;
+    the old text must occur once in the block and is replaced by the new text before the block is looked for.
 Part 2 (last brief, evidence/S6/brief_part2c.md and its addendum 1), 10 more checks:
 README, section 2: the 8 code blocks of 2.1 to 2.4 are old/new pairs. Each new text must occur once in README.md;
     2.1 (a paragraph, a list and a paragraph) and 2.3 as whole lines, 2.2 and 2.4 inside a line (they replace part
@@ -107,6 +109,14 @@ else:
           % (len(text), n, where, 'yes' if after == 1 else 'no'))
     bad += (n != 1) + (after != 1)
     text = add_blocks[0].replace('[DATE]', DATE)
+    rw5 = open('evidence/S6/brief_rework5.md', encoding='utf-8').read()
+    rw5_blocks = re.findall(r'```\n(.*?)\n```', rw5[rw5.index('## 2.'):rw5.index('## 3.')], re.S)
+    if len(rw5_blocks) != 2 or text.count(rw5_blocks[0]) != 1:
+        print('(B) brief_rework5.md section 2: %d code blocks (expected 2); old text in the block: %d time(s) (expected 1)'
+              % (len(rw5_blocks), text.count(rw5_blocks[0]) if rw5_blocks else 0))
+        bad += 1
+    else:
+        text = text.replace(rw5_blocks[0], rw5_blocks[1])
     n = readme.count(text)
     eq = [i + 1 for i, l in enumerate(lines) if l == text]
     old_gone = readme.count(OLD_B) == 0

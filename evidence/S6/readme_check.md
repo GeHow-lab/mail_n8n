@@ -322,3 +322,40 @@ exit=0
 ```
 
 补充 2（`brief_part2e_addendum2.md`）只换了证据里的几句话，README、`readme_numbers.md` 和这个脚本都没动。提交之前重跑：输出和上面补充 1 那一段逐字节相同，`blocks: 19; problems: 0`，退出 0。`check_readme.py` 也仍是 53 行对 53 行、`problems: 0`、退出 0。
+
+S6 第 5 次返工（`brief_rework5.md` 第 2 节）换了 "More limits" 最后一条的最后一句（这一条仍是一行，带数字）。只换 README、出处表没改时跑 `check_readme.py`，退出 1，是预期的：
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 53; rows in readme_numbers.md: 53
+PROBLEM README line with a digit is not in readme_numbers.md: - **The files of `01 Triage & Draft` and `02 Test Scorer` in `workflows/` are not byte for byte the 
+PROBLEM readme_numbers.md row is not a README line with a digit: - **The files of `01 Triage & Draft` and `02 Test Scorer` in `workflows/` are not byte for byte the 
+problems: 2
+exit=1
+```
+
+`readme_numbers.md` 换了那一行以后：53 行对 53 行、`problems: 0`、退出 0。`check_part2_sentences.py` 的 (B) 先套上 `brief_rework5.md` 第 2 节的替换（旧的必须在那一条里出现 1 次）再比；3 个坏样本（本机临时目录的副本里改 `README.md`：留着旧句子、新句子少一个词、新旧句子都在）各退出 1。提交之前的输出：
+
+```
+(a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
+(b) 306 chars, found 1 time(s) in README.md, line [78]
+(c) 948 chars, found 1 time(s) in README.md, line [177]; whole line equal: yes, line 177
+(d) 214 chars, found 1 time(s) in README.md, line [186]
+(e) 496 chars, found 1 time(s) in README.md, line [185]
+(A) 870 chars, found 1 time(s) in README.md, line [194]; right after its anchor: yes
+(B) 2271 chars, found 1 time(s) in README.md, line [195]; whole line equal: yes, line 195; old item gone: yes
+README 2.1: new text 1685 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
+README 2.2: new text 154 chars, found 1 time(s) inside a line, line [160]; old text gone: yes
+README 2.3: new text 247 chars, found 1 time(s) as whole lines, line 164; old text gone: yes
+README 2.4: new text 300 chars, found 1 time(s) inside a line, line [173]; old text gone: yes
+README addendum 1: 4 of 4 old sentences gone
+demo_script 3.1: new text 158 chars, found 1 time(s) as whole lines, line 92; old text gone: yes
+demo_script 3.2: new text 191 chars, found 1 time(s) as whole lines, line 32; line before begins with '6. ': yes
+demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; line before begins with '3. ': yes
+demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
+demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
+demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
+README part2e (brief_part2e.md section 2): 531 chars, whole line equal 1 time(s), line [154]; between the right lines: yes
+blocks: 19; problems: 0
+exit=0
+```

@@ -114,3 +114,5 @@
 | `python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"` | 0 |
 
 另外：`git diff HEAD --stat` 只有 `evidence/S6/` 下补充 2 第 2 节列的文件，`README.md` 的差异是空的；暂存的内容里查过 ID、实例主机名、本机用户名和路径、临时目录名、时区偏移，都没有。
+
+补记（第 5 次返工）：补充 1、补充 2 里把"副本建在哪个文件夹"写成用户的话是错的（用户没说过；审查第 8 轮第 2 条），第 5 次返工改了，见 `rework5.md`。
