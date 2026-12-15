@@ -1210,3 +1210,23 @@ n8n 里现在的样子：`demo_drafts` 20 行（`pending_approval` 12、`approve
 - 监工自己改的：这一节；第 24、26.2、33.3、35.3、36.2、36.3 节里补口径、改说法（第 37.4 节列的）；HANDOFF。
 - 要执行者改的：`evidence/S6/brief_rework5.md`。README 那一句换成带脱敏条件的说法（监工定的句子，照抄），并用两句话讲清楚 `workflows/` 里的文件是怎么从连接器读回的内容来的；执行者的证据里"读回和导出逐字节相同"的简写补上"脱敏后"的口径；"副本建在哪个文件夹……仍然只有用户的话"换成事实并指向第 37.5 节。连接器不调，`workflows/`、`docs/`、`scripts/` 不动。
 - README 新句子的预跑：监工在 `git archive HEAD` 解出来的临时副本里换上新句子，`check_readme.py` 退出 1，只有两条，都是 `readme_numbers.md` 里那一行要跟着换（预期的）；`check_part2_sentences.py` 退出 1，是定稿位置那一项要跟着换（预期的）。
+
+## 38. 第 5 次返工交付后的抽查（2026-12-15 05:47 到 05:49 UTC）
+
+执行者 05:43:10 UTC 接到 `brief_rework5.md`，交付提交 `5de7b63`（`worker_done`，自报 claude-opus-5-5 / high，和 Orca 的回执一致）。
+
+| 核什么 | 怎么核的 | 结果 |
+|---|---|---|
+| README 只换了那一句 | 脚本：`0b3792f` 的 README 把旧句子换成说明第 2 节的三句，和现在的 README 比 | 完全相同；196 行对 196 行，只有第 195 行不同；旧句子不在了 |
+| 改动范围 | `git diff 0b3792f --stat` | 11 个文件：`README.md` 和 `evidence/S6/` 下执行者自己的 10 个（`acceptance.md`、`check_part2_sentences.py`、`layout.md`、`n8n_writes.md`、`part2e.md`、`readme_check.md`、`readme_claims.md`、`readme_numbers.md`、`redlines.md`、新建的 `rework5.md`） |
+| 不该动的没动 | `git diff 0b3792f --stat` 限定在 `workflows`、`docs`、`scripts`、`data`、`prompts`、`plan.md`、`AGENTS.md`、`DECISIONS.md`、`SUPERVISOR.md`、`HANDOFF.md`、`reviews`、`supervisor_check.md`、`user_steps.md`、`brief*.md`、S0 到 S5 的证据 | 空 |
+| 口径那一段 | 逐字看 `acceptance.md` 的改动 | `## S6-5` 一节开头，和说明 3.2 的一样；节号执行者说核过 |
+| "脱敏后" | 逐处看三个文件的改动 | `acceptance.md` 9 处、`layout.md` 1 处、`readme_claims.md` 3 处，都是监工列的位置，都只多了"脱敏后"或"读回脱敏后"几个字 |
+| 文件夹那 4 处 | 逐处看改动 | "副本建在哪个文件夹"从"只有用户的话"那几串里拿掉了；换成"截图没截到，用户当时也没有说过"，指向第 37.5 节；没有写用户答了什么；S6-4 结论的节号加了第 37.5 节，没有另下结论 |
+| `readme_claims.md` 那一行换三行 | 看改动 | 三句各一行，出处和说明第 2 节的表一致；第 2 句另注明脚本还做哪些别的 |
+| `check_part2_sentences.py` | 看改动；监工自己做了 1 个坏样本 | 多 10 行：从 `brief_rework5.md` 第 2 节取两个代码块，旧的在定稿那一块里必须正好 1 次，换成新的再比。监工在临时副本里把 README 换回旧句子，脚本退出 1（`problems: 2`）。执行者说的另 2 个坏样本监工没有重做 |
+| 11 条检查 | 监工一条一条跑 | 都退出 0；`check_readme.py` `problems: 0`，`check_part2_sentences.py` `blocks: 19; problems: 0` |
+
+没抽查的：`readme_check.md`、`redlines.md` 没有逐行读；`rework5.md` 读了，里面的自测表没有逐条对输出。
+
+对得上。**第 1 条（P0）监工这边的事做完了**。**第 2 条（P1）还差用户的回答**（第 37.5 节）：回答之前不送第 9 轮。
