@@ -103,6 +103,36 @@ def sample_identity(email, committer_email=None, name="Sample"):
         shutil.rmtree(repo, ignore_errors=True)
 
 
+def sample_raw_commit(build):
+    """手写提交对象的样本（git commit 写不出来的头部）。build(tree, parent, ident) 给出整个对象的字节，
+    ident 是一行正常身份的后半截（"名字 <隐私邮箱> 时间 时区"）。用 hash-object --literally 写进去，
+    把 main 指过去，再跑两种模式。"""
+    repo = new_repo()
+    try:
+        parent = git(repo, "rev-parse", "HEAD").decode().strip()
+        tree = git(repo, "rev-parse", "HEAD^{tree}").decode().strip()
+        ident = "Sample <%s> 1700000000 +0000" % PRIV_ADDR
+        raw = build(tree, parent, ident)
+        sha = git(repo, "hash-object", "--literally", "-t", "commit", "-w", "--stdin", data=raw).decode().strip()
+        git(repo, "update-ref", "refs/heads/main", sha)
+        return check(repo), check(repo, "--range", "HEAD")
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+
+
+def raw_commit(extra=b"", author=None, committer=None, swap=False):
+    """正常的头部（tree、parent、author、committer）后面接 extra 那几行。author、committer 可以整行另给。"""
+    def build(tree, parent, ident):
+        a = author if author is not None else ("author " + ident).encode("utf-8")
+        c = committer if committer is not None else ("committer " + ident).encode("utf-8")
+        ident_lines = [c, a] if swap else [a, c]
+        head = [("tree " + tree).encode(), ("parent " + parent).encode()] + ident_lines
+        if extra:
+            head.append(extra if isinstance(extra, bytes) else extra(ident))
+        return b"\n".join(head) + b"\n\nraw sample\n"
+    return build
+
+
 SAMPLES = []   # (编号, 说明, 预期退出码, 取结果的函数)
 
 
@@ -215,6 +245,32 @@ add("H13", "加号前面不是数字", 1,
     lambda: sample_identity("abc+sample-user" + AT + PRIV_DOM))
 add("H14", "对照：邮箱是隐私邮箱，名字位置写了示例域名的地址", 0,
     lambda: sample_identity(PRIV_ADDR, name="dev" + AT + "example.com"))
+
+# ---- 审查第 3 轮（reviews/prepub_r3.md）以后加的：头部结构不正常时不放行；放行的地址照常查 R2 ----
+add("H15", "正常的两行身份后面多了一行 author（也是隐私邮箱的写法）", 1,
+    lambda: sample_raw_commit(raw_commit(extra=lambda ident: ("author " + ident).encode("utf-8"))))
+add("H16", "正常的两行身份后面多了一行 committer（也是隐私邮箱的写法）", 1,
+    lambda: sample_raw_commit(raw_commit(extra=lambda ident: ("committer " + ident).encode("utf-8"))))
+add("H17", "连着两行 author，没有 committer", 1,
+    lambda: sample_raw_commit(raw_commit(committer=("author Sample <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+add("H18", "author 行的名字里有 NUL 字节", 1,
+    lambda: sample_raw_commit(raw_commit(author=("author Sam\x00ple <%s> 1700000000 +0000" % PRIV_ADDR).encode("utf-8"))))
+add("H19", "后面多了一行以空格开头的续行，写成身份行的样子", 1,
+    lambda: sample_raw_commit(raw_commit(extra=lambda ident: (" author " + ident).encode("utf-8"))))
+add("H20", "隐私邮箱的用户名位置是假的白名单 ID（应当报 R2）", 1,
+    lambda: sample_identity("12345+" + FAKE_ID + AT + PRIV_DOM))
+add("H21", "对照：正常的两行身份后面有一行别的头部（encoding），没有地址", 0,
+    lambda: sample_raw_commit(raw_commit(extra=b"encoding UTF-8")))
+add("H22", "committer 行在 author 行前面（顺序反了）", 1,
+    lambda: sample_raw_commit(raw_commit(swap=True)))
+add("H23", "后面多了一行以 parent 开头的行，里面是非示例地址（不在开头的 parent 行照常查）", 1,
+    lambda: sample_raw_commit(raw_commit(extra=("parent dev" + AT + BAD_DOM).encode("utf-8"))))
+add("H24", "对照：手写的正常头部，两行身份都是隐私邮箱", 0,
+    lambda: sample_raw_commit(raw_commit()))
+_EX = ("Sample <sample%sexample.com> 1700000000 +0000" % AT).encode("utf-8")
+add("H25", "身份是示例域名的地址，后面多了一行以 parent 开头的行，里面是非示例地址（以前这种行整行跳过）", 1,
+    lambda: sample_raw_commit(raw_commit(author=b"author " + _EX, committer=b"committer " + _EX,
+                                         extra=("parent dev" + AT + BAD_DOM).encode("utf-8"))))
 
 
 def main():
