@@ -6,6 +6,7 @@
 把退出码和预期比。全部符合退出 0，有一个不符合退出 1。样本用完就删，不写进本仓库。
 样本里的地址都是合成的，域名用保留的 .invalid；本文件里把 @ 拆开拼，免得自己触发 R1。
 """
+import json
 import os
 import shutil
 import subprocess
@@ -32,8 +33,18 @@ def git(repo, *args, env=None, data=None):
     return p.stdout
 
 
+FAKE_ID = "Zx9" + "Qw7Er5Ty3Ui1Op"                    # 假的白名单 ID（拆开拼，本仓库的白名单里没有）
+FAKE_HOST = ".".join(("sample-desk", "invalid"))        # 假的实例主机名
+CLOUD_HOST = ".".join(("sample", "app", "n8n", "cloud"))  # 通用规则会拦的主机名写法
+
+
 def check(repo, *args):
-    p = subprocess.run([sys.executable, CHECK, repo, "--allow-missing-ids"] + list(args), capture_output=True)
+    """每个样本都带一份假白名单（放在样本仓库的 .git 目录里，不算仓库文件）。"""
+    ids = os.path.join(repo, ".git", "fake_ids.json")
+    if not os.path.exists(ids):
+        with open(ids, "w") as f:
+            json.dump({"instance_host": FAKE_HOST, "workflows": {"sample": FAKE_ID}}, f)
+    p = subprocess.run([sys.executable, "-B", CHECK, repo, "--ids", ids] + list(args), capture_output=True)
     return p.returncode
 
 
@@ -117,6 +128,17 @@ add("T9", "小写前缀（原来就拦）", 1,
 add("T10", "署名行尖括号后面多了字", 1,
     lambda: sample_message("subject\n\nbody\n\n%s and friends\n" % TRAILER))
 
+add("T11", "署名行的名字位置写了假的实例主机名（reviews/prepub_r1.md 第 1 条）", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: %s <%s>\n" % (FAKE_HOST, OK_ADDR)))
+add("T12", "署名行的名字位置写了假的白名单 ID", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: bot %s <%s>\n" % (FAKE_ID, OK_ADDR)))
+add("T13", "署名行的名字位置写了 URL 编码的非示例地址", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: dev%%40%s <%s>\n" % (BAD_DOM, OK_ADDR)))
+add("T14", "署名行的名字位置写了 *.app.n8n.cloud 主机名", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: %s <%s>\n" % (CLOUD_HOST, OK_ADDR)))
+add("T15", "对照：正文里写了假的白名单 ID，末尾署名正常", 1,
+    lambda: sample_message("subject\n\nsee %s\n\n%s\n" % (FAKE_ID, TRAILER)))
+
 # ---- 第 2 条：邮箱本地部分的少见字符 ----
 add("E1", "文件里：本地部分以撇号结尾，域名不在示例里", 1,
     lambda: sample_file("notes.txt", "contact: tester'%s%s\n" % (AT, BAD_DOM)))
@@ -133,6 +155,12 @@ add("E7", "文件里：加引号的本地部分（引号里有空格）", 1,
     lambda: sample_file("notes.txt", 'contact: "test er"%s%s\n' % (AT, BAD_DOM)))
 add("E8", "文件里：JSON 字符串以 @ 开头的节点类型名（不是邮箱）", 0,
     lambda: sample_file("notes.json", '{"type": "%sn8n/n8n-nodes-langchain.agent"}\n' % AT))
+add("E9", "文件里：两个地址连写，前一个是示例域名，后一个不是（reviews/prepub_r1.md 第 2 条）", 1,
+    lambda: sample_file("notes.txt", "x ?%sexample.com%s%s\n" % (AT, AT, BAD_DOM)))
+add("E10", "文件里：同上，后一个域名带子域名", 1,
+    lambda: sample_file("notes.txt", "x ?%sexample.com%ssub.%s\n" % (AT, AT, BAD_DOM)))
+add("E11", "对照：两个地址连写，两个都是示例域名", 0,
+    lambda: sample_file("notes.txt", "x a%sexample.com%sexample.org\n" % (AT, AT)))
 add("E6", "文件里：版本号写法 pkg@1.2.34（不是邮箱）", 0,
     lambda: sample_file("notes.txt", "install pkg%s1.2.34 first\n" % AT))
 
@@ -143,6 +171,12 @@ add("W2", "workflows/ 下文件名末尾带换行的 .json，内容是 {}", 1,
     lambda: sample_file("workflows/a.json\n", "{}"))
 add("W3", "workflows/ 下文件名带制表符的 .json，内容是 {}", 1,
     lambda: sample_file("workflows/a\tb.json", "{}"))
+add("W6", "workflows/ 下扩展名中间插了不换行空格 U+00A0 的 .json，内容是 {}（reviews/prepub_r1.md 第 3 条）", 1,
+    lambda: sample_file("workflows/a.js\u00a0on", "{}"))
+add("W7", "workflows/ 下扩展名中间插了控制字符 U+0080 的 .json，内容是 {}", 1,
+    lambda: sample_file("workflows/a.js\u0080on", "{}"))
+add("W8", "workflows/ 下扩展名中间插了零宽空格 U+200B 的 .json，内容是 {}", 1,
+    lambda: sample_file("workflows/a.js\u200bon", "{}"))
 add("W4", "对照：docs/ 下文件名带换行的 .json，内容是 {}（不是工作流路径）", 0,
     lambda: sample_file("docs/a\nb.json", "{}"))
 add("W5", "对照：workflows/ 下的说明文件", 0,

@@ -34,7 +34,7 @@ HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本�
 
 提交记录（check_commit）：作者、提交者等头部行（不含 tree、parent 两行哈希）和提交说明，查 R1、R2。
   提交说明最后一段是署名段（每行都是"键: 值"）时，其中整行写成 "Co-Authored-By: 名字 <Anthropic 的 noreply 地址>"
-  的行放行（DECISIONS D-009）；同样的字写在正文里或别的段里不放行。
+  的行，尖括号里的那个地址放行（DECISIONS D-009），这一行其余的字照常查；同样的字写在正文里或别的段里不放行。
   HISTORY_BASELINE 和它的祖先是"历史提交"：R1 只汇总成一行警告（推送前必须处理），不影响退出码；
   加 --strict-history（推送前用）后和新提交一样报违规。R2 对所有提交都报违规。
 
@@ -51,6 +51,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from urllib.parse import unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,7 +61,25 @@ ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 # 域名部分允许非 ASCII 字母（国际化域名），顶级域只认字母，避免把 pkg@1.2.34 这类版本号当成邮箱
 # 本地部分认 RFC 5322 里不加引号时能用的全部符号（撇号等），再加双引号（加引号的写法以双引号结尾）。
 # 推送前补的（reviews/S0_r4.md 第 2 条）。
-EMAIL_RE = re.compile(r"""(?<![\w.+-])([\w.!#$%&'*+/=?^`{|}~"-]+)@([\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,})""")
+EMAIL_LOCAL = r"""[\w.!#$%&'*+/=?^`{|}~"-]+"""
+EMAIL_DOMAIN = r"[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,}"
+EMAIL_RE = re.compile(r"(?:%s)?@%s" % (EMAIL_LOCAL, EMAIL_DOMAIN))   # 只用来遮掉打印位置里的邮箱（没有本地部分的也遮）
+EMAIL_LOCAL_CHAR_RE = re.compile(EMAIL_LOCAL[:-1])                    # 本地部分的一个字符
+EMAIL_DOMAIN_RE = re.compile(EMAIL_DOMAIN)
+
+
+def email_domains(line):
+    """一行里每个 @ 各查一次：前面紧挨着本地部分的字符、后面紧跟着域名，就算一个邮箱，给出它的域名（小写）。
+    不用 EMAIL_RE.finditer：它找到一个就从那个的末尾接着找，两个地址共用一段字符时（前一个的域名
+    正好是后一个的本地部分）会漏掉后一个（reviews/prepub_r1.md 第 2 条）。"""
+    out = []
+    pos = line.find("@")
+    while pos != -1:
+        dom = EMAIL_DOMAIN_RE.match(line, pos + 1)
+        if dom and pos > 0 and EMAIL_LOCAL_CHAR_RE.match(line, pos - 1):
+            out.append(dom.group(0).lower())
+        pos = line.find("@", pos + 1)
+    return out
 N8N_CLOUD_HOST_RE = re.compile(r"[a-z0-9-]+\.app\.n8n\.cloud", re.IGNORECASE)
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
 
@@ -72,7 +91,8 @@ TRAILER_PREFIX = "Co-Authored-By:"
 TRAILER_EMAIL = "@".join(("noreply", "anthropic.com"))
 # 放行的署名行必须整行是这个写法（名字里不能有 @ 和尖括号），而且在提交说明的最后一段里，
 # 那一段的每一行都得是"键: 值"的样子。推送前补的（reviews/S0_r4.md 第 1 条）。
-TRAILER_LINE_RE = re.compile(r"^%s [^<>@]+ <%s>$" % (re.escape(TRAILER_PREFIX), re.escape(TRAILER_EMAIL)))
+# 放行的只是末尾尖括号里的那一个地址：名字和这一行其余的字照常查 R1、R2（reviews/prepub_r1.md 第 1 条）。
+TRAILER_LINE_RE = re.compile(r"^(%s [^<>@]+ <)%s>$" % (re.escape(TRAILER_PREFIX), re.escape(TRAILER_EMAIL)))
 TRAILER_SHAPE_RE = re.compile(r"^[A-Za-z0-9-]+: \S.*$")
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
@@ -221,8 +241,7 @@ def check_views(loc, views, ids, host, fails):
         for ln, line in enumerate(text.splitlines(), 1):
             low = line.lower()
             hits = []
-            for m in EMAIL_RE.finditer(line):
-                dom = m.group(2).lower()
+            for dom in email_domains(line):
                 if dom not in ALLOWED_EMAIL_DOMAINS:
                     hits.append((("R1", dom), "R1", "邮箱域名不是 example.com/.org/.net 本身：%s" % show_domain(dom)))
             if host_l and host_l in low:
@@ -347,8 +366,9 @@ def check_workflow(loc, text, wf, fails):
 
 def is_workflow_path(path):
     # 不用正则：正则里的点不认换行，文件名带换行的会漏（reviews/S0_r4.md 第 3 条）。
-    # 判断前先去掉路径里的空白和控制字符，带这些字符的文件名一样按工作流查。
-    low = "".join(ch for ch in path.lower() if ch > " " and ch != "\x7f")
+    # 判断前先去掉路径里的空白和控制字符（Unicode 类别以 Z 或 C 开头的：各种空格、换行、控制字符、
+    # 零宽之类的格式字符），带这些字符的文件名一样按工作流查。
+    low = "".join(ch for ch in path.lower() if unicodedata.category(ch)[0] not in "ZC")
     return low.startswith("workflows/") and low.endswith(".json")
 
 
@@ -400,7 +420,7 @@ def check_file(loc, path, data, ids, host, fails):
 # ---------- 提交记录（两个模式共用）----------
 
 def blank_allowed_trailers(msg):
-    """把提交说明末尾署名段里放行的署名行换成空行（行号不变），其余原样返回。
+    """把提交说明末尾署名段里放行的署名行尖括号里的那个地址拿掉（留下 "前缀 名字 <>"，行号不变），其余原样返回。
     放行的条件：在最后一段（最后一个空行之后）里；那一段每一行都是"键: 值"的样子；这一行整行符合 TRAILER_LINE_RE。
     正文里、别的段里以 TRAILER_PREFIX 开头的行不放行，照常查。"""
     lines = msg.split(b"\n")
@@ -416,8 +436,9 @@ def blank_allowed_trailers(msg):
     if not block or not all(TRAILER_SHAPE_RE.match(l) for l in block):
         return msg
     for i, l in enumerate(block):
-        if TRAILER_LINE_RE.match(l):
-            lines[start + i] = b""
+        m = TRAILER_LINE_RE.match(l)
+        if m:
+            lines[start + i] = (m.group(1) + ">").encode("utf-8")
     return b"\n".join(lines)
 
 
