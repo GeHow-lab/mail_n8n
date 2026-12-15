@@ -37,7 +37,8 @@ HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本�
   这两行尖括号里的地址正好是托管平台给账号的隐私邮箱（数字 ID、加号、用户名，域名
   users.noreply.github.com）的，这一个地址不算 R1（DECISIONS D-031）；它照常查 R2，名字和这一行其余的字
   R1、R2 都照常查。结构不正常时这个提交一个地址也不放行：多出来的、重复的、顺序反了的身份行；两行里
-  任何一行不是 git 写的整行的样子（缺时间、时区等）、不是合法的 UTF-8、名字或地址里有控制字符或格式字符。
+  任何一行不是 git 写的整行的样子（缺时间、时区等）、名字或地址不是合法的 UTF-8、里面有 Unicode 类别以 C
+  开头的字符（控制字符、格式字符等）。
   同样的地址写在文件内容、提交说明或别的头部行里不放行，不带数字 ID 的旧写法也不放行。
   提交说明最后一段是署名段（每行都是"键: 值"）时，其中整行写成 "Co-Authored-By: 名字 <Anthropic 的 noreply 地址>"
   的行，尖括号里的那个地址放行（DECISIONS D-009），这一行其余的字照常查；同样的字写在正文里或别的段里不放行。
@@ -471,12 +472,14 @@ def header_rest(lines):
 
 def identity_line(line, word):
     """line 是不是 git 写的一整行身份（word 是 b"author" 或 b"committer"）：词、名字、<地址>、时间、时区，
-    合法的 UTF-8，名字和地址里没有控制字符、格式字符（Unicode 类别 C 开头的）。是就给出匹配结果，不是给 None。"""
+    名字和地址各自是合法的 UTF-8（分开解码：拼起来再解码的话，名字末尾和地址开头各半个字符会凑成一个，
+    reviews/prepub_r5.md 第 1 条），里面没有 Unicode 类别以 C 开头的字符（控制字符、格式字符比如零宽字符、
+    代理码位、私人使用区、没有分配的码位）。是就给出匹配结果，不是给 None。"""
     m = IDENTITY_LINE_RE.fullmatch(line)
     if not m or m.group(1) != word:
         return None
     try:
-        text = (m.group(2) + m.group(3)).decode("utf-8")
+        text = m.group(2).decode("utf-8") + m.group(3).decode("utf-8")
     except UnicodeDecodeError:
         return None
     if any(unicodedata.category(ch)[0] == "C" for ch in text):

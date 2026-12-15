@@ -297,6 +297,17 @@ add("H34", "对照：author 是示例域名的地址，committer 是隐私邮箱
     lambda: sample_raw_commit(raw_commit(author=("author Sample <sample%sexample.com> 1700000000 +0000" % AT).encode("utf-8"),
                                          committer=_PRIV_C)))
 
+# ---- 审查第 5 轮（reviews/prepub_r5.md 第 1 条）以后加的：名字末尾和地址开头各半个字符 ----
+add("H35", "author 行是示例域名的地址，名字末尾和地址开头各是一个两字节字符的一半；committer 行是隐私邮箱", 1,
+    lambda: sample_raw_commit(raw_commit(author=b"author Sam\xc3 <\xa9sample" + AT.encode() + b"example.com> 1700000000 +0000",
+                                         committer=_PRIV_C)))
+add("H36", "同上，三字节字符拆成前两个字节和后一个字节", 1,
+    lambda: sample_raw_commit(raw_commit(author=b"author Sam\xe4\xbd <\x9csample" + AT.encode() + b"example.com> 1700000000 +0000",
+                                         committer=_PRIV_C)))
+add("H37", "对照：author 行是示例域名的地址，名字里有完整的两字节、三字节字符；committer 行是隐私邮箱", 0,
+    lambda: sample_raw_commit(raw_commit(author=b"author Sam\xc3\xa9 \xe4\xbd\x9c <sample" + AT.encode() + b"example.com> 1700000000 +0000",
+                                         committer=_PRIV_C)))
+
 
 def main():
     bad = 0
