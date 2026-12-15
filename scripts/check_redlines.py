@@ -84,8 +84,9 @@ N8N_CLOUD_HOST_RE = re.compile(r"[a-z0-9-]+\.app\.n8n\.cloud", re.IGNORECASE)
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
 
 # 最后一个用旧身份的提交（DECISIONS D-009）。它和它的祖先算"历史提交"，其余算"新提交"。
-# 推送前改历史后要更新或删除（改成空字符串 "" 就是没有历史提交，全部按新提交查）。
-HISTORY_BASELINE = "b20f3ac8added4a7930eefdb18c93b4dcad75150"
+# 空字符串 "" 就是没有历史提交，全部按新提交查。2026-12-15 改过历史（DECISIONS D-030），全部提交的
+# 作者和提交者都换成了代号和占位邮箱，所以这里置空；--strict-history 开不开结果都一样。
+HISTORY_BASELINE = ""
 # 提交说明的署名行里唯一放行的地址：Anthropic 的 noreply 邮箱。拆成两段拼，免得本文件自己触发 R1。
 TRAILER_PREFIX = "Co-Authored-By:"
 TRAILER_EMAIL = "@".join(("noreply", "anthropic.com"))

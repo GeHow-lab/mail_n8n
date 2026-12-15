@@ -56,7 +56,7 @@ orca orchestration worker-start --environment local --worktree current --agent c
    python3 scripts/check_redlines.py . ; echo "exit=$?"
    python3 scripts/check_redlines.py . --range main..HEAD ; echo "exit=$?"
    ```
-   会有一行 WARN 说历史提交带非示例邮箱，这是预期的（D-009）。
+   2026-12-15 改过历史以后（D-030）不该再有 WARN；以前那一行说历史提交带非示例邮箱的 WARN 没有了。
 4. 只读地从 n8n 取一两样东西和证据对一遍：执行记录的条数和时间、某一次执行里模型节点的 token 数、工作流是不是未发布、表的行数。
 5. 有导出的阶段：用 `.local/raw/` 里的原始文件重跑 `scripts/sanitize_export.py` 到临时目录，和 `workflows/` 里的文件 `cmp`，应当逐字节相同。
 6. 把抽查结果追加进 `evidence/S{n}/supervisor_check.md`（做了什么、看到什么、对不对得上、没抽查什么），提交。
@@ -85,7 +85,7 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 
 ### 6. 合并和收尾
 1. 没有 P0 和 P1 后：便宜的 P2 一次改完，其余记进 HANDOFF 的"待办"。
-2. 按 `evidence/S0/supervisor_check.md` 最后一节，对 `main..s{n}` 的全部提交手工补查三种已知局限（署名行是不是只有末尾一行；放宽匹配后有没有非示例邮箱；文件名有没有换行）。
+2. （2026-12-15 起不用做了：三处已知局限在公开前的收尾里补进了 `scripts/check_redlines.py`，`evidence/prepub/record.md` 第 2 节。）以前的做法：按 `evidence/S0/supervisor_check.md` 最后一节，对 `main..s{n}` 的全部提交手工补查三种已知局限。
 3. 更新文档并提交。写法（用户 2026-12-11 定的）：`HANDOFF.md` 只写现状（阶段和分支、在跑的工作者、未关问题表、等用户的事、下一步），控制在一屏多一点；经过写进 `evidence/S{n}/history.md`；未关问题的细节和留给后面阶段的要点写进 `evidence/carryover.md`，HANDOFF 表里一行指过去；`DECISIONS.md` 每条只留日期、决定、理由、仍有效的口径。
 4. 合并：main 检出在另一个工作目录（`git worktree list` 能看到）。先看它干不干净，再快进：
    ```
@@ -265,6 +265,15 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - **脚本加了参数或换了默认值以后，`grep` 一遍 `HANDOFF.md` 和用户步骤里的命令。** 底稿生成脚本加了轮次参数，HANDOFF 里还留着不带参数的旧命令，照着跑会把新一批的内容写到旧文件名下（第 4 轮的 P2，归监工）。
 - **送最后一轮复核之前，把执行者验收文件的总表逐格读一遍。** 第 9 轮通过以后监工才看到总表里有几格还是早先的说法（README 里早就写了，是总表没跟上，九轮审查都没报），只好在最后一轮之后又派了一份收尾说明；那几处没有再送审，在记录里照实写了。
 - **以前几节写过的坑这次又踩了几个**：把估的时间写进了记录（抽查记录一节的标题和流水账各一处，事后照取到的时间和 git 的提交时间改了）；`python3 -I -` 从标准输入读带长中文行的脚本会失败，先用写文件的办法把脚本存下来再跑；zsh 里 `grep --include=*.md` 不加引号会报 "no matches found"。动手前把前几节扫一遍比事后改省事。
+
+### 公开前的收尾（第九个对话，2026-12-15 UTC）
+
+- 不是三层分工：`plan.md` 的阶段做完了，这一段是接手的对话直接做的（改脚本、写样本、做字幕），只请 Codex 审了两轮。经过和结果在 `evidence/prepub/record.md`。
+- **2026-12-15 改过历史（D-030）。**这一天之前写下的提交号都是旧的，对照表在 `evidence/prepub/commit_map.tsv`。不要再改历史。备份在本机 `.local/prepub/`。
+- **推送只推 main。**仓库里有 Orca 自动存的检查点引用（`refs/orca/checkpoints/`），不在任何分支上，里面的提交不是用代号写的；`git push --mirror` 会把它们带出去。红线自检的 `--range=--all` 会把它们也查进去：2026-12-15 改完历史以后试过一次，退出 1，522 条，都是提交记录里的 R1，文件内容 0 条。查分支用 `--range main` 或 `--range=--branches`（后一个加 `--strict-history` 当时退出 0）。
+- **补缺口的第一版自己引入了两处回退，是审查查出来的**：为了放行一个地址把整行跳过了；换了更宽的正则以后，从左到右的匹配在两个地址连写时漏掉后一个。改"放行"和"匹配"这类代码，拿原来会拦的东西在新旧两版上各跑一遍，不只跑新加的样本。
+- 审查者干活的时候不要动分支引用（改历史、合并）。等它 `worker_done` 再动；`worker-list` 里 `state=succeeded` 而 `liveness=live`、`terminalState=reclaimable` 是已经交完、终端还没收。
+- 字幕的文字逐字取自 `docs/demo_script.md`，生成脚本 `evidence/prepub/make_subs.py`；视频在用户桌面，不进仓库。
 
 ## 预算
 
