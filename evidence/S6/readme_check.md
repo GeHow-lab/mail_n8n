@@ -58,6 +58,19 @@ exit=1
 
 `readme_numbers.md` 加了这一行以后：53 行对 53 行、`problems: 0`、退出 0。脚本没改，9 个坏样本这一次没有重跑。
 
+补充 1（`brief_part2e_addendum1.md` 第 2 节）在这一行末尾加了 " The copies were not run."，行数不变，行的文字变了。拿改之前的出处表（`HEAD` 里的那份，放在本机临时目录）对新的 README 跑一次，退出 1，是预期的：
+
+```
+generated blocks: 4 checked
+README lines with a digit outside the blocks: 53; rows in readme_numbers.md: 53
+PROBLEM README line with a digit is not in readme_numbers.md: That trial used the files of `01 Triage & Draft` and `02 Test Scorer` as they were before the layout
+PROBLEM readme_numbers.md row is not a README line with a digit: That trial used the files of `01 Triage & Draft` and `02 Test Scorer` as they were before the layout
+problems: 2
+exit=1
+```
+
+`readme_numbers.md` 换了那一行以后：53 行对 53 行、`problems: 0`、退出 0。脚本没改，9 个坏样本这一次没有重跑。
+
 ## 3. 9 个坏样本
 
 放在本会话的 scratchpad 下的 `readme_bad/`，不进仓库。第二段（上）README 改了 4 处、加了第 4 个生成块，1 到 7 照原来的做法从现在的文件重做了一遍；8、9 是这一次加的，对着 `checklist` 块。1 到 6 是把交付的文件复制一份，用 Python 做一处字符串替换生成的；7 到 9 在临时目录里放一份副本，只改一个来源文件。生成时都断言了被替换的原文恰好出现 1 次。
@@ -278,6 +291,32 @@ demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines,
 demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
 demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
 README part2e (brief_part2e.md section 2): 506 chars, whole line equal 1 time(s), line [154]; between the right lines: yes
+blocks: 19; problems: 0
+exit=0
+```
+
+补充 1（`brief_part2e_addendum1.md` 第 3 节）起，收尾那一项先把补充 1 第 2 节的替换（旧 → 新，旧的必须在那一段里出现 1 次）套上再比，另查补充 1 第 2 节的代码块正好 2 个。仍是 19 项，别的检查没动。4 个坏样本（本机临时目录的副本里改）各退出 1：README 是补充 1 之前的样子、新加的那一句改一个词、新加的那一句出现两次、补充 1 第 2 节少了新的那个代码块。这一次提交之前的输出：
+
+```
+(a) 1482 chars, found 1 time(s) in README.md, line [109]; whole line equal: yes, line 109
+(b) 306 chars, found 1 time(s) in README.md, line [78]
+(c) 948 chars, found 1 time(s) in README.md, line [177]; whole line equal: yes, line 177
+(d) 214 chars, found 1 time(s) in README.md, line [186]
+(e) 496 chars, found 1 time(s) in README.md, line [185]
+(A) 870 chars, found 1 time(s) in README.md, line [194]; right after its anchor: yes
+(B) 1827 chars, found 1 time(s) in README.md, line [195]; whole line equal: yes, line 195; old item gone: yes
+README 2.1: new text 1685 chars, found 1 time(s) as whole lines, line 145; old text gone: yes
+README 2.2: new text 154 chars, found 1 time(s) inside a line, line [160]; old text gone: yes
+README 2.3: new text 247 chars, found 1 time(s) as whole lines, line 164; old text gone: yes
+README 2.4: new text 300 chars, found 1 time(s) inside a line, line [173]; old text gone: yes
+README addendum 1: 4 of 4 old sentences gone
+demo_script 3.1: new text 158 chars, found 1 time(s) as whole lines, line 92; old text gone: yes
+demo_script 3.2: new text 191 chars, found 1 time(s) as whole lines, line 32; line before begins with '6. ': yes
+demo_script 3.3: new text 82 chars, found 1 time(s) as whole lines, line 113; line before begins with '3. ': yes
+demo_script 3.4 added items: new text 783 chars, found 1 time(s) as whole lines, line 121; line before begins with '- 录屏期间没有执行过': yes
+demo_script 3.4 first item: new text 142 chars, found 1 time(s) as whole lines, line 117; old text gone: yes
+demo_script 4.3 (brief_part2d.md): 209 chars, found 1 time(s) as whole lines, line 125; between the right lines: yes
+README part2e (brief_part2e.md section 2): 531 chars, whole line equal 1 time(s), line [154]; between the right lines: yes
 blocks: 19; problems: 0
 exit=0
 ```

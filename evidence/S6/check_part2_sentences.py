@@ -39,6 +39,8 @@ docs/demo_script.md, section 4.3: the code block must occur once as a whole line
 Part 2 (closing brief, evidence/S6/brief_part2e.md), 1 more check:
 README, section 2: exactly 1 README line equals the code block, and it comes after the line that begins
     "That is all that was tried in this trial." and before the line "**Part A: import**".
+    evidence/S6/brief_part2e_addendum1.md section 2 has 2 code blocks (old, new): the old text must occur once in the
+    block, and it is replaced by the new text before the block is looked for.
 Exit 0: all found once (and (a), (c), (B) equal whole lines, (A) right after its anchor, the old start of (B) gone,
 the part 2c, 2d and 2e checks above); 1 otherwise.
 """
@@ -209,6 +211,16 @@ else:
 total += 1
 p2e = open('evidence/S6/brief_part2e.md', encoding='utf-8').read()
 e_blocks = re.findall(r'```\n(.*?)\n```', p2e[p2e.index('## 2.'):p2e.index('## 3.')], re.S)
+p2e_a = open('evidence/S6/brief_part2e_addendum1.md', encoding='utf-8').read()
+ea_blocks = re.findall(r'```\n(.*?)\n```', p2e_a[p2e_a.index('## 2.'):p2e_a.index('## 3.')], re.S)
+if len(ea_blocks) != 2:
+    print('found %d code blocks in brief_part2e_addendum1.md section 2, expected 2' % len(ea_blocks))
+    bad += 1
+elif len(e_blocks) == 1:
+    if e_blocks[0].count(ea_blocks[0]) != 1:
+        print('README part2e: addendum 1 old text occurs %d time(s) in the block' % e_blocks[0].count(ea_blocks[0]))
+        bad += 1
+    e_blocks[0] = e_blocks[0].replace(ea_blocks[0], ea_blocks[1])
 if len(e_blocks) == 1:
     eq = [i for i, l in enumerate(lines) if l == e_blocks[0]]
     before = [i for i, l in enumerate(lines) if l.startswith('That is all that was tried in this trial.')]
