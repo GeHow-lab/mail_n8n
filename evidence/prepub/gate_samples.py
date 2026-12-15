@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""推送前补红线自检三处缺口（reviews/S0_r4.md 第 1–3 条）的样本。
+"""推送前补红线自检三处缺口（reviews/S0_r4.md 第 1–3 条）的样本；后面加了作者、提交者行放行
+托管平台隐私邮箱（DECISIONS D-031）的样本。
 
 用法（仓库根目录）：python3 evidence/prepub/gate_samples.py [另一份 check_redlines.py 的路径]
 每个样本在系统临时目录里新建一个 git 仓库，放进一份合成内容，跑 scripts/check_redlines.py，
@@ -21,6 +22,8 @@ AT = "@"
 OK_ADDR = "noreply" + AT + "anthropic.com"          # 署名行里唯一放行的地址
 BAD_DOM = "corp.invalid"                             # 不在示例域名里
 TRAILER = "Co-Authored-By: Claude Example <%s>" % OK_ADDR
+PRIV_DOM = ".".join(("users", "noreply", "github", "com"))
+PRIV_ADDR = "12345+sample-user" + AT + PRIV_DOM       # 托管平台隐私邮箱的写法（合成的）：数字 ID + 加号 + 用户名
 ENV = dict(os.environ, GIT_AUTHOR_NAME="Sample", GIT_AUTHOR_EMAIL="sample" + AT + "example.com",
            GIT_COMMITTER_NAME="Sample", GIT_COMMITTER_EMAIL="sample" + AT + "example.com",
            GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
@@ -88,11 +91,12 @@ def sample_file(path, content, commit_env=None):
         shutil.rmtree(repo, ignore_errors=True)
 
 
-def sample_identity(email):
-    """作者、提交者的邮箱样本。"""
+def sample_identity(email, committer_email=None, name="Sample"):
+    """作者、提交者的邮箱样本。不另给提交者邮箱时两个一样。"""
     repo = new_repo()
     try:
-        env = dict(ENV, GIT_AUTHOR_EMAIL=email, GIT_COMMITTER_EMAIL=email)
+        env = dict(ENV, GIT_AUTHOR_EMAIL=email, GIT_COMMITTER_EMAIL=committer_email or email,
+                   GIT_AUTHOR_NAME=name, GIT_COMMITTER_NAME=name)
         commit_msg(repo, "identity sample\n", env=env)
         return check(repo), check(repo, "--range", "HEAD")
     finally:
@@ -181,6 +185,36 @@ add("W4", "对照：docs/ 下文件名带换行的 .json，内容是 {}（不是
     lambda: sample_file("docs/a\nb.json", "{}"))
 add("W5", "对照：workflows/ 下的说明文件", 0,
     lambda: sample_file("workflows/README.md", "exports live here\n"))
+
+# ---- D-031：作者、提交者行放行托管平台的隐私邮箱 ----
+add("H1", "作者和提交者的邮箱都是隐私邮箱的写法（数字 ID + 加号 + 用户名）", 0,
+    lambda: sample_identity(PRIV_ADDR))
+add("H2", "不带数字 ID 的旧写法（用户名@同一个域名）", 1,
+    lambda: sample_identity("sample-user" + AT + PRIV_DOM))
+add("H3", "文件内容里出现同样的地址", 1,
+    lambda: sample_file("notes.txt", "contact: %s\n" % PRIV_ADDR))
+add("H4", "提交说明正文里出现同样的地址", 1,
+    lambda: sample_message("subject\n\nwrite to %s\n" % PRIV_ADDR))
+add("H5", "末尾署名行用了这个地址（署名行只放行 Anthropic 的那一个）", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: Someone <%s>\n" % PRIV_ADDR))
+add("H6", "作者是隐私邮箱，提交者是非示例地址", 1,
+    lambda: sample_identity(PRIV_ADDR, committer_email="dev" + AT + BAD_DOM))
+add("H7", "邮箱是隐私邮箱，名字位置塞了非示例地址", 1,
+    lambda: sample_identity(PRIV_ADDR, name="dev" + AT + BAD_DOM))
+add("H8", "邮箱是隐私邮箱，名字位置写了假的白名单 ID", 1,
+    lambda: sample_identity(PRIV_ADDR, name="bot " + FAKE_ID))
+add("H9", "域名后面多了一截", 1,
+    lambda: sample_identity(PRIV_ADDR + "." + BAD_DOM))
+add("H10", "域名写成大写", 1,
+    lambda: sample_identity("12345+sample-user" + AT + PRIV_DOM.upper()))
+add("H11", "用户名位置带点（不是用户名的样子）", 1,
+    lambda: sample_identity("12345+sample.user" + AT + PRIV_DOM))
+add("H12", "尖括号里前面还有一个地址", 1,
+    lambda: sample_identity("x" + AT + PRIV_ADDR))
+add("H13", "加号前面不是数字", 1,
+    lambda: sample_identity("abc+sample-user" + AT + PRIV_DOM))
+add("H14", "对照：邮箱是隐私邮箱，名字位置写了示例域名的地址", 0,
+    lambda: sample_identity(PRIV_ADDR, name="dev" + AT + "example.com"))
 
 
 def main():

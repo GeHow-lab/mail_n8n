@@ -33,6 +33,9 @@ HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本�
        发送类操作报错；Code 节点去掉字符串字面量和注释之后，代码里有对外请求的常见写法报错（按关键字）。
 
 提交记录（check_commit）：作者、提交者等头部行（不含 tree、parent 两行哈希）和提交说明，查 R1、R2。
+  author、committer 两行里，尖括号里的地址正好是托管平台给账号的隐私邮箱（数字 ID、加号、用户名，
+  域名 users.noreply.github.com）时，这一个地址放行（DECISIONS D-031），名字和这一行其余的字照常查；
+  同样的地址写在文件内容、提交说明或别的头部行里不放行，不带数字 ID 的旧写法也不放行。
   提交说明最后一段是署名段（每行都是"键: 值"）时，其中整行写成 "Co-Authored-By: 名字 <Anthropic 的 noreply 地址>"
   的行，尖括号里的那个地址放行（DECISIONS D-009），这一行其余的字照常查；同样的字写在正文里或别的段里不放行。
   HISTORY_BASELINE 和它的祖先是"历史提交"：R1 只汇总成一行警告（推送前必须处理），不影响退出码；
@@ -95,6 +98,12 @@ TRAILER_EMAIL = "@".join(("noreply", "anthropic.com"))
 # 放行的只是末尾尖括号里的那一个地址：名字和这一行其余的字照常查 R1、R2（reviews/prepub_r1.md 第 1 条）。
 TRAILER_LINE_RE = re.compile(r"^(%s [^<>@]+ <)%s>$" % (re.escape(TRAILER_PREFIX), re.escape(TRAILER_EMAIL)))
 TRAILER_SHAPE_RE = re.compile(r"^[A-Za-z0-9-]+: \S.*$")
+# 作者、提交者两行里唯一放行的非示例地址：托管平台给账号的隐私邮箱（DECISIONS D-031）。
+# 写法是 数字 ID + 加号 + 用户名，域名固定、全小写；用户名只认字母、数字和中间的连字符。
+# 只认 git 写的整行（author 或 committer、名字、<地址>、时间、时区），放行的只是尖括号里的那一个地址，
+# 名字照常查 R1、R2。域名拆成两段拼，免得本文件自己触发 R1。
+IDENTITY_EMAIL = rb"[0-9]{1,20}\+[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?" + b"@" + rb"users\.noreply\.github\.com"
+IDENTITY_LINE_RE = re.compile(rb"((?:author|committer) [^<>]* <)" + IDENTITY_EMAIL + rb"(> [0-9]+ [+-][0-9]{4})")
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
 # 再加进来，并在该阶段的证据里写一句。
@@ -443,6 +452,15 @@ def blank_allowed_trailers(msg):
     return b"\n".join(lines)
 
 
+def blank_allowed_identity(lines):
+    """author、committer 两行里放行的那个地址拿掉（留下 "author 名字 <> 时间 时区"），其余的行原样返回。"""
+    out = []
+    for l in lines:
+        m = IDENTITY_LINE_RE.fullmatch(l)
+        out.append(m.group(1) + m.group(2) if m else l)
+    return out
+
+
 def check_commit(root, sha, historical, strict, ids, host, fails):
     """作者、提交者等头部行（不含 tree、parent 两行哈希）和说明。
     历史提交不开 strict 时，R1 不进 fails，只返回 True 给警告计数。"""
@@ -450,7 +468,7 @@ def check_commit(root, sha, historical, strict, ids, host, fails):
     head, _, msg = raw.partition(b"\n\n")
     keep = [l for l in head.split(b"\n") if not (l.startswith(b"tree ") or l.startswith(b"parent "))]
     sub = []
-    check_views("commit:%s（作者、提交者行）" % sha[:7], make_views(b"\n".join(keep)), ids, host, sub)
+    check_views("commit:%s（作者、提交者行）" % sha[:7], make_views(b"\n".join(blank_allowed_identity(keep))), ids, host, sub)
     check_views("commit:%s（说明）" % sha[:7], make_views(blank_allowed_trailers(msg)), ids, host, sub)
     soft = historical and not strict
     fails.extend(f for f in sub if not (soft and f[0] == "R1"))
