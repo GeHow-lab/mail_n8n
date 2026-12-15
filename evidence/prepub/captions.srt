@@ -1,0 +1,44 @@
+1
+00:00:00,500 --> 00:00:12,300
+Customer emails go in, an AI agent drafts a reply or hands the email to a person, and nothing is ever sent automatically.
+
+2
+00:00:12,900 --> 00:00:27,900
+The test inbox holds 20 fictional customer emails for an invented home-goods shop.
+
+3
+00:00:28,500 --> 00:00:42,900
+The final test run processed all 20 emails; the agent could only read orders and FAQ answers through 2 read-only tools.
+
+4
+00:00:43,500 --> 00:01:10,300
+A normal question gets a finished reply built from the order lookup, saved as a draft for a person to review.
+
+5
+00:01:11,000 --> 00:01:33,500
+This legal threat was not answered by the AI: the email went to a person with a short reason.
+
+6
+00:01:34,100 --> 00:01:51,200
+When a tool fails (here on purpose, as a test), the email goes to a person and the error is logged; the other emails carry on.
+
+7
+00:01:51,800 --> 00:02:01,500
+A separate workflow scores the 20 test emails without a model: in the final run all 20 emails passed all 4 checks.
+
+8
+00:02:01,700 --> 00:02:13,000
+An earlier run scored 19 of 20 (E-011's reason gave the day the email arrived); the date lists were changed to allow that day, and the whole test was run again. The README explains both.
+
+9
+00:02:13,400 --> 00:02:45,000
+A person approves the draft with a simple form;
+
+10
+00:02:45,200 --> 00:03:02,200
+the form only records the decision, it does not send anything.
+
+11
+00:03:02,700 --> 00:03:23,500
+The draft is now marked approved, with the time and the reviewer's note.
+

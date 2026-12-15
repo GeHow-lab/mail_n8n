@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""推送前补红线自检三处缺口（reviews/S0_r4.md 第 1–3 条）的样本。
+
+用法（仓库根目录）：python3 evidence/prepub/gate_samples.py [另一份 check_redlines.py 的路径]
+每个样本在系统临时目录里新建一个 git 仓库，放进一份合成内容，跑 scripts/check_redlines.py，
+把退出码和预期比。全部符合退出 0，有一个不符合退出 1。样本用完就删，不写进本仓库。
+样本里的地址都是合成的，域名用保留的 .invalid；本文件里把 @ 拆开拼，免得自己触发 R1。
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHECK = os.path.join(HERE, "..", "..", "scripts", "check_redlines.py")
+if len(sys.argv) > 1:   # 可以另给一份 check_redlines.py 的路径（比如补之前的版本），用来对照
+    CHECK = sys.argv[1]
+AT = "@"
+OK_ADDR = "noreply" + AT + "anthropic.com"          # 署名行里唯一放行的地址
+BAD_DOM = "corp.invalid"                             # 不在示例域名里
+TRAILER = "Co-Authored-By: Claude Example <%s>" % OK_ADDR
+ENV = dict(os.environ, GIT_AUTHOR_NAME="Sample", GIT_AUTHOR_EMAIL="sample" + AT + "example.com",
+           GIT_COMMITTER_NAME="Sample", GIT_COMMITTER_EMAIL="sample" + AT + "example.com",
+           GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+
+
+def git(repo, *args, env=None, data=None):
+    p = subprocess.run(["git", "-C", repo] + list(args), input=data, capture_output=True, env=env or ENV)
+    if p.returncode != 0:
+        raise SystemExit("git %s 失败：%s" % (args, p.stderr.decode("utf-8", "replace")[:300]))
+    return p.stdout
+
+
+def check(repo, *args):
+    p = subprocess.run([sys.executable, CHECK, repo, "--allow-missing-ids"] + list(args), capture_output=True)
+    return p.returncode
+
+
+def new_repo():
+    repo = tempfile.mkdtemp(prefix="prepub_gate_")
+    git(repo, "init", "-q", "-b", "main")
+    with open(os.path.join(repo, "README.md"), "w") as f:
+        f.write("sample\n")
+    git(repo, "add", "README.md")
+    git(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+def commit_msg(repo, msg, env=None):
+    git(repo, "commit", "-q", "--allow-empty", "--cleanup=verbatim", "-F", "-", env=env, data=msg.encode("utf-8"))
+
+
+def sample_message(msg):
+    """提交说明样本：默认模式（查 HEAD 的全部提交记录）和范围模式各跑一次。"""
+    repo = new_repo()
+    try:
+        commit_msg(repo, msg)
+        return check(repo), check(repo, "--range", "HEAD")
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+
+
+def sample_file(path, content, commit_env=None):
+    """文件样本：先只暂存跑默认模式，再提交跑范围模式。path 可以带换行。"""
+    repo = new_repo()
+    try:
+        full = os.path.join(repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "wb") as f:
+            f.write(content.encode("utf-8"))
+        git(repo, "add", "-A")
+        a = check(repo)
+        git(repo, "commit", "-q", "-m", "add sample", env=commit_env)
+        return a, check(repo, "--range", "HEAD")
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+
+
+def sample_identity(email):
+    """作者、提交者的邮箱样本。"""
+    repo = new_repo()
+    try:
+        env = dict(ENV, GIT_AUTHOR_EMAIL=email, GIT_COMMITTER_EMAIL=email)
+        commit_msg(repo, "identity sample\n", env=env)
+        return check(repo), check(repo, "--range", "HEAD")
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+
+
+SAMPLES = []   # (编号, 说明, 预期退出码, 取结果的函数)
+
+
+def add(code, note, expect, fn):
+    SAMPLES.append((code, note, expect, fn))
+
+
+# ---- 第 1 条：署名行 ----
+add("T1", "正常：正文之后空一行，末尾一行署名", 0,
+    lambda: sample_message("subject\n\nbody line\n\n%s\n" % TRAILER))
+add("T2", "正常：末尾署名段两行，另一行是示例域名", 0,
+    lambda: sample_message("subject\n\nbody\n\nReviewed-by: Dev <dev%sexample.com>\n%s\n" % (AT, TRAILER)))
+add("T3", "同样的一行写在正文中间（后面还有一段）", 1,
+    lambda: sample_message("subject\n\n%s\n\nmore body text\n" % TRAILER))
+add("T4", "末尾一行以署名前缀开头，后面是一句话带那个地址", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: write to %s for details\n" % OK_ADDR))
+add("T5", "最后一段里有署名行，也有不是「键: 值」的句子", 1,
+    lambda: sample_message("subject\n\nbody\n\n%s\nplease contact the address above\n" % TRAILER))
+add("T6", "署名行的名字位置塞了别的非示例地址", 1,
+    lambda: sample_message("subject\n\nbody\n\nCo-Authored-By: dev%s%s <%s>\n" % (AT, BAD_DOM, OK_ADDR)))
+add("T7", "末尾署名段里另一行是非示例地址", 1,
+    lambda: sample_message("subject\n\nbody\n\n%s\nReviewed-by: Dev <dev%s%s>\n" % (TRAILER, AT, BAD_DOM)))
+add("T8", "整个说明只有署名这一行（没有空行隔开，算标题）", 1,
+    lambda: sample_message("%s\n" % TRAILER))
+add("T9", "小写前缀（原来就拦）", 1,
+    lambda: sample_message("subject\n\nbody\n\n%s\n" % TRAILER.replace("Co-Authored-By", "co-authored-by")))
+add("T10", "署名行尖括号后面多了字", 1,
+    lambda: sample_message("subject\n\nbody\n\n%s and friends\n" % TRAILER))
+
+# ---- 第 2 条：邮箱本地部分的少见字符 ----
+add("E1", "文件里：本地部分以撇号结尾，域名不在示例里", 1,
+    lambda: sample_file("notes.txt", "contact: tester'%s%s\n" % (AT, BAD_DOM)))
+add("E2", "文件里：带撇号的示例域名地址", 0,
+    lambda: sample_file("notes.txt", "contact: o'brien%sexample.com\n" % AT))
+add("E3", "提交说明里：本地部分以撇号结尾", 1,
+    lambda: sample_message("subject\n\nask tester'%s%s\n" % (AT, BAD_DOM)))
+add("E4", "作者和提交者邮箱：本地部分以撇号结尾", 1,
+    lambda: sample_identity("tester'%s%s" % (AT, BAD_DOM)))
+for _i, _ch in enumerate("!#$&*/=?^`{|}~"):
+    add("E5.%d" % (_i + 1), "文件里：本地部分以 %s 结尾" % ("竖线" if _ch == "|" else _ch), 1,
+        (lambda ch: lambda: sample_file("notes.txt", "contact: tester%s%s%s\n" % (ch, AT, BAD_DOM)))(_ch))
+add("E7", "文件里：加引号的本地部分（引号里有空格）", 1,
+    lambda: sample_file("notes.txt", 'contact: "test er"%s%s\n' % (AT, BAD_DOM)))
+add("E8", "文件里：JSON 字符串以 @ 开头的节点类型名（不是邮箱）", 0,
+    lambda: sample_file("notes.json", '{"type": "%sn8n/n8n-nodes-langchain.agent"}\n' % AT))
+add("E6", "文件里：版本号写法 pkg@1.2.34（不是邮箱）", 0,
+    lambda: sample_file("notes.txt", "install pkg%s1.2.34 first\n" % AT))
+
+# ---- 第 3 条：workflows/ 下文件名带换行 ----
+add("W1", "workflows/ 下文件名中间带换行的 .json，内容是 {}", 1,
+    lambda: sample_file("workflows/a\nb.json", "{}"))
+add("W2", "workflows/ 下文件名末尾带换行的 .json，内容是 {}", 1,
+    lambda: sample_file("workflows/a.json\n", "{}"))
+add("W3", "workflows/ 下文件名带制表符的 .json，内容是 {}", 1,
+    lambda: sample_file("workflows/a\tb.json", "{}"))
+add("W4", "对照：docs/ 下文件名带换行的 .json，内容是 {}（不是工作流路径）", 0,
+    lambda: sample_file("docs/a\nb.json", "{}"))
+add("W5", "对照：workflows/ 下的说明文件", 0,
+    lambda: sample_file("workflows/README.md", "exports live here\n"))
+
+
+def main():
+    bad = 0
+    print("| 编号 | 样本 | 预期 | 默认模式 | 范围模式 | 结果 |")
+    print("|---|---|---|---|---|---|")
+    for code, note, expect, fn in SAMPLES:
+        a, b = fn()
+        ok = a == expect and b == expect
+        bad += not ok
+        print("| %s | %s | %d | %d | %d | %s |" % (code, note, expect, a, b, "符合" if ok else "不符合"))
+    print("\n样本 %d 个，不符合 %d 个" % (len(SAMPLES), bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

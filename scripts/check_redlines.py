@@ -33,7 +33,8 @@ HTML 实体解码、Unicode NFKC 规范化、去掉零宽字符之后的文本�
        发送类操作报错；Code 节点去掉字符串字面量和注释之后，代码里有对外请求的常见写法报错（按关键字）。
 
 提交记录（check_commit）：作者、提交者等头部行（不含 tree、parent 两行哈希）和提交说明，查 R1、R2。
-  提交说明里以 "Co-Authored-By:" 开头的行，地址正好是 Anthropic 的 noreply 地址时放行（DECISIONS D-009）。
+  提交说明最后一段是署名段（每行都是"键: 值"）时，其中整行写成 "Co-Authored-By: 名字 <Anthropic 的 noreply 地址>"
+  的行放行（DECISIONS D-009）；同样的字写在正文里或别的段里不放行。
   HISTORY_BASELINE 和它的祖先是"历史提交"：R1 只汇总成一行警告（推送前必须处理），不影响退出码；
   加 --strict-history（推送前用）后和新提交一样报违规。R2 对所有提交都报违规。
 
@@ -57,7 +58,9 @@ import sanitize_export as rules  # noqa: E402  两个脚本共用一套形状规
 
 ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 # 域名部分允许非 ASCII 字母（国际化域名），顶级域只认字母，避免把 pkg@1.2.34 这类版本号当成邮箱
-EMAIL_RE = re.compile(r"(?<![\w.+-])([\w.%+-]+)@([\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,})")
+# 本地部分认 RFC 5322 里不加引号时能用的全部符号（撇号等），再加双引号（加引号的写法以双引号结尾）。
+# 推送前补的（reviews/S0_r4.md 第 2 条）。
+EMAIL_RE = re.compile(r"""(?<![\w.+-])([\w.!#$%&'*+/=?^`{|}~"-]+)@([\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2,})""")
 N8N_CLOUD_HOST_RE = re.compile(r"[a-z0-9-]+\.app\.n8n\.cloud", re.IGNORECASE)
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
 
@@ -67,6 +70,10 @@ HISTORY_BASELINE = "b20f3ac8added4a7930eefdb18c93b4dcad75150"
 # 提交说明的署名行里唯一放行的地址：Anthropic 的 noreply 邮箱。拆成两段拼，免得本文件自己触发 R1。
 TRAILER_PREFIX = "Co-Authored-By:"
 TRAILER_EMAIL = "@".join(("noreply", "anthropic.com"))
+# 放行的署名行必须整行是这个写法（名字里不能有 @ 和尖括号），而且在提交说明的最后一段里，
+# 那一段的每一行都得是"键: 值"的样子。推送前补的（reviews/S0_r4.md 第 1 条）。
+TRAILER_LINE_RE = re.compile(r"^%s [^<>@]+ <%s>$" % (re.escape(TRAILER_PREFIX), re.escape(TRAILER_EMAIL)))
+TRAILER_SHAPE_RE = re.compile(r"^[A-Za-z0-9-]+: \S.*$")
 
 # 允许出现在工作流里的节点类型（全名精确匹配）。都不能对外发消息。要加新类型：先确认它不能对外发消息，
 # 再加进来，并在该阶段的证据里写一句。
@@ -197,9 +204,8 @@ def make_views(data, parsed=_NOT_JSON):
     return views
 
 
-def check_views(loc, views, ids, host, fails, trailer_ok=False):
-    """原文里的命中逐行报；其他视图里只报原文里没有的命中（说明是被编码藏起来的）。
-    trailer_ok：提交说明专用，以 TRAILER_PREFIX 开头的行里正好是 TRAILER_EMAIL 的地址放行。"""
+def check_views(loc, views, ids, host, fails):
+    """原文里的命中逐行报；其他视图里只报原文里没有的命中（说明是被编码藏起来的）。"""
     seen = set()
     host_l = host.lower() if host else None
     ids_l = [(i, i.lower()) for i in sorted(ids)]
@@ -217,8 +223,7 @@ def check_views(loc, views, ids, host, fails, trailer_ok=False):
             hits = []
             for m in EMAIL_RE.finditer(line):
                 dom = m.group(2).lower()
-                if dom not in ALLOWED_EMAIL_DOMAINS and not (
-                        trailer_ok and line.startswith(TRAILER_PREFIX) and m.group(0) == TRAILER_EMAIL):
+                if dom not in ALLOWED_EMAIL_DOMAINS:
                     hits.append((("R1", dom), "R1", "邮箱域名不是 example.com/.org/.net 本身：%s" % show_domain(dom)))
             if host_l and host_l in low:
                 hits.append((("R2", "host"), "R2", "出现实例主机名"))
@@ -341,7 +346,10 @@ def check_workflow(loc, text, wf, fails):
 
 
 def is_workflow_path(path):
-    return bool(re.match(r"(?i)^workflows/.*\.json$", path))
+    # 不用正则：正则里的点不认换行，文件名带换行的会漏（reviews/S0_r4.md 第 3 条）。
+    # 判断前先去掉路径里的空白和控制字符，带这些字符的文件名一样按工作流查。
+    low = "".join(ch for ch in path.lower() if ch > " " and ch != "\x7f")
+    return low.startswith("workflows/") and low.endswith(".json")
 
 
 # ---------- 一个文件（两个模式共用）----------
@@ -391,6 +399,28 @@ def check_file(loc, path, data, ids, host, fails):
 
 # ---------- 提交记录（两个模式共用）----------
 
+def blank_allowed_trailers(msg):
+    """把提交说明末尾署名段里放行的署名行换成空行（行号不变），其余原样返回。
+    放行的条件：在最后一段（最后一个空行之后）里；那一段每一行都是"键: 值"的样子；这一行整行符合 TRAILER_LINE_RE。
+    正文里、别的段里以 TRAILER_PREFIX 开头的行不放行，照常查。"""
+    lines = msg.split(b"\n")
+    end = len(lines)
+    while end and not lines[end - 1].strip():
+        end -= 1
+    start = end
+    while start and lines[start - 1].strip():
+        start -= 1
+    if start == 0:  # 没有空行隔开：整段是标题，不算署名段
+        return msg
+    block = [l.decode("utf-8", "replace") for l in lines[start:end]]
+    if not block or not all(TRAILER_SHAPE_RE.match(l) for l in block):
+        return msg
+    for i, l in enumerate(block):
+        if TRAILER_LINE_RE.match(l):
+            lines[start + i] = b""
+    return b"\n".join(lines)
+
+
 def check_commit(root, sha, historical, strict, ids, host, fails):
     """作者、提交者等头部行（不含 tree、parent 两行哈希）和说明。
     历史提交不开 strict 时，R1 不进 fails，只返回 True 给警告计数。"""
@@ -399,7 +429,7 @@ def check_commit(root, sha, historical, strict, ids, host, fails):
     keep = [l for l in head.split(b"\n") if not (l.startswith(b"tree ") or l.startswith(b"parent "))]
     sub = []
     check_views("commit:%s（作者、提交者行）" % sha[:7], make_views(b"\n".join(keep)), ids, host, sub)
-    check_views("commit:%s（说明）" % sha[:7], make_views(msg), ids, host, sub, trailer_ok=True)
+    check_views("commit:%s（说明）" % sha[:7], make_views(blank_allowed_trailers(msg)), ids, host, sub)
     soft = historical and not strict
     fails.extend(f for f in sub if not (soft and f[0] == "R1"))
     return soft and any(f[0] == "R1" for f in sub)
