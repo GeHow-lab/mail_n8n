@@ -61,6 +61,6 @@
 
 ## 下一步
 1. 没有排好的制作工作。用户发话才动。用户 2026-12-15 问过收尾在哪个对话做，监工的建议是开新对话：S6 这个对话太长，中间压缩过好几次；要用的东西都在仓库里。新对话开头用"读 HANDOFF.md 和 SUPERVISOR.md，做公开前的收尾"。加进 Upwork 作品集那一步再另开一个对话（做作品的对话里不调 Upwork 连接器）。
-2. 公开前的收尾做完了。用户说要推送时：先 `python3 scripts/check_redlines.py . --range main --strict-history` 再跑一遍（要退出 0）；远端由用户建或者用户发话以后建；只推 main（`git push <远端> main`），不用 `--mirror`、不推别的引用（仓库里有 Orca 的检查点引用，里面的提交不是用代号写的）；推完在远端的网页上看一眼提交的作者。之后是公开录屏、加进 Upwork 作品集，各自要用户另行批准；做作品的对话里不调 Upwork 连接器。要恢复到改历史之前：`.local/prepub/backup_before_rewrite.bundle` 和 `refs_before_rewrite.txt`。
+2. 公开前的收尾做完了。以后提交都用 `TZ=UTC git commit …`（D-030：提交时间写成 UTC；git 默认按电脑时区写）。用户说要推送时：先 `python3 scripts/check_redlines.py . --range main --strict-history` 再跑一遍（要退出 0），再跑 `git log main --format=%ad --date=format:%z | sort | uniq -c`（应当只有 `+0000`）；远端由用户建或者用户发话以后建；只推 main（`git push <远端> main`），不用 `--mirror`、不推别的引用（仓库里有 Orca 的检查点引用，里面的提交不是用代号写的）；推完在远端的网页上看一眼提交的作者。之后是公开录屏、加进 Upwork 作品集，各自要用户另行批准；做作品的对话里不调 Upwork 连接器。要恢复到改历史之前：`.local/prepub/backup_before_rewrite.bundle` 和 `refs_before_rewrite.txt`。
 3. 用户说要再改工作流或提示词时：照 `plan.md` 的三层分工和 `SUPERVISOR.md` 走，新开分支。先只读读回四个工作流的更新时间，和 `evidence/S6/supervisor_check.md` 第 36.2 节的对一下，看有没有人在界面里动过。再跑整轮模型要用户批准（预算见上面"模型花费"）。重置会清掉 n8n 里最终复测的行，抄本在 `evidence/S6/retest2/`。
 4. 监工对话断了：`orca orchestration worker-list --environment local` 看有没有在跑的工作者，编号在 `.local/supervisor_state.md` 最后一节；工作者的提问只会送到派它的那个对话，新监工用 `worker-read` 读、用 `send` 答（`SUPERVISOR.md` 最后一节）。监工的临时文件在 `.local/tmp_drill/`，剪录屏的脚本在 `.local/recording_cut/`，用户从界面下载的文件在 `.local/ui_downloads/`，都不进仓库。

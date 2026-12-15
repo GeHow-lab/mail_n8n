@@ -273,6 +273,7 @@ orca orchestration send --to dispatch:<审查者上一轮的 dispatchId> --subje
 - **推送只推 main。**仓库里有 Orca 自动存的检查点引用（`refs/orca/checkpoints/`），不在任何分支上，里面的提交不是用代号写的；`git push --mirror` 会把它们带出去。红线自检的 `--range=--all` 会把它们也查进去：2026-12-15 改完历史以后试过一次，退出 1，522 条，都是提交记录里的 R1，文件内容 0 条。查分支用 `--range main` 或 `--range=--branches`（后一个加 `--strict-history` 当时退出 0）。
 - **补缺口的第一版自己引入了两处回退，是审查查出来的**：为了放行一个地址把整行跳过了；换了更宽的正则以后，从左到右的匹配在两个地址连写时漏掉后一个。改"放行"和"匹配"这类代码，拿原来会拦的东西在新旧两版上各跑一遍，不只跑新加的样本。
 - 审查者干活的时候不要动分支引用（改历史、合并）。等它 `worker_done` 再动；`worker-list` 里 `state=succeeded` 而 `liveness=live`、`terminalState=reclaimable` 是已经交完、终端还没收。
+- **提交时前面加 `TZ=UTC`**（`TZ=UTC git commit …`）。git 默认按电脑的时区写提交时间，D-030 定了时间都写成 UTC；改完历史以后的第一个提交就又带上了本机的偏移，是事后把那个提交的时间写法改回 UTC 的（内容和说明没变）。推送前跑一遍 `git log main --format=%ad --date=format:%z | sort | uniq -c`，应当只有 `+0000`。红线自检不查这个。
 - 字幕的文字逐字取自 `docs/demo_script.md`，生成脚本 `evidence/prepub/make_subs.py`；视频在用户桌面，不进仓库。
 
 ## 预算
