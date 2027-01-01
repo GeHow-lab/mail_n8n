@@ -1,6 +1,6 @@
 # Checks before the commit (pairing_fix)
 
-Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T15:15:30Z (UTC), with `HEAD` at `1766fbf` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
+Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T15:24:06Z (UTC), with `HEAD` at `e45679f` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
 
 | # | group | command | expected | exit code |
 |---|---|---|---|---|
@@ -194,7 +194,7 @@ Exit code 0. Last 3 line(s):
 
 ```
 模式：默认（暂存区 + 未暂存改动 + 未跟踪新文件 + HEAD 全部提交的提交记录）
-检查了 510 份文件（其中含工作流的 8 份）、299 个提交的提交记录，白名单 ID 25 个，违规 0 条
+检查了 511 份文件（其中含工作流的 8 份）、301 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```
 
@@ -203,7 +203,7 @@ Exit code 0. Last 3 line(s):
 Exit code 0. Last 3 line(s):
 
 ```
-模式：提交范围 main..HEAD（14 个提交，整棵树共 6532 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
-检查了 561 份文件（其中含工作流的 9 份）、14 个提交的提交记录，白名单 ID 25 个，违规 0 条
+模式：提交范围 main..HEAD（16 个提交，整棵树共 7553 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
+检查了 579 份文件（其中含工作流的 9 份）、16 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```

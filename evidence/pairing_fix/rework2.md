@@ -40,7 +40,7 @@
 | 3.1 | `RERUN.md` 演练一节加的一段 | 172 | 是 |
 | 3.2 | `results/rehearsal/blocks.md` 新的一节 "After the rehearsal (rework 2)" | 45 到 47 | 是 |
 | 3.2 | `results/rehearsal/blocks.md` "Not rehearsed as written" 加的一条 | 54 | 是 |
-| 3.3 | `rework1.md` 标题下加的一行 | 3 | 是 |
+| 3.3 | `rework1.md` 标题下加的一行 | 3 | 是；后来照 brief_rework2b.md 换成了新的一行（见"补充"） |
 | 3.4 | `acceptance.md` PF-7 最后一格末尾 | 22 | 是 |
 | 3.4 | `acceptance.md` "没测到"最后一条 | 77 | 是 |
 | 3.4 | `acceptance.md` "对临时 n8n 和 docker 做了什么"末尾一句 | 81 | 是（这一轮确实没有调 `docker`，没有向 n8n 发请求） |
@@ -74,3 +74,10 @@
 - 没有删文件。
 
 各项检查的退出码见 `checks.md`（这一轮用 `run_checks.py` 重新生成）。
+
+## 补充（brief_rework2b.md）
+
+- 开始：2027-01-01T15:23:19Z（`date -u`）。结束：2027-01-01T15:23:58Z（`date -u`，跑交付检查和提交之前取的）。
+- `rework1.md` 改了第 3、92、218 行这三处，整句照抄补充给的新话；三处的旧话在改之前各出现 1 次。`git diff 70fabc9 --numstat -- evidence/pairing_fix/rework1.md` 是 3 增 3 删。
+- 这一轮同样没有碰 Docker 和 n8n：没有调 `docker`，没有发请求，没有重跑执行。
+- `checks.md` 又用 `run_checks.py` 重新生成了一次：18 项的退出码都是预期的 0。
