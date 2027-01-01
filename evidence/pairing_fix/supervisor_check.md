@@ -102,3 +102,71 @@
 - `readme_changes.md` 里每一句的依据，监工是自己另外对的记录（第 6 节），没有逐行核它写的行号。`evidence/S6/readme_numbers.md` 新加和改过的两行只看了 `check_readme.py` 的退出码和大意。
 - `writes.md` 列的写操作没有逐条和实例对；对过的是结果（2 个工作流、7 张表、8 次执行）。
 - 假模型现在还在不在跑没有看。
+
+## 10. 返工 1 的抽查（2027-01-01 14:26 到 14:40 UTC）
+
+审查第 1 轮不通过（`reviews/pairing_fix_r1.md`，P0 6、P1 3、P2 1）。10 条监工都认，返工说明 `brief_rework1.md`（`f7103be`）。执行者交回 `e556491`、`2ffdebc`。监工抽查后又提了三处小的（`brief_rework1b.md`，`722bd1f`），执行者交回 `cc70889`。下面是对 `cc70889` 这个头做的。监工自己的脚本和读回的记录在本机 `.local/pairing_fix/supervisor_readback/`，不进仓库。
+
+### 10.1 没动的和检查的退出码
+
+- `workflows/` 和 `d06257d` 相比 0 处不同。监工自己的脚本（第 2 节那个）再跑一遍：和 `3f8fbcb` 只差 13 处，四个节点 1、1、10、1 处，五张便签相同，另外三份导出逐字节相同。
+- `f7103be` 之后，执行者没有改 `scripts/`、`data/`、`prompts/`、`reviews/`、`brief*.md`、`supervisor_check.md`；改的 `evidence/pairing_fix/` 以外的文件只有 `README.md`、`docs/contract.md`、`evidence/S6/readme_numbers.md`、`evidence/S6/check_part2_sentences.py`；没有删文件。
+- 监工重跑，都退出 0：`check_pf5.py`；`scripts/check_redlines.py .` 和 `--range main..HEAD`；`check_readme.py`、`check_data.py`、`check_prompt.py`、`check_segments.py`、`check_scorer.py`、`check_review.py`；`evidence/S6/check_part2_sentences.py`；`test_check_part2.py`；`make_bad_samples.py`（27 个情况）；`make_compare_outputs.py --check`；`make_inputs.py --check`；`rerun_blocks.py check`。
+
+### 10.2 `run.json` 新加的两项
+
+R1 到 R7 的 `run.json` 和 `f7103be` 相比只多了 `start_run_id`、`rounds` 两个键，别的键没变。监工在原来那个实例删掉之前读回过 8 次执行（第 4 节），从自己那份拷贝里取了 `Start Run` 输出的批次号和 `Pre-check` 每次运行输出的邮件编号：7 次都和 `run.json` 里新加的两项相同。执行者的取法是读 `Pre-check` 每次运行的输入，监工读的是输出，两种取法结果一样。
+
+### 10.3 比对脚本
+
+读了 `compare.py` 和 `pf_n8n.py` 的改动。另写了 36 个情况（不和执行者的样本重复做法），在临时目录里做，都和预期一样：
+
+- `scenario` 模式要退出 1 的 16 个：只改 `run.json` 的批次号；三张表整批换成另一个批次号而 `run.json` 不动；只改一行草稿编号的前缀；收件行多一列；跑之前草稿表不空；`rounds` 换了顺序；执行状态是 error；`lookup_order` 次数改成 2；请求记录少一行；R5（场景 D）当成 A 判；R2（场景 A）当成 D 判；跑之前收件表换了行序；`start_run_id` 缺了；批次号连 `run.json` 一起全置空；`node_runs` 里缺 `search_faq`；收件表前后都少同一列。不给 `--scenario` 退出 2。
+- `pf4` 模式要退出 1 的 7 个：R7 一行日志少一列；R6 跑之前一封的正文改了；R7 执行状态是 error；两边都把 E-005 的行换成 E-006 的拷贝（仍是 20 行）；R7 一行草稿正文改了；R7 两行草稿换了位置；R7 一行收件行留成 pending。
+- 对照 12 个：R2 到 R5 各对自己的场景、演练的 A 到 D 各对自己的场景、R6 对 R7、演练的前后两次 20 封、R7 只改时间和耗时，都退出 0；R1 对 A 退出 1。
+- `e556491` 那一版，草稿行或日志行多一列时 `scenario` 模式仍退出 0（监工试出来的，补充第 3 条）。`cc70889` 以后监工再试 4 个多一列的样本，都退出 1。
+- 仍然不查的：`scenario` 模式不看 `duration_ms` 的值（每次执行都不一样）。
+
+### 10.4 从重建的临时 n8n 读回（只读 key）
+
+- 容器 `n8n-pairing-test`：镜像 `n8nio/n8n:3.6.5`，2027-01-01T14:19:46Z 建的，标签 `purpose=pairing_fix`，不自动重启，端口只绑本机回环地址，挂的数据卷同名同标签。`docker exec n8n-pairing-test n8n --version` 打出 3.6.5。别的容器和数据卷监工只按名字列过：`n8n` 显示已运行 8 天，`n8n-rehearsal` 是监工接手之前建的，都没有重启过的迹象。
+- 6 次执行，都是 success、manual。逐次和 `results/rehearsal/<标签>/` 对：执行状态、各节点运行次数、`Start Run` 的批次号、`Pre-check` 的顺序都相同；`Write Draft`、`Write Log` 每次运行的输出等于存下来的草稿行、日志行；`Agent Error Result` 6 次都没有运行；`Pre-check` 每次运行都是 1 项。执行自带的工作流快照：修之前那一次（before20）有 13 处 `.item.json`，另外 5 次是 0 处；快照里仓库文件的每个节点参数和全部连线都在。
+- 2 个工作流（两个测试副本），都没有激活。现在三张表的内容等于最后一次执行（after20）存下来的 `after.json`；`demo_orders` 30 行、`demo_faq` 12 行、`demo_expected` 20 行、`demo_test_results` 0 行。
+- 监工多做的一件，照实记：用只读 key 向建工作流的接口发过一次空的 POST，想看它是不是真的只读，回的是 HTTP 403，什么都没有写进去。执行者已经试过同样的事，这一次没有必要。
+
+### 10.5 重跑说明
+
+`RERUN.md` 里 9 个 `sh` 代码块，监工另外取出来各跑 `zsh -n`，都退出 0，里面没有尖括号占位。演练的顺序和退出码（`results/rehearsal/blocks.md`）和 `writes.md` 最后一节、第 10.4 节读回的 6 次执行的开始时间对得上。监工没有自己照着再跑一遍这些块。
+
+### 10.6 S6 检查脚本
+
+`check_part2_sentences.py` 的改动只有一处：五对新旧句改从 `brief_rework1.md` 第 6 节读（监工用脚本从 `d06257d` 的 `readme_changes.md` 第 2 节原样抄的，抄完核过：在 `main` 的那一行上依次替换五对，得到的就是现在 README 第 195 行）。在仓库的临时副本里试了 4 个情况：把第一对旧句放宽到旁边的日期、同时改 `readme_changes.md` 和 README，退出 1；只改 README 一个词，退出 1；第 6 节只剩 9 个代码块，退出 1；`readme_changes.md` 整个拿走，退出 0（脚本不再读它）。
+
+### 10.7 改过的句子，逐句对记录
+
+- README 第 196 行第 4 句（`Write Log`）：四轮读的都是本轮的 `Triage Result`，编号在第 1、2 封那两轮是对的，在第 3、4 封那两轮是错的。对的是第 4 节第 4 点。
+- 第 5 句（`Mark Processed`）：第 1、2、4 封那三轮更新到的是本轮 `Triage Result` 里的编号（第 1、2、3 封）；第 3 封那一轮本轮和上一轮的编号都是第 2 封，那一行已经是 `processed`，没有行被更新，记录分不出它读的是哪一轮。对的是第 4 节第 4 点。
+- 第 9 句 "the 5 full test runs over these 20 emails"：README 第 177 行原有的说法。监工查了 `evidence/S4/runs.md` 的 #7、#15、#19 和 `evidence/S6/runs.md` 的 #2、#8：5 次都是 E-001 到 E-020，开关是导出的默认值；`data/demo_inbox.csv` 最后一次改动（`b04f16e`，2026-12-11 08:54 UTC）在这 5 次之前；`Test Settings` 的三个开关和 `Select Emails` 的代码只能挑邮件、注入工具故障和模型故障，不改正文。
+- 第 13 句 "4 scenarios"：A、D 顺序相同，D 只把第 1 封的正文换成超长的。对的是 R2 到 R5 的 `rounds` 和场景文件。
+- README 第 136、138 行和合同第 19 行的两句：`Write Log` 读结果、`Mark Processed` 读 `email_id`；三个条件（留着 `Start Run`；邮件仍经 `Next Email` 每轮 1 封；换掉草稿的那一步每封往下交 1 项）。监工照导出文件核过连线和参数（`Next Email` 的循环输出接 `Pre-check`，没有写批量大小；`Triage Result` → `Write Draft` → `Write Log` → `Mark Processed` → `Next Email`；`Write Log` 的参数不读自己的输入）。这些条件是照文件推的，换输入、换输出没有做过，句子里写了没有测过。
+- 合同第 11 节 "The test" 那一段：它说 `compare.py` 查的每一样，监工在第 10.3 节各有一个样本打过。
+- `env.md`：两种工具都运行限定到 R1 到 R7，debug1 只跑了 `lookup_order`。对的是第 4 节第 6 点。"the same 17 environment variables" 监工数了 `RERUN.md` 第 2 节的命令，是 17 个。两份演练用的测试副本和 `test_copies/` 里的 sha256 相同。
+
+### 10.8 私密内容
+
+把本机存的密钥、密码、账号、工作流和凭证的编号、端口、登录会话共 40 个值，在 `main..HEAD` 新加的全部行里逐个搜：0 处命中。命中的只有各次执行的开始时间，那是证据本身。
+
+### 10.9 这一轮监工定的，和写错的
+
+- 合同第 11 节不把 R1 的细节抄进去，留概述加指向 README。这改了补充 1 第 1 节第 1 条对合同的要求。
+- 为了照 `RERUN.md` 从零演练，允许执行者核对名字、标签和本机 8 份原始记录以后，同名删掉再重建临时容器和数据卷。这放开了简报第 4 节第 5 点"算数的 7 次执行必须都留在交付时的那个实例里"。R1 到 R7 跑的那个实例 2027-01-01 14:18:39 UTC 已经删了，它的执行记录现在只在仓库的 `results/` 和本机的两份拷贝里。
+- 简报第 7 节第 9 点让检查脚本从执行者能改的 `readme_changes.md` 读新旧句，是监工定错的（审查 P2-1），这一轮改了。
+- 执行者提的两件这次不改，汇报时交给用户定：合同第 19 行最后一句 "each note says which nodes to replace" 对 `Note Core` 说宽了（不是这次改动带出来的）；三张便签里讲 item link 的话。
+- `results/bad_samples/` 下 `d06257d` 的 5 个样本文件夹留着没删，现在的脚本不读也不写它们。
+
+### 10.10 这一轮没抽查的
+
+- `RERUN.md` 的块监工没有自己再跑；演练是执行者跑的，监工核的是结果。
+- `readme_changes.md`、`rework1.md` 里写的行号没有逐个核。
+- `rerun_blocks.py`、`make_bad_samples.py`、`make_compare_outputs.py`、`make_runs_md.py` 没有逐行读，核的是它们的产出和退出码。
+- 假模型在新实例里现在还在不在跑没有看。
