@@ -170,3 +170,63 @@ R1 到 R7 的 `run.json` 和 `f7103be` 相比只多了 `start_run_id`、`rounds`
 - `readme_changes.md`、`rework1.md` 里写的行号没有逐个核。
 - `rerun_blocks.py`、`make_bad_samples.py`、`make_compare_outputs.py`、`make_runs_md.py` 没有逐行读，核的是它们的产出和退出码。
 - 假模型在新实例里现在还在不在跑没有看。
+
+## 11. 返工 2 的抽查（2027-01-01 14:48 到 15:29 UTC）
+
+审查第 2 轮不通过（`reviews/pairing_fix_r2.md`，`9f5cf0a`：P0 4、P1 1；第 1 轮的 10 条都关了）。5 条监工都认。返工说明 2 是 `brief_rework2.md`（`1766fbf`），执行者交回 `70fabc9`。监工抽查后又提了一件（`brief_rework2b.md`，`e45679f`），执行者交回 `e323773`。第 11.1 节是写返工说明 2 之前做的（14:48 到 15:06 UTC），第 11.2 节是对 `70fabc9` 做的，第 11.3 节是对 `e323773` 做的。监工自己的脚本在系统临时目录，不进仓库。
+
+### 11.1 返工说明 2 里的新句子是监工给的
+
+- 第 2 轮的 5 条都出在返工 1 新写的文字和 `RERUN.md` 第 2 块里。监工这次没有让执行者自己重写，而是把每一句新话写好给它照抄：26 处替换，另加 7 段（`brief_rework2.md` 第 2、3 节）。26 处里有 19 处是监工自己把返工 1 新写的文字逐句再看一遍找出来的，其中 2 处和审查的条目合在一处。所以这些句子要是不对，责任在监工。
+- 写之前监工对过的：
+  - 连线：导出里 `Triage Result` → `Write Draft` → `Write Log` → `Mark Processed`（第 986 到 1018 行）；R1 到 R7 里 `Write Draft`、`Write Log` 每次运行各交出 1 项（`results/node_items.md` 第 1 节）。
+  - `RERUN.md` 的 9 个块在 `e556491`、`2ffdebc`、`9f5cf0a` 三个提交里逐块比：第 1、3 到 9 块逐字节相同；第 2 块 `e556491` 和后两个不同，只差 `docker run` 命令后面的几行。
+  - 设置文件模板的 8 行和第 3 块加的一行；`pf_n8n.py` 里端口、账号、密码、密钥都只从环境变量读，没有默认值，`fake_model.js` 的端口从命令行参数来；`127.0.0.1` 写在 `RERUN.md` 和这两个脚本里；5678 在 `RERUN.md` 和这两个脚本里，当时只出现在第 2 块的 `docker run` 里（现在 `RERUN.md` 第 5 行的新句也提到它）。
+  - `compare.py` 的 `scenario` 模式读哪些文件（第 86、94、103、186 到 192 行）。
+  - `results/rehearsal/` 下 7 个文件夹各有哪些文件；`git log` 里这些文件是 `2ffdebc` 一起加的；两份测试副本和 `test_copy_check.md` 是第 5、8 块用 `--out`、`--report` 写的。
+  - R2 到 R5、`results/PF4/`、演练的 A 到 D 和 `PF4/` 共 10 份 `compare_output.txt` 的最后一行都是 `exit code: 0`。
+  - `results/bad_samples/outputs.txt` 里有的坏样本不止报一项（S1、S2 除了 `[run-id]` 还报了收件行的批次号；S4 的两份报了 `[rounds]` 和 `[before-inbox]` 两项；S5 除了 `[before-inbox]` 还报了一行）。
+- 套用试过：监工在系统临时目录的一份本地克隆里把当时的 26 处和 `RERUN.md`、`blocks.md` 加的 3 段套上去（其中 `RERUN.md` 第 5 行和讲 `compare.py` 读哪些文件的那两句，套完以后监工又改过措辞，没有重新套；这两句没有脚本读），同步了数字表第 33 行，跑 `check_readme.py`、`check_data.py`、`check_segments.py`、`check_review.py`、`check_part2_sentences.py`、`check_pf5.py`、`rerun_blocks.py check`，都退出 0。
+- 第 2 块的新结尾（审查 P1-1）：监工自己写了一个替身模拟（`docker`、`curl`、`sleep` 换成 shell 函数，不启动容器，不发请求），4 个情况：日志就绪而 `/healthz` 一直失败；`/healthz` 成功而日志一直没有就绪那一行；第 5 次起两样都就绪；两样都就绪但没有版本行。新的块退出 1、1、0、1；`9f5cf0a` 里的块退出 0、0、0、1：第 1 个是审查说的那种情况，第 2 个是同一个毛病的另一条路。
+
+### 11.2 执行者交回以后核的
+
+- 26 处：用监工写说明时的那份清单数，新句在所在文件里各出现 1 次，旧句 0 次。加的 7 段逐字都在。`runs.md` 那一句是在 `make_runs_md.py` 里改的，`make_runs_md.py --check` 退出 0。
+- `README.md`、`docs/contract.md` 各 1 行有改动。`evidence/S6/readme_numbers.md` 第 33 行第一格等于现在的 README 第 136 行，后两格没变。
+- `RERUN.md` 的 9 个块和 `9f5cf0a` 比，只有第 2 块不同；第 2 块和监工模拟过的那一版逐字节相同。
+- `workflows/` 和 `d06257d` 相比 0 处不同；监工第 2 节那个脚本再跑一遍，仍是 13 处（1、1、10、1）。`1766fbf` 之后，执行者没有改 `workflows/`、`scripts/`、`data/`、`prompts/`、`reviews/`、`docs/review_checklist.md`、`compare.py`、`pf_n8n.py`、`make_bad_samples.py`、`make_compare_outputs.py`、`rerun_blocks.py`、`fake_model.js`、`scenarios/`、监工的 `brief*.md` 和 `supervisor_check.md`；`results/` 下只改了 `rehearsal/blocks.md`、新加了 `rerun_wait_test.txt`；没有删文件。
+- 监工重跑，都退出 0：`check_readme.py`、`check_data.py`、`check_prompt.py`、`check_segments.py`、`check_scorer.py`、`check_review.py`；`evidence/S6/check_part2_sentences.py`；`check_pf5.py`；`make_inputs.py --check`、`make_runs_md.py --check`、`node_items.py --check`、`make_compare_outputs.py --check`；`make_bad_samples.py`（27 个情况）；`test_check_part2.py`；`rerun_blocks.py check`（9 块）；`test_rerun_wait.py`；`scripts/check_redlines.py .` 和 `--range main..HEAD`。跑完 `git status` 没有变化。监工自己的替身模拟对着现在的 `RERUN.md` 再跑一遍：1、1、0、1。
+- `test_rerun_wait.py` 读了一遍：第 2 块是用 `rerun_blocks.py` 的 `blocks()` 从文件里取的；三个替身是 shell 函数；另在 `PATH` 最前面放了同名的小程序，被叫到会记下来。`results/rerun_wait_test.txt` 里 8 个情况的退出码是 1、1、0、1 和 0、0、0、1，"real commands reached" 都是 0。
+- `rework2.md` 表里写的行号，监工逐个对过，都对。
+- `results/bad_samples/outputs.txt` 里 20 份坏样本的问题行，监工逐份看过：每份都有它该抓的那一项（`acceptance.md` 第 43 行新改的那一句说的事）。
+- 执行者说这一轮没有碰 Docker 和 n8n。监工从临时 n8n 只读读回：还是 6 次执行，最后一次 14:20:41 UTC 结束；2 个工作流，都没有激活，最后一次改动 14:20:36 UTC；容器是 14:19:46 UTC 起的，重启次数 0。这些时间都在返工 2 开始之前。读了两次，`70fabc9` 之后一次，`e323773` 之后（15:28 UTC）一次，结果一样。这一轮监工对临时 n8n 只发过这几次读的请求，对 docker 只用过列名字和 `inspect`。
+
+### 11.3 补充：`rework1.md` 的三处
+
+- 执行者在汇报里指出 `rework1.md` 第 218 行写等待循环"最多 180 秒"不对（是最多试 180 次，每次没成功停 1 秒）。监工把 `rework1.md` 正文又看了一遍，同一类的还有第 92 行"每个命令块开头读 `PF_SETTINGS` 指的那份文件"（第 9 块不读）。这两句写的时候就不对，就地更正并标出来，标题下那一行跟着改（`brief_rework2b.md`）。
+- 交回以后核的：`rework1.md` 相对 `70fabc9` 只有 3 行有改动（第 3、92、218 行），补充给的新句各出现 1 次；`70fabc9` 之后执行者只改了 `rework1.md`、`rework2.md`、`checks.md`；第 11.2 节说的 26 处仍然是新句各 1 次、旧句 0 次；第 11.2 节那些检查和监工的替身模拟在 `e323773` 上又跑了一遍，都退出 0，跑完 `git status` 没有变化。
+
+### 11.4 私密内容
+
+把本机存的密钥、密码、账号、工作流和凭证的编号、端口、登录会话共 39 个值，在 `9f5cf0a` 之后新加的全部行里逐个搜：0 处命中。新加的行里没有 example 以外域名的邮箱，没有本机的用户名和用户目录。
+
+### 11.5 监工写错、漏看的，照实记
+
+- 第 10.7 节对 README 第 136 行和合同第 19 行的核对，只核了三个条件和连线，没有逐字看"`Write Log` and `Mark Processed` run on what it passes on"这半句。它按字面是错的（审查第 2 轮 P0-1）。那一节的判断在这一点上作废。
+- 第 10.4 节记的 `docker exec n8n-pairing-test n8n --version` 是监工在执行者交付以后跑的。执行者写的"这个容器里没有跑过"当时是对的，监工这一跑让它变成不对的，监工当时没有想到要回头改那一句（审查第 2 轮 P0-2）。
+- 第 10.5 节只核了 `RERUN.md` 的块和演练的顺序，没有逐句看 `RERUN.md` 的说明文字和 `results/rehearsal/blocks.md`（审查第 2 轮 P0-3、P0-4），也没有试等待循环等满以后的那条路（P1-1）。
+- 写返工说明 2 之前监工逐句看返工 1 新写的文字，`rework1.md` 第 92、218 行这两句没有看出来；第 218 行是执行者指出的。
+- 返工说明 2 第 12 处的依据里，监工原来写"脚本里这几样都只从环境变量读，没有默认值"，对 `fake_model.js` 说宽了（它的端口从命令行参数来），"本文件"指的其实是 `RERUN.md`。已在 `brief_rework2.md` 里就地更正并标明；给执行者照抄的新句没有变。
+
+### 11.6 这一轮监工定的
+
+- 改完以后的第 2 块没有在容器上跑过，只过了 `zsh -n` 和替身测试。要在容器上跑，就得把演练实例删掉重建，前面的证据里讲"演练实例"的地方又要跟着改。审查第 2 轮 P1-1 的关闭条件是模拟，监工照这个做，没有重建。`RERUN.md` 的演练一节、`results/rehearsal/blocks.md` 和 `acceptance.md` 的"没测到"都写了这一点。
+- `rework1.md` 是返工 1 交付时的记录，正文不重写，只就地更正上面两句，并在标题下注明。
+- 仍然不改、汇报时交给用户定的，和第 10.9 节一样：合同第 19 行最后一句对 `Note Core` 说宽了；三张便签里讲 item link 的话；`results/bad_samples/` 下 `d06257d` 的 5 个样本文件夹。
+
+### 11.7 这一轮没抽查的
+
+- 改完以后的第 2 块没有在容器上跑过（第 11.6 节）。
+- 第 2 节到第 10 节核过、这一轮没有变的东西没有重核；R1 到 R7 和演练的结果文件这一轮没有变。
+- `test_rerun_wait.py` 之外，这一轮没有新的脚本；`make_runs_md.py` 只看了改的那一行。
+- `rework2.md` 里的开始、结束时间没有办法核。

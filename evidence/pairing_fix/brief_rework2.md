@@ -203,7 +203,7 @@ The rehearsal instance was left running when rework 1 was delivered.
 
 ### 2.3 审查 P0-3：`RERUN.md` 的导言；连带的几句
 
-**第 12 处。`evidence/pairing_fix/RERUN.md`**　审查 P0-3。依据：设置文件的 8 行里有主机端口、所有者账号和密码、假模型端口、假密钥，第 3 块把 API key 也加进这个文件；脚本里这几样都只从环境变量读，没有默认值。`127.0.0.1` 写在本文件第 15、45、91 行和 `pf_n8n.py`、`fake_model.js` 里；5678 只在第 45 行。
+**第 12 处。`evidence/pairing_fix/RERUN.md`**　审查 P0-3。依据：设置文件的 8 行里有主机端口、所有者账号和密码、假模型端口、假密钥，第 3 块把 API key 也加进这个文件；`pf_n8n.py` 里这几样都只从环境变量读，没有默认值；`fake_model.js` 的端口从命令行参数来，不给就退出。`127.0.0.1` 写在 `RERUN.md`（`9f5cf0a` 那一版的第 15、45、91 行）和 `pf_n8n.py`、`fake_model.js` 里；5678 在 `RERUN.md` 和这两个脚本里只出现在那一版的第 45 行。〔监工更正，2027-01-01，抽查返工 2 时：这一条依据原来写的是"脚本里这几样都只从环境变量读，没有默认值。`127.0.0.1` 写在本文件第 15、45、91 行和 `pf_n8n.py`、`fake_model.js` 里；5678 只在第 45 行。"，对 `fake_model.js` 说宽了，"本文件"指的是 `RERUN.md`。给执行者照抄的新句没有变。〕
 
 旧：
 
