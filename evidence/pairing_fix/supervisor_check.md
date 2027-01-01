@@ -230,3 +230,15 @@ R1 到 R7 的 `run.json` 和 `f7103be` 相比只多了 `start_run_id`、`rounds`
 - 第 2 节到第 10 节核过、这一轮没有变的东西没有重核；R1 到 R7 和演练的结果文件这一轮没有变。
 - `test_rerun_wait.py` 之外，这一轮没有新的脚本；`make_runs_md.py` 只看了改的那一行。
 - `rework2.md` 里的开始、结束时间没有办法核。
+
+## 12. 审查第 3 轮、合并、删临时容器（2027-01-01 15:30 到 15:37 UTC）
+
+- 审查第 3 轮（最后一轮）：送审的头是 `aaa8210`。报告 `reviews/pairing_fix_r3.md`，监工原样提交在 `56d1ece`。结论：通过，P0 0、P1 0、P2 0、P3 0；第 2 轮的 5 条都关了，PF-1 到 PF-7 都满足。审查者自报 `gpt-6.2-sol` / `xhigh`，Orca 回执里配置的和实际运行的也是这两个值。审查者在跑的时候监工没有提交，没有动分支引用；它交回以后 `git status` 里只多了报告这一个文件。
+- 合并：先看了 main 所在的那个工作目录，是干净的，main 在 `3f8fbcb`。2027-01-01 15:35:50 UTC 快进合并：`git merge --ff-only fix-pairing`，退出 0，main 到了 `56d1ece`（`3f8fbcb` 之后 19 个提交）。只做了快进。没有推送，公开仓库还在 `3f8fbcb`。
+- 删临时容器和数据卷（任务书第五节第 6 点，合并以后做的）：
+  - 删之前核对的：本机留着演练 6 次执行的原始记录（执行者的一份 6 个文件，监工读回的一份），加上前一个实例 8 次执行的原始记录，都用 `json.load` 读得出来。容器名 `n8n-pairing-test`，标签 `purpose=pairing_fix`，2027-01-01 14:19:46 UTC 建的，只挂了同名的数据卷；数据卷名 `n8n-pairing-test`，同样的标签。
+  - 2027-01-01 15:36:14 UTC 用 `python3 evidence/pairing_fix/rerun_blocks.py run 9` 跑了 `RERUN.md` 第 7 节那一块（它自己先核对名字和标签，再 `docker stop`、`docker rm`、`docker volume rm`），退出 0，打出 3 行 `n8n-pairing-test`。
+  - 删之后 `docker ps -a` 和 `docker volume ls` 里没有 `n8n-pairing-test` 了。别的容器（`n8n`、`n8n-rehearsal` 和 5 个数据库容器）和数据卷（`n8n_data`、`n8n_rehearsal` 和 2 个数据库数据卷）都还列着，监工只按名字列过它们；`n8n` 显示已运行 8 天，`n8n-rehearsal` 显示已运行 4 小时，和删之前一样。
+  - `RERUN.md` 的 Rehearsal 一节写的"演练没有照原样跑最后的清理"仍然是对的：这一次是监工在合并以后跑的，不是演练的一部分。
+- 监工对 docker 做过的写操作只有这一次删除。整个任务里监工对临时 n8n 发过的写请求只有第 10.4 节记的那一次被拒绝的空 POST。
+- 没有做的：没有推送；没有动用户现有的 n8n；没有连真模型；没有调 n8n、Upwork、Gmail 的连接器。
