@@ -1,0 +1,11 @@
+1. copies as they are: exit 0
+  (B) 2659 chars, found 1 time(s) in README.md, line [195]; whole line equal: yes, line 195; old item gone: yes
+  blocks: 19; problems: 0
+2. README.md, 1 word changed: exit 1
+  (B) 2659 chars, found 0 time(s) in README.md, line []; whole line equal: no; old item gone: yes
+  blocks: 19; problems: 2
+3. readme_changes.md, 1 word changed: exit 1
+  (B) 2659 chars, found 0 time(s) in README.md, line []; whole line equal: no; old item gone: yes
+  blocks: 19; problems: 2
+expected exit codes 0, 1, 1; got 0, 1, 1: as expected
+exit code: 0

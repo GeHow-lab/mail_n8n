@@ -1,0 +1,1 @@
+first attempt at R7 (after version, 20 emails): the tables were reset and the 20 emails added (before.json), then POST /rest/login returned HTTP 429 (too many requests: the script logged in once per run); no execution was started (the instance lists no execution at that time). Not one of the 7 counted executions; R7 was started again after the script kept one login session.

@@ -1,0 +1,104 @@
+=== (unbroken) R2: python3 evidence/pairing_fix/compare.py scenario evidence/pairing_fix/results/R2
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2 | content of Z-2 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+problems: 0; result: PASS
+exit code: 0 (expected 0): as expected
+
+=== draft_email_id_swapped: python3 evidence/pairing_fix/compare.py scenario evidence/pairing_fix/results/bad_samples/draft_email_id_swapped
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2, content of Z-3 | content of Z-2 | processed |
+| Z-3 | none | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM Z-2: 2 draft rows, expected 1
+PROBLEM Z-2 draft: draft_subject is not its own ('Order ORD-10412 for Mara Velloway (Z-3)')
+PROBLEM Z-2 draft: draft_body is not its own ('Hi Mara Velloway,\n\nYour order ORD-10412 has shipped; the tra')
+PROBLEM Z-2 draft: reason is not its own ('Z-3: Mara Velloway asks where order ORD-10412 is; lookup_ord')
+PROBLEM Z-2 draft: run_id or draft_id is not its own
+PROBLEM Z-3: 0 draft rows, expected 1
+problems: 6; result: FAIL
+exit code: 1 (expected 1): as expected
+
+=== log_row_deleted: python3 evidence/pairing_fix/compare.py scenario evidence/pairing_fix/results/bad_samples/log_row_deleted
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2 | content of Z-2 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | none | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 3, demo_inbox 4 (scenario emails: 4)
+PROBLEM Z-4: 0 log rows, expected 1
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
+=== inbox_left_pending: python3 evidence/pairing_fix/compare.py scenario evidence/pairing_fix/results/bad_samples/inbox_left_pending
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2 | content of Z-2 | pending |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM Z-2 inbox: status pending, run_id ''; expected processed with this run's run_id
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
+=== extra_row: python3 evidence/pairing_fix/compare.py scenario evidence/pairing_fix/results/bad_samples/extra_row
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2, content of Z-2 | content of Z-2 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 5, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM Z-2: 2 draft rows, expected 1
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
+=== pf4_reason_changed: python3 evidence/pairing_fix/compare.py pf4 evidence/pairing_fix/results/R6 evidence/pairing_fix/results/bad_samples/pf4_reason_changed
+demo_drafts: 20 rows and 20 rows
+demo_run_log: 20 rows and 20 rows
+demo_inbox: 20 rows and 20 rows
+fake model requests: 37 and 37, emails 20 and 20
+PROBLEM demo_run_log row 5 (E-005 / E-005): column reason differs
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
+samples: 6; not as expected: 0

@@ -1,0 +1,46 @@
+{
+  "demo_drafts": [],
+  "demo_run_log": [],
+  "demo_inbox": [
+    {
+      "email_id": "Z-2",
+      "from_email": "hattie.lorne@example.com",
+      "from_name": "Hattie Lorne",
+      "subject": "Shipping cost question",
+      "body": "Hi!\n\nBefore I place an order: how much do you charge for shipping? Is there a minimum order for free shipping?\n\nHattie",
+      "received_at": "2026-12-20T09:00:00Z",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "Z-3",
+      "from_email": "mara.velloway@example.com",
+      "from_name": "Mara Velloway",
+      "subject": "Where is my order ORD-10412?",
+      "body": "Hi,\n\nI ordered a linen throw blanket last weekend (order ORD-10412). Could you tell me where it is and when it should arrive?\n\nThanks,\nMara",
+      "received_at": "2026-12-20T09:01:00Z",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "Z-4",
+      "from_email": "omar.treadwell@example.com",
+      "from_name": "Omar Treadwell",
+      "subject": "Return policy",
+      "body": "Hello,\n\nIf I buy something and it doesn't suit my space, how long do I have to return it?\n\nOmar",
+      "received_at": "2026-12-20T09:02:00Z",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "Z-1",
+      "from_email": "nora.quill@example.com",
+      "from_name": "Nora Quill",
+      "subject": "Hello",
+      "body": "",
+      "received_at": "2026-12-20T09:03:00Z",
+      "status": "pending",
+      "run_id": ""
+    }
+  ]
+}

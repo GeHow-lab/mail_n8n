@@ -1,0 +1,6 @@
+demo_drafts: 20 rows and 20 rows
+demo_run_log: 20 rows and 20 rows
+demo_inbox: 20 rows and 20 rows
+fake model requests: 37 and 37, emails 20 and 20
+problems: 0; result: PASS
+exit code: 0

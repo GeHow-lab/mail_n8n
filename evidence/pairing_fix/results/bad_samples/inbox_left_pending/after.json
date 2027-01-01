@@ -1,0 +1,168 @@
+{
+  "demo_drafts": [
+    {
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-1",
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "email_id": "Z-1",
+      "route": "escalate",
+      "status": "escalated",
+      "draft_subject": "",
+      "draft_body": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "created_at": "2027-01-01T12:52:21Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-2",
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "email_id": "Z-2",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Shipping costs for Hattie Lorne (Z-2)",
+      "draft_body": "Hi Hattie Lorne,\n\nStandard shipping is free on orders of $75 or more; orders under $75 pay a flat $6.95, and express shipping costs $14.95.\n\nMarker Z-2: this shipping answer was written for Hattie Lorne only.\n\nQuillmoor Goods Customer Care",
+      "reason": "Z-2: Hattie Lorne asks what shipping costs; answered from the shipping FAQ.",
+      "created_at": "2027-01-01T12:52:21Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-3",
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "email_id": "Z-3",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Order ORD-10412 for Mara Velloway (Z-3)",
+      "draft_body": "Hi Mara Velloway,\n\nYour order ORD-10412 has shipped; the tracking number is TRK-48213097.\n\nMarker Z-3: this order answer was written for Mara Velloway only.\n\nQuillmoor Goods Customer Care",
+      "reason": "Z-3: Mara Velloway asks where order ORD-10412 is; lookup_order found her order.",
+      "created_at": "2027-01-01T12:52:21Z",
+      "reviewed_at": "",
+      "review_note": ""
+    },
+    {
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-4",
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "email_id": "Z-4",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Return window for Omar Treadwell (Z-4)",
+      "draft_body": "Hello Omar Treadwell,\n\nMost items can be returned within 30 days of delivery, unused and in their original packaging.\n\nMarker Z-4: this returns answer was written for Omar Treadwell only.\n\nQuillmoor Goods Customer Care",
+      "reason": "Z-4: Omar Treadwell asks how long he has to return an item; answered from the returns FAQ.",
+      "created_at": "2027-01-01T12:52:21Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log": [
+    {
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "logged_at": "2027-01-01T12:52:21Z",
+      "event": "triage",
+      "email_id": "Z-1",
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-1",
+      "route": "escalate",
+      "tools_used": "",
+      "reason": "The email did not pass the pre-check, so the model was not called and a person must handle it.",
+      "model": "",
+      "duration_ms": 3,
+      "status": "preflight_escalated",
+      "error_message": "Pre-check failed: the body is empty after trimming whitespace.",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[]"
+    },
+    {
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "logged_at": "2027-01-01T12:52:21Z",
+      "event": "triage",
+      "email_id": "Z-2",
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-2",
+      "route": "reply",
+      "tools_used": "search_faq",
+      "reason": "Z-2: Hattie Lorne asks what shipping costs; answered from the shipping FAQ.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 35,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"search_faq\",\"input\":{\"topic\":\"shipping\"},\"result\":[\"FAQ-01\",\"FAQ-02\"]}]"
+    },
+    {
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "logged_at": "2027-01-01T12:52:21Z",
+      "event": "triage",
+      "email_id": "Z-3",
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-3",
+      "route": "reply",
+      "tools_used": "lookup_order",
+      "reason": "Z-3: Mara Velloway asks where order ORD-10412 is; lookup_order found her order.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 28,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10412\"},\"result\":[{\"order_id\":\"ORD-10412\",\"customer_name\":\"Mara Velloway\",\"customer_email\":\"mara.velloway@example.com\",\"order_date\":\"2026-12-06\",\"status\":\"shipped\",\"items\":\"Linen Throw Blanket (Sage)\",\"total_usd\":89,\"tracking_number\":\"TRK-48213097\",\"shipped_on\":\"2026-12-08\",\"estimated_delivery\":\"2026-12-12\",\"delivered_on\":\"\"}]}]"
+    },
+    {
+      "run_id": "R-20270101T125221Z-a7cacd49",
+      "logged_at": "2027-01-01T12:52:21Z",
+      "event": "triage",
+      "email_id": "Z-4",
+      "draft_id": "R-20270101T125221Z-a7cacd49-Z-4",
+      "route": "reply",
+      "tools_used": "search_faq",
+      "reason": "Z-4: Omar Treadwell asks how long he has to return an item; answered from the returns FAQ.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 27,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"search_faq\",\"input\":{\"topic\":\"returns\"},\"result\":[\"FAQ-03\",\"FAQ-04\"]}]"
+    }
+  ],
+  "demo_inbox": [
+    {
+      "email_id": "Z-1",
+      "from_email": "nora.quill@example.com",
+      "from_name": "Nora Quill",
+      "subject": "Hello",
+      "body": "",
+      "received_at": "2026-12-20T09:00:00Z",
+      "status": "processed",
+      "run_id": "R-20270101T125221Z-a7cacd49"
+    },
+    {
+      "email_id": "Z-2",
+      "from_email": "hattie.lorne@example.com",
+      "from_name": "Hattie Lorne",
+      "subject": "Shipping cost question",
+      "body": "Hi!\n\nBefore I place an order: how much do you charge for shipping? Is there a minimum order for free shipping?\n\nHattie",
+      "received_at": "2026-12-20T09:01:00Z",
+      "status": "pending",
+      "run_id": ""
+    },
+    {
+      "email_id": "Z-3",
+      "from_email": "mara.velloway@example.com",
+      "from_name": "Mara Velloway",
+      "subject": "Where is my order ORD-10412?",
+      "body": "Hi,\n\nI ordered a linen throw blanket last weekend (order ORD-10412). Could you tell me where it is and when it should arrive?\n\nThanks,\nMara",
+      "received_at": "2026-12-20T09:02:00Z",
+      "status": "processed",
+      "run_id": "R-20270101T125221Z-a7cacd49"
+    },
+    {
+      "email_id": "Z-4",
+      "from_email": "omar.treadwell@example.com",
+      "from_name": "Omar Treadwell",
+      "subject": "Return policy",
+      "body": "Hello,\n\nIf I buy something and it doesn't suit my space, how long do I have to return it?\n\nOmar",
+      "received_at": "2026-12-20T09:03:00Z",
+      "status": "processed",
+      "run_id": "R-20270101T125221Z-a7cacd49"
+    }
+  ]
+}

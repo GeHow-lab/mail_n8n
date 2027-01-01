@@ -1,0 +1,85 @@
+# Writes to the temporary n8n and to docker (pairing_fix)
+
+Every write, in time order (UTC), taken from the local operations log (`pf_n8n.py` appends to it; the first 4 lines were written by hand). Tables, workflows and executions are named, not given by id. The owner account, its password and the 2 API keys are only in `.local/pairing_fix/` (not in the repository). Nothing was written to the containers `n8n` and `n8n-rehearsal` or their volumes, and no other container, volume, network or image was created, changed or deleted; no image was pulled or built.
+
+## Docker
+
+- 12:37:17 `docker volume create --label purpose=pairing_fix n8n-pairing-test`
+- 12:37:17 `docker run -d --pull=never --name n8n-pairing-test --label purpose=pairing_fix -p 127.0.0.1:<port>:5678 -v n8n-pairing-test:/home/node/.n8n <env, see env.md> n8nio/n8n:3.6.5` (no `--restart`)
+- 12:45:59 `docker exec n8n-pairing-test mkdir -p /home/node/pairing`; `docker cp` of `fake_model.js`, `answers_4.json` and `answers_20.json` into that folder; `docker exec -d n8n-pairing-test node /home/node/pairing/fake_model.js ...` (the fake model, listening on 127.0.0.1 inside the container only). The fake model appends 1 line per request to `/home/node/pairing/requests.jsonl` in the container.
+- Other docker commands used were reads: `docker ps -a`, `docker images`, `docker volume ls`, `docker logs n8n-pairing-test`, `docker exec n8n-pairing-test` with `cat`, `tail`, `grep`, `sed`, `ls`, `which`, `node --version`, `n8n --version` (reading n8n's own source files and the fake model's log). No `stop`, `start`, `rm`, `volume rm`, `prune`, `pull`, `build` or network command was run.
+
+## n8n (REST and public API of the temporary n8n)
+
+| time (UTC) | write |
+|---|---|
+| 12:38:57 | owner account set up (`POST /rest/owner/setup`; a fake `example.com` address) |
+| 12:40:18 | 2 API keys created (`POST /rest/api-keys`): one for the scripts (16 scopes), one read-only for the supervisor (8 read scopes; a write with it was refused, HTTP 403) |
+| 12:45:45 | POST /data-tables name=demo_inbox (8 columns) |
+| 12:45:45 | POST /data-tables name=demo_expected (9 columns) |
+| 12:45:45 | POST /data-tables/<demo_expected>/rows (20 rows from data/demo_expected.csv) |
+| 12:45:45 | POST /data-tables name=demo_orders (11 columns) |
+| 12:45:45 | POST /data-tables/<demo_orders>/rows (30 rows from data/demo_orders.csv) |
+| 12:45:45 | POST /data-tables name=demo_faq (4 columns) |
+| 12:45:45 | POST /data-tables/<demo_faq>/rows (12 rows from data/demo_faq.csv) |
+| 12:45:45 | POST /data-tables name=demo_drafts (11 columns) |
+| 12:45:45 | POST /data-tables name=demo_run_log (15 columns) |
+| 12:45:45 | POST /data-tables name=demo_test_results (15 columns) |
+| 12:45:58 | POST /credentials name='Fake Anthropic (pairing test)' type=anthropicApi (fake key, Base URL = fake model in the container) |
+| 12:46:05 | POST /rest/workflows name='01 Triage & Draft [pairing test: before fix, 3f8fbcb]' from 01_before_test_copy.json in its earlier form, with `"id": null` in the credential reference (`test_copy_check.md`, last section); not published, active false |
+| 12:46:33 | debug1: DELETE rows/clear demo_drafts (0 rows deleted) |
+| 12:46:33 | debug1: DELETE rows/clear demo_run_log (0 rows deleted) |
+| 12:46:33 | debug1: DELETE rows/clear demo_inbox (0 rows deleted) |
+| 12:46:33 | debug1: POST rows demo_inbox (1 rows from smoke.json) |
+| 12:46:34 | debug1: POST /rest/workflows/<before>/run (manual execution from Run Triage) |
+| 12:46:35 | debug1: execution finished with status success |
+| 12:48:16 | R1: DELETE rows/clear demo_drafts (1 rows deleted) |
+| 12:48:16 | R1: DELETE rows/clear demo_run_log (1 rows deleted) |
+| 12:48:16 | R1: DELETE rows/clear demo_inbox (1 rows deleted) |
+| 12:48:16 | R1: POST rows demo_inbox (4 rows from A.json) |
+| 12:48:17 | R1: POST /rest/workflows/<before>/run (manual execution from Run Triage) |
+| 12:48:18 | R1: execution finished with status success |
+| 12:48:28 | R6: DELETE rows/clear demo_drafts (4 rows deleted) |
+| 12:48:28 | R6: DELETE rows/clear demo_run_log (4 rows deleted) |
+| 12:48:28 | R6: DELETE rows/clear demo_inbox (4 rows deleted) |
+| 12:48:28 | R6: POST rows demo_inbox (20 rows from inbox_20.json) |
+| 12:48:29 | R6: POST /rest/workflows/<before>/run (manual execution from Run Triage) |
+| 12:48:31 | R6: execution finished with status success |
+| 12:52:00 | POST /rest/workflows name='01 Triage & Draft [pairing test: after fix]' from 01_after_test_copy.json (not published, active false) |
+| 12:52:20 | R2: DELETE rows/clear demo_drafts (20 rows deleted) |
+| 12:52:20 | R2: DELETE rows/clear demo_run_log (20 rows deleted) |
+| 12:52:20 | R2: DELETE rows/clear demo_inbox (20 rows deleted) |
+| 12:52:20 | R2: POST rows demo_inbox (4 rows from A.json) |
+| 12:52:21 | R2: POST /rest/workflows/<after>/run (manual execution from Run Triage) |
+| 12:52:22 | R2: execution finished with status success |
+| 12:52:22 | R3: DELETE rows/clear demo_drafts (4 rows deleted) |
+| 12:52:22 | R3: DELETE rows/clear demo_run_log (4 rows deleted) |
+| 12:52:22 | R3: DELETE rows/clear demo_inbox (4 rows deleted) |
+| 12:52:22 | R3: POST rows demo_inbox (4 rows from B.json) |
+| 12:52:22 | R3: POST /rest/workflows/<after>/run (manual execution from Run Triage) |
+| 12:52:23 | R3: execution finished with status success |
+| 12:52:24 | R4: DELETE rows/clear demo_drafts (4 rows deleted) |
+| 12:52:24 | R4: DELETE rows/clear demo_run_log (4 rows deleted) |
+| 12:52:24 | R4: DELETE rows/clear demo_inbox (4 rows deleted) |
+| 12:52:24 | R4: POST rows demo_inbox (4 rows from C.json) |
+| 12:52:24 | R4: POST /rest/workflows/<after>/run (manual execution from Run Triage) |
+| 12:52:25 | R4: execution finished with status success |
+| 12:52:25 | R5: DELETE rows/clear demo_drafts (4 rows deleted) |
+| 12:52:25 | R5: DELETE rows/clear demo_run_log (4 rows deleted) |
+| 12:52:25 | R5: DELETE rows/clear demo_inbox (4 rows deleted) |
+| 12:52:25 | R5: POST rows demo_inbox (4 rows from D.json) |
+| 12:52:26 | R5: POST /rest/workflows/<after>/run (manual execution from Run Triage) |
+| 12:52:27 | R5: execution finished with status success |
+| 12:52:34 | R7 attempt 1: DELETE rows/clear demo_drafts (4 rows deleted) |
+| 12:52:34 | R7 attempt 1: DELETE rows/clear demo_run_log (4 rows deleted) |
+| 12:52:34 | R7 attempt 1: DELETE rows/clear demo_inbox (4 rows deleted) |
+| 12:52:34 | R7 attempt 1: POST rows demo_inbox (20 rows from inbox_20.json) |
+| 12:52:34 | R7 attempt 1: POST /rest/login returned HTTP 429 (at most 5 logins per minute per account); no execution was started. Noted in the log at 12:52:59 |
+| 12:54:23 | R7: DELETE rows/clear demo_drafts (0 rows deleted) |
+| 12:54:23 | R7: DELETE rows/clear demo_run_log (0 rows deleted) |
+| 12:54:23 | R7: DELETE rows/clear demo_inbox (20 rows deleted) |
+| 12:54:23 | R7: POST rows demo_inbox (20 rows from inbox_20.json) |
+| 12:54:23 | R7: POST /rest/workflows/<after>/run (manual execution from Run Triage) |
+| 12:54:25 | R7: execution finished with status success |
+
+Row deletions: only the rows of `demo_drafts`, `demo_run_log` and `demo_inbox`, always before an execution (brief.md section 8, point 8); the numbers deleted are in the lines above. `demo_orders`, `demo_faq`, `demo_expected` and `demo_test_results` were written only when they were created. 2 workflows were created, none was published or activated, none was changed after it was created, none was deleted. 1 credential was created (fake key, Base URL of the fake model). Executions: 8, all manual (`runs.md`).

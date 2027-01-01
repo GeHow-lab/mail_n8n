@@ -1,0 +1,9 @@
+run debug1, scenario smoke, order Z-3
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+fake model requests: 2
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+rows: demo_drafts 1, demo_run_log 1, demo_inbox 1 (scenario emails: 1)
+problems: 0; result: PASS
+exit code: 0

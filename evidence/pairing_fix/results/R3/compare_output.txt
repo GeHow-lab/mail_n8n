@@ -1,0 +1,15 @@
+run R3, scenario B, order Z-2 Z-1 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-2 | content of Z-2 | content of Z-2 | processed |
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-1: no request
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+problems: 0; result: PASS
+exit code: 0

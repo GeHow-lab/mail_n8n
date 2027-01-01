@@ -21,6 +21,9 @@ Part 2 (lower half), 2 more passages:
     must equal a README line, once; and the start of the old item (OLD_B below) must no longer occur in README.md.
     evidence/S6/brief_rework5.md section 2 replaces the last sentence of this item: its 2 code blocks are old/new;
     the old text must occur once in the block and is replaced by the new text before the block is looked for.
+    evidence/pairing_fix/readme_changes.md section 2 (the pairing fix, 2027-01-01) then changes 5 sentences of this
+    item: its 10 code blocks are 5 old/new pairs; each old text must occur once in the block and is replaced by its
+    new text, in order, before the block is looked for.
 Part 2 (last brief, evidence/S6/brief_part2c.md and its addendum 1), 10 more checks:
 README, section 2: the 8 code blocks of 2.1 to 2.4 are old/new pairs. Each new text must occur once in README.md;
     2.1 (a paragraph, a list and a paragraph) and 2.3 as whole lines, 2.2 and 2.4 inside a line (they replace part
@@ -117,6 +120,16 @@ else:
         bad += 1
     else:
         text = text.replace(rw5_blocks[0], rw5_blocks[1])
+    pf = open('evidence/pairing_fix/readme_changes.md', encoding='utf-8').read()
+    pf_blocks = re.findall(r'```\n(.*?)\n```', pf[pf.index('\n## 2.'):pf.index('\n## 3.')], re.S)
+    if len(pf_blocks) != 10:
+        print('(B) readme_changes.md section 2: %d code blocks, expected 10' % len(pf_blocks))
+        bad += 1
+    for pf_old, pf_new in zip(pf_blocks[0::2], pf_blocks[1::2]):
+        if text.count(pf_old) != 1:
+            print('(B) readme_changes.md section 2: old text %r occurs %d time(s) in the block' % (pf_old[:40], text.count(pf_old)))
+            bad += 1
+        text = text.replace(pf_old, pf_new)
     n = readme.count(text)
     eq = [i + 1 for i, l in enumerate(lines) if l == text]
     old_gone = readme.count(OLD_B) == 0

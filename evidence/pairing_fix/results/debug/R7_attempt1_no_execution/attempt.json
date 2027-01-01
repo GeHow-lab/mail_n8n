@@ -1,0 +1,8 @@
+{
+  "label": "R7 attempt 1",
+  "workflow": "after",
+  "emails_file": "evidence/pairing_fix/scenarios/inbox_20.json",
+  "started_utc": "2027-01-01T12:52:34Z",
+  "execution_status": null,
+  "note": "stopped at POST /rest/login with HTTP 429 before any execution was started"
+}

@@ -102,11 +102,13 @@ class N8n:
     def __init__(self):
         self.url = env("N8N_URL").rstrip("/")
         self.key = env("N8N_API_KEY")
-        self.jar = http.cookiejar.CookieJar()
+        # 1 login session kept in a local file: n8n limits how often /rest/login may be called
+        self.jar = http.cookiejar.LWPCookieJar(os.path.join(LOCAL_DIR, "rest_session.txt"))
+        if os.path.exists(self.jar.filename):
+            self.jar.load(ignore_discard=True)
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
-        self.logged_in = False
 
-    def _call(self, method, path, body=None, headers=None):
+    def _call(self, method, path, body=None, headers=None, allow_401=False):
         data = None if body is None else json.dumps(body).encode("utf-8")
         req = urllib.request.Request(self.url + path, data=data, method=method)
         req.add_header("Accept", "application/json")
@@ -118,6 +120,8 @@ class N8n:
             with self.opener.open(req, timeout=120) as r:
                 raw = r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
+            if allow_401 and e.code == 401:
+                return "401"
             raise SystemExit("%s %s -> HTTP %d: %s" % (method, path.split("?")[0], e.code, e.read().decode("utf-8")[:500]))
         return json.loads(raw) if raw else None
 
@@ -125,10 +129,14 @@ class N8n:
         return self._call(method, "/api/v1" + path, body, {"X-N8N-API-KEY": self.key})
 
     def rest(self, method, path, body=None):
-        if not self.logged_in:
-            self._call("POST", "/rest/login", {"emailOrLdapLoginId": env("N8N_OWNER_EMAIL"),
-                                               "password": env("N8N_OWNER_PASSWORD")})
-            self.logged_in = True
+        r = self._call(method, "/rest" + path, body, allow_401=True)
+        if r != "401":
+            return r
+        self._call("POST", "/rest/login", {"emailOrLdapLoginId": env("N8N_OWNER_EMAIL"),
+                                           "password": env("N8N_OWNER_PASSWORD")})
+        os.makedirs(LOCAL_DIR, exist_ok=True)
+        self.jar.save(ignore_discard=True)
+        os.chmod(self.jar.filename, 0o600)
         return self._call(method, "/rest" + path, body)
 
     def tables(self):
