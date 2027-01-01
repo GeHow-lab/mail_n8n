@@ -1,0 +1,46 @@
+{
+  "label": "R1",
+  "record_key": "R1",
+  "workflow": "before",
+  "emails_file": "evidence/pairing_fix/scenarios/A.json",
+  "email_order": [
+    "Z-1",
+    "Z-2",
+    "Z-3",
+    "Z-4"
+  ],
+  "started_utc": "2027-01-01T12:48:16Z",
+  "execution_status": "success",
+  "execution_mode": "manual",
+  "execution_started_at": "2027-01-01T12:48:17.035Z",
+  "execution_stopped_at": "2027-01-01T12:48:17.329Z",
+  "execution_error": null,
+  "node_runs": {
+    "Agent Result": 3,
+    "All Done": 1,
+    "Claude Model": 6,
+    "Mark Processed": 4,
+    "Next Email": 5,
+    "Pre-check": 4,
+    "Pre-check OK?": 4,
+    "Pre-check Result": 1,
+    "Read Pending Emails": 1,
+    "Run Triage": 1,
+    "Select Emails": 1,
+    "Start Run": 1,
+    "Test Settings": 1,
+    "Triage Agent": 3,
+    "Triage Output": 3,
+    "Triage Result": 4,
+    "Write Draft": 4,
+    "Write Log": 4,
+    "lookup_order": 1,
+    "search_faq": 2
+  },
+  "rows_after": {
+    "demo_drafts": 4,
+    "demo_run_log": 4,
+    "demo_inbox": 4
+  },
+  "fake_model_requests": 6
+}

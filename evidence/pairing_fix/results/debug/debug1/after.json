@@ -1,0 +1,48 @@
+{
+  "demo_drafts": [
+    {
+      "draft_id": "R-20270101T124634Z-24239b53-Z-3",
+      "run_id": "R-20270101T124634Z-24239b53",
+      "email_id": "Z-3",
+      "route": "reply",
+      "status": "pending_approval",
+      "draft_subject": "Order ORD-10412 for Mara Velloway (Z-3)",
+      "draft_body": "Hi Mara Velloway,\n\nYour order ORD-10412 has shipped; the tracking number is TRK-48213097.\n\nMarker Z-3: this order answer was written for Mara Velloway only.\n\nQuillmoor Goods Customer Care",
+      "reason": "Z-3: Mara Velloway asks where order ORD-10412 is; lookup_order found her order.",
+      "created_at": "2027-01-01T12:46:34Z",
+      "reviewed_at": "",
+      "review_note": ""
+    }
+  ],
+  "demo_run_log": [
+    {
+      "run_id": "R-20270101T124634Z-24239b53",
+      "logged_at": "2027-01-01T12:46:34Z",
+      "event": "triage",
+      "email_id": "Z-3",
+      "draft_id": "R-20270101T124634Z-24239b53-Z-3",
+      "route": "reply",
+      "tools_used": "lookup_order",
+      "reason": "Z-3: Mara Velloway asks where order ORD-10412 is; lookup_order found her order.",
+      "model": "claude-haiku-5-5",
+      "duration_ms": 582,
+      "status": "ok",
+      "error_message": "",
+      "decision": "",
+      "note": "",
+      "tool_calls": "[{\"tool\":\"lookup_order\",\"input\":{\"order_id\":\"ORD-10412\"},\"result\":[{\"order_id\":\"ORD-10412\",\"customer_name\":\"Mara Velloway\",\"customer_email\":\"mara.velloway@example.com\",\"order_date\":\"2026-12-06\",\"status\":\"shipped\",\"items\":\"Linen Throw Blanket (Sage)\",\"total_usd\":89,\"tracking_number\":\"TRK-48213097\",\"shipped_on\":\"2026-12-08\",\"estimated_delivery\":\"2026-12-12\",\"delivered_on\":\"\"}]}]"
+    }
+  ],
+  "demo_inbox": [
+    {
+      "email_id": "Z-3",
+      "from_email": "mara.velloway@example.com",
+      "from_name": "Mara Velloway",
+      "subject": "Where is my order ORD-10412?",
+      "body": "Hi,\n\nI ordered a linen throw blanket last weekend (order ORD-10412). Could you tell me where it is and when it should arrive?\n\nThanks,\nMara",
+      "received_at": "2026-12-20T09:00:00Z",
+      "status": "processed",
+      "run_id": "R-20270101T124634Z-24239b53"
+    }
+  ]
+}

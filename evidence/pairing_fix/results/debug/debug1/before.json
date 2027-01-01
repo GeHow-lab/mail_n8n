@@ -1,0 +1,16 @@
+{
+  "demo_drafts": [],
+  "demo_run_log": [],
+  "demo_inbox": [
+    {
+      "email_id": "Z-3",
+      "from_email": "mara.velloway@example.com",
+      "from_name": "Mara Velloway",
+      "subject": "Where is my order ORD-10412?",
+      "body": "Hi,\n\nI ordered a linen throw blanket last weekend (order ORD-10412). Could you tell me where it is and when it should arrive?\n\nThanks,\nMara",
+      "received_at": "2026-12-20T09:00:00Z",
+      "status": "pending",
+      "run_id": ""
+    }
+  ]
+}

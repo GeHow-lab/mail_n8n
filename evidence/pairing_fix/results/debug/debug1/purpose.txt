@@ -1,0 +1,1 @@
+smoke test: Z-3 alone on the before version, to check the fake model, the credential and that n8n itself runs the tool node; not one of the 7 counted executions

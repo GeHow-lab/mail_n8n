@@ -1,0 +1,41 @@
+{
+  "label": "debug1",
+  "record_key": "debug1",
+  "workflow": "before",
+  "emails_file": "evidence/pairing_fix/scenarios/smoke.json",
+  "email_order": [
+    "Z-3"
+  ],
+  "started_utc": "2027-01-01T12:46:33Z",
+  "execution_status": "success",
+  "execution_mode": "manual",
+  "execution_started_at": "2027-01-01T12:46:34.064Z",
+  "execution_stopped_at": "2027-01-01T12:46:34.782Z",
+  "execution_error": null,
+  "node_runs": {
+    "Agent Result": 1,
+    "All Done": 1,
+    "Claude Model": 2,
+    "Mark Processed": 1,
+    "Next Email": 2,
+    "Pre-check": 1,
+    "Pre-check OK?": 1,
+    "Read Pending Emails": 1,
+    "Run Triage": 1,
+    "Select Emails": 1,
+    "Start Run": 1,
+    "Test Settings": 1,
+    "Triage Agent": 1,
+    "Triage Output": 1,
+    "Triage Result": 1,
+    "Write Draft": 1,
+    "Write Log": 1,
+    "lookup_order": 1
+  },
+  "rows_after": {
+    "demo_drafts": 1,
+    "demo_run_log": 1,
+    "demo_inbox": 1
+  },
+  "fake_model_requests": 2
+}

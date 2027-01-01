@@ -1,0 +1,53 @@
+{
+  "_note": "Fake model answer table for scenarios A to D (evidence/pairing_fix/brief.md 5.2). Z-1 is not in it on purpose: it must never reach the model; if it did, the fake model would answer with an error. Each final answer names its customer and carries a line that belongs to that email only.",
+  "answers": {
+    "Z-2": {
+      "tool_calls": [
+        {
+          "tool": "search_faq",
+          "input": {
+            "topic": "shipping"
+          }
+        }
+      ],
+      "final": {
+        "route": "reply",
+        "reason": "Z-2: Hattie Lorne asks what shipping costs; answered from the shipping FAQ.",
+        "draft_subject": "Shipping costs for Hattie Lorne (Z-2)",
+        "draft_body": "Hi Hattie Lorne,\n\nStandard shipping is free on orders of $75 or more; orders under $75 pay a flat $6.95, and express shipping costs $14.95.\n\nMarker Z-2: this shipping answer was written for Hattie Lorne only.\n\nQuillmoor Goods Customer Care"
+      }
+    },
+    "Z-3": {
+      "tool_calls": [
+        {
+          "tool": "lookup_order",
+          "input": {
+            "order_id": "ORD-10412"
+          }
+        }
+      ],
+      "final": {
+        "route": "reply",
+        "reason": "Z-3: Mara Velloway asks where order ORD-10412 is; lookup_order found her order.",
+        "draft_subject": "Order ORD-10412 for Mara Velloway (Z-3)",
+        "draft_body": "Hi Mara Velloway,\n\nYour order ORD-10412 has shipped; the tracking number is TRK-48213097.\n\nMarker Z-3: this order answer was written for Mara Velloway only.\n\nQuillmoor Goods Customer Care"
+      }
+    },
+    "Z-4": {
+      "tool_calls": [
+        {
+          "tool": "search_faq",
+          "input": {
+            "topic": "returns"
+          }
+        }
+      ],
+      "final": {
+        "route": "reply",
+        "reason": "Z-4: Omar Treadwell asks how long he has to return an item; answered from the returns FAQ.",
+        "draft_subject": "Return window for Omar Treadwell (Z-4)",
+        "draft_body": "Hello Omar Treadwell,\n\nMost items can be returned within 30 days of delivery, unused and in their original packaging.\n\nMarker Z-4: this returns answer was written for Omar Treadwell only.\n\nQuillmoor Goods Customer Care"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+run R1, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2, content of Z-3 | content of Z-2, content of Z-3 | processed |
+| Z-3 | content of Z-4 | content of Z-4 | processed |
+| Z-4 | none | none | pending |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM Z-2: 2 draft rows, expected 1
+PROBLEM Z-2: 2 log rows, expected 1
+PROBLEM Z-2 draft: draft_subject is not its own ('Order ORD-10412 for Mara Velloway (Z-3)')
+PROBLEM Z-2 draft: draft_body is not its own ('Hi Mara Velloway,\n\nYour order ORD-10412 has shipped; the tra')
+PROBLEM Z-2 draft: reason is not its own ('Z-3: Mara Velloway asks where order ORD-10412 is; lookup_ord')
+PROBLEM Z-2 log: tools_used is not its own ('lookup_order')
+PROBLEM Z-2 log: reason is not its own ('Z-3: Mara Velloway asks where order ORD-10412 is; lookup_ord')
+PROBLEM Z-2 log: tool_calls[0] is lookup_order {"order_id": "ORD-10412"}, expected search_faq {"topic": "shipping"}
+PROBLEM Z-3 draft: draft_subject is not its own ('Return window for Omar Treadwell (Z-4)')
+PROBLEM Z-3 draft: draft_body is not its own ('Hello Omar Treadwell,\n\nMost items can be returned within 30 ')
+PROBLEM Z-3 draft: reason is not its own ('Z-4: Omar Treadwell asks how long he has to return an item; ')
+PROBLEM Z-3 log: tools_used is not its own ('search_faq')
+PROBLEM Z-3 log: reason is not its own ('Z-4: Omar Treadwell asks how long he has to return an item; ')
+PROBLEM Z-3 log: tool_calls[0] is search_faq {"topic": "returns"}, expected lookup_order {"order_id": "ORD-10412"}
+PROBLEM Z-4: 0 draft rows, expected 1
+PROBLEM Z-4: 0 log rows, expected 1
+PROBLEM Z-4 inbox: status pending, run_id ''; expected processed with this run's run_id
+problems: 17; result: FAIL
+exit code: 1
