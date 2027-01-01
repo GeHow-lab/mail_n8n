@@ -9,6 +9,7 @@
 - 四个节点原来都用 `.item`。
 - R1 里只有 `Agent Result` 对 `Pre-check` 的那一处取错了：哪一封取成了哪一封，逐封照记录写。
 - `Write Log`、`Mark Processed` 对 `Triage Result` 的那 11 处，在 R1 里取到的是本轮的结果；它们只是把 `Agent Result` 写错的 `email_id` 带了下去。
+  〔监工更正，2027-01-01，审查第 1 轮 P0-1：这一条说宽了，原句留着不删，以下面为准。记录能确认的是：`Write Log` 四轮取到的都是本轮的 `Triage Result`（每一轮它写下的 reason 都是本轮那封的）；`Mark Processed` 第 1、2、4 轮更新到的行，是本轮 `Triage Result` 里的编号（Z-1、Z-2、Z-3）。第 3 轮，本轮和上一轮的 `Triage Result` 编号都是 Z-2，这一轮没有更新到任何行，从结果分不出它读的是哪一轮。〕
 - `Agent Error Result` 在所有执行里都没有跑过。
 
 要求：
