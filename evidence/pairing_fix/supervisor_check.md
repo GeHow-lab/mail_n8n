@@ -270,3 +270,8 @@ R1 到 R7 的 `run.json` 和 `f7103be` 相比只多了 `start_run_id`、`rounds`
 - `results/bad_samples/` 下 5 个旧样本文件夹：留着，不删。
 - 审查三轮只管这一次；以后两轮不过就停下来问用户。
 - D-034：用户说推送以后再看。
+
+### 13.4 推送以后（2027-01-01 15:55 UTC 起）
+
+- 记录提交 `35e8871`（本节前面的 13.1 到 13.3、D-035、HANDOFF、SUPERVISOR、carryover）：只动了 5 个记录文档。照 D-033 用本机的 `.local/prepub/push_records.py` 查了五样，都过：只动记录文档；署名只有一行；逐个提交的比较通过；`check_redlines.py . --range main --strict-history` 退出 0；预演只有 1 行 `af358e0..35e8871  main -> main`。2027-01-01 15:56 UTC 推了，推完读回公开仓库的 main 是 `35e8871`，和本机 main 相同。
+- 用户之后的话（2027-01-01）：D-034 看过，同意。下次动 `01` 时一起改的再加一件：README 已知局限里 2027-01-01 那一条缩成三四句，只写原来什么情况会配错、哪天修的、修后只用假模型测过，细节指向 `evidence/pairing_fix/`；这次不改 README。记进了 HANDOFF（"等你的事"第 7 条、"下一步"第 3 条、Q40）、D-034、D-035、`SUPERVISOR.md` 和 `evidence/carryover.md` 的 Q40。README 这一次没有动。
