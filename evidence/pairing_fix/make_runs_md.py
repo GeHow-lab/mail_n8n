@@ -71,7 +71,7 @@ def main():
             "the `run.json` of R1 to R7 with `pf_n8n.py backfill-run-facts`, from the raw execution records kept in "
             "`.local/pairing_fix/executions/`, with the same code (`run_facts`) that `pf_n8n.py run` now uses; no "
             "other key changed and nothing was run again. debug1's `run.json` was not changed; its "
-            "`compare_output.txt` is from the earlier `compare.py`, and the current one was not run on it. The "
+            "`compare_output.txt` is from the earlier `compare.py`; the executor did not run the current one on it. The "
             "`compare_output.txt` of R1 to R5 and `results/PF4/` were written again with the current `compare.py` "
             "(`make_compare_outputs.py`).",
             "",

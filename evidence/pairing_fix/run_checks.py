@@ -38,6 +38,7 @@ CHECKS = [
     ('self-tests', [PY, 'evidence/pairing_fix/make_bad_samples.py'], 0, 3),
     ('self-tests', [PY, 'evidence/pairing_fix/test_check_part2.py'], 0, 1),
     ('self-tests', [PY, 'evidence/pairing_fix/rerun_blocks.py', 'check'], 0, 11),
+    ('self-tests', [PY, 'evidence/pairing_fix/test_rerun_wait.py'], 0, 1),
     ('red lines, after git add', [PY, 'scripts/check_redlines.py', '.'], 0, 3),
     ('red lines, after git add', [PY, 'scripts/check_redlines.py', '.', '--range', 'main..HEAD'], 0, 3),
 ]

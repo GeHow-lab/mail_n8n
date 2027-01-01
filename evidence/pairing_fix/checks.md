@@ -1,6 +1,6 @@
 # Checks before the commit (pairing_fix)
 
-Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T14:37:34Z (UTC), with `HEAD` at `722bd1f` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
+Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T15:15:30Z (UTC), with `HEAD` at `1766fbf` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
 
 | # | group | command | expected | exit code |
 |---|---|---|---|---|
@@ -19,8 +19,9 @@ Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T14:37:34Z (UTC)
 | 13 | self-tests | `python3 evidence/pairing_fix/make_bad_samples.py` | 0 | 0 |
 | 14 | self-tests | `python3 evidence/pairing_fix/test_check_part2.py` | 0 | 0 |
 | 15 | self-tests | `python3 evidence/pairing_fix/rerun_blocks.py check` | 0 | 0 |
-| 16 | red lines, after git add | `python3 scripts/check_redlines.py .` | 0 | 0 |
-| 17 | red lines, after git add | `python3 scripts/check_redlines.py . --range main..HEAD` | 0 | 0 |
+| 16 | self-tests | `python3 evidence/pairing_fix/test_rerun_wait.py` | 0 | 0 |
+| 17 | red lines, after git add | `python3 scripts/check_redlines.py .` | 0 | 0 |
+| 18 | red lines, after git add | `python3 scripts/check_redlines.py . --range main..HEAD` | 0 | 0 |
 
 All exit codes as expected: yes.
 
@@ -179,22 +180,30 @@ block 9 (section 7. Clean up): zsh -n exit 0
 blocks: 9; not 0: 0
 ```
 
-### 16. `python3 scripts/check_redlines.py .`
+### 16. `python3 evidence/pairing_fix/test_rerun_wait.py`
+
+Exit code 0. Last 1 line(s):
+
+```
+cases not as expected: 0
+```
+
+### 17. `python3 scripts/check_redlines.py .`
 
 Exit code 0. Last 3 line(s):
 
 ```
 模式：默认（暂存区 + 未暂存改动 + 未跟踪新文件 + HEAD 全部提交的提交记录）
-检查了 505 份文件（其中含工作流的 8 份）、295 个提交的提交记录，白名单 ID 25 个，违规 0 条
+检查了 510 份文件（其中含工作流的 8 份）、299 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```
 
-### 17. `python3 scripts/check_redlines.py . --range main..HEAD`
+### 18. `python3 scripts/check_redlines.py . --range main..HEAD`
 
 Exit code 0. Last 3 line(s):
 
 ```
-模式：提交范围 main..HEAD（10 个提交，整棵树共 4509 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
-检查了 548 份文件（其中含工作流的 9 份）、10 个提交的提交记录，白名单 ID 25 个，违规 0 条
+模式：提交范围 main..HEAD（14 个提交，整棵树共 6532 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
+检查了 561 份文件（其中含工作流的 9 份）、14 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```

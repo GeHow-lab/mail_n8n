@@ -1,0 +1,19 @@
+Stand-in test of RERUN.md block 2 (`python3 evidence/pairing_fix/test_rerun_wait.py`).
+No container was started and no request was sent: `docker`, `curl` and `sleep` were shell functions put in
+front of the block, run with `zsh -e`; PF_SETTINGS was a fake settings file. The cases are in the script's
+docstring. Each line: case, exit code (expected), "did not become ready" on the error output (expected),
+"Version: 3.6.5" on the standard output (expected), calls the stand-ins got.
+
+block 2 of RERUN.md as it is now:
+case 1: exit 1 (expected 1); message yes (expected yes); version line no (expected no); docker volume create 1, docker run 1, docker logs 180, curl 180, sleep 180, real commands reached 0; as expected
+case 2: exit 1 (expected 1); message yes (expected yes); version line no (expected no); docker volume create 1, docker run 1, docker logs 180, curl 0, sleep 180, real commands reached 0; as expected
+case 3: exit 0 (expected 0); message no (expected no); version line yes (expected yes); docker volume create 1, docker run 1, docker logs 6, curl 1, sleep 4, real commands reached 0; as expected
+case 4: exit 1 (expected 1); message no (expected no); version line no (expected no); docker volume create 1, docker run 1, docker logs 2, curl 1, sleep 0, real commands reached 0; as expected
+
+block 2 of RERUN.md at 2ffdebc (control):
+case 1: exit 0 (expected 0); message no (expected no); version line yes (expected yes); docker volume create 1, docker run 1, docker logs 181, curl 180, sleep 180, real commands reached 0; as expected
+case 2: exit 0 (expected 0); message no (expected no); version line yes (expected yes); docker volume create 1, docker run 1, docker logs 181, curl 0, sleep 180, real commands reached 0; as expected
+case 3: exit 0 (expected 0); message no (expected no); version line yes (expected yes); docker volume create 1, docker run 1, docker logs 6, curl 1, sleep 4, real commands reached 0; as expected
+case 4: exit 1 (expected 1); message no (expected no); version line no (expected no); docker volume create 1, docker run 1, docker logs 2, curl 1, sleep 0, real commands reached 0; as expected
+
+cases not as expected: 0

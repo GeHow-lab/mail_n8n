@@ -20,10 +20,10 @@ It must keep the item link back to `Triage Result`, because `Write Log` and `Mar
 `Write Log` and `Mark Processed` read each email's result from the first item of the latest run of `Triage Result` (`$('Triage Result').first()`), not through the item link.
 ```
 
-现在的两句（审查第 1 轮 P0-2：写准两个节点各读什么，补上"每封邮件往下交 1 项"这个条件）：
+现在的两句（审查第 1 轮 P0-2：写准两个节点各读什么，补上"每封邮件往下交 1 项"这个条件）〔返工 2，审查第 2 轮 P0-1〕最后一句又改了一次：
 
 ```
-`Write Log` reads each email's result, and `Mark Processed` the email's `email_id`, from the first item of the latest run of `Triage Result` (`$('Triage Result').first()`), not through the item link. The new step must still pass on 1 item for each email, as `Write Draft` does, because `Write Log` and `Mark Processed` run on what it passes on.
+`Write Log` reads each email's result, and `Mark Processed` the email's `email_id`, from the first item of the latest run of `Triage Result` (`$('Triage Result').first()`), not through the item link. The new step must still pass on 1 item for each email, as `Write Draft` does: that item triggers `Write Log`, and the item `Write Log` passes on triggers `Mark Processed`.
 ```
 
 依据（行号指改完以后的 `workflows/01_triage_and_draft.json`）：
@@ -32,7 +32,7 @@ It must keep the item link back to `Triage Result`, because `Write Log` and `Mar
 - "`Mark Processed` the email's `email_id`"：`Mark Processed` 的筛选条件是 `email_id` 等于 `$('Triage Result').first().json.email_id`，且 `status` 等于 `pending`（第 643 到 653 行，`email_id` 在第 647 行），另外从 `$('Start Run').first().json.run_id` 读批次号（第 660 行）。
 - "the first item of the latest run"：n8n 3.6.5 的 `n8n-workflow/dist/cjs/workflow-data-proxy.js`，在上一轮的临时容器的镜像里只读查看：第 112 行 `defaultReturnRunIndex = -1`；第 423 到 425 行，runIndex 没给时取 `defaultReturnRunIndex`，是 -1 时取这个节点最后一次运行；第 1236 到 1250 行，`first` 取那次运行输出的第 `0` 项。
 - "not through the item link"：改完以后文件里 `.item` 出现 0 次（`check_pf5.py`）。
-- "The new step must still pass on 1 item for each email, as `Write Draft` does, because `Write Log` and `Mark Processed` run on what it passes on."：连线是 `Triage Result` → `Write Draft`（第 986 到 996 行）→ `Write Log`（第 997 到 1007 行）→ `Mark Processed`（第 1008 到 1018 行）→ `Next Email`（第 1019 到 1029 行）。`Write Log` 只从 `Write Draft` 收输入，`Mark Processed` 只从 `Write Log` 收输入，所以这两个节点跑不跑、跑几项，看换上去的步骤交出几项。"as `Write Draft` does"：R1 到 R7 里 `Write Draft` 每次运行交出 1 项（`results/node_items.md` 第 1 节）。这是照文件和记录推的；换掉 `Write Draft` 这件事没有做过，也没有测过（同一行原有的 "This swap has not been built or tested."，留着）。
+- "The new step must still pass on 1 item for each email, as `Write Draft` does: that item triggers `Write Log`, and the item `Write Log` passes on triggers `Mark Processed`."〔返工 2，审查第 2 轮 P0-1〕：连线是 `Triage Result` → `Write Draft`（第 986 到 996 行）→ `Write Log`（第 997 到 1007 行）→ `Mark Processed`（第 1008 到 1018 行）→ `Next Email`（第 1019 到 1029 行）。`Write Log` 只从 `Write Draft` 收输入，`Mark Processed` 只从 `Write Log` 收输入。"as `Write Draft` does" 和 "the item `Write Log` passes on"：R1 到 R7 里 `Write Draft`、`Write Log` 每次运行各交出 1 项（`results/node_items.md` 第 1 节）。返工 1 写的是 "because `Write Log` and `Mark Processed` run on what it passes on"，按字面成了两步都直接用草稿步骤交出的项，和连线对不上；这次照连线一步一步写。两步各从哪里读值，前一句和上面几条已经写了，没有变。这是照文件和记录推的；换掉 `Write Draft` 这件事没有做过，也没有测过（同一行原有的 "This swap has not been built or tested."，留着）。
 
 **第 138 行。**
 
@@ -214,13 +214,13 @@ Swapping the output (for example to saving a draft in a mailbox) has to consume 
 Swapping the output (for example to saving a draft in a mailbox) has to consume the Triage result.
 ```
 
-现在（〔返工 1，审查第 1 轮 P0-2〕）：
+现在（〔返工 1，审查第 1 轮 P0-2〕；〔返工 2，审查第 2 轮 P0-1〕句尾又改了一次）：
 
 ```
-Swapping the output (for example to saving a draft in a mailbox) has to consume the Triage result and pass on 1 item for each email, as the draft node does, because the log node and the input segment's last step run on what it passes on.
+Swapping the output (for example to saving a draft in a mailbox) has to consume the Triage result and pass on 1 item for each email, as the draft node does: that item triggers the log node, and the item the log node passes on triggers the input segment's last step.
 ```
 
-依据：同第 1 节第 136 行最后一句（连线 `Triage Result` → `Write Draft` → `Write Log` → `Mark Processed`，导出第 986 到 1018 行；R1 到 R7 里 `Write Draft` 每次运行交出 1 项，`results/node_items.md` 第 1 节）。"the log node" 是 `Write Log`，"the input segment's last step" 是 `Mark Processed`（合同第 1 节前面几句：输入段是唯一读写 `demo_inbox` 的段）。`d06257d` 把 item link 的部分删了，没有补上"要往下交 1 项"这个条件，说宽了。这是照文件推的，换输出没有做过，也没有测过。
+依据：同第 1 节第 136 行最后一句（连线 `Triage Result` → `Write Draft` → `Write Log` → `Mark Processed`，导出第 986 到 1018 行；R1 到 R7 里 `Write Draft` 每次运行交出 1 项，`results/node_items.md` 第 1 节）。"the log node" 是 `Write Log`，"the input segment's last step" 是 `Mark Processed`（合同第 1 节前面几句：输入段是唯一读写 `demo_inbox` 的段）。`d06257d` 把 item link 的部分删了，没有补上"要往下交 1 项"这个条件，说宽了。这是照文件推的，换输出没有做过，也没有测过。返工 1 写的是 "because the log node and the input segment's last step run on what it passes on"，和 README 那一句同样的问题，这次同样改。
 
 **(iii)**
 
@@ -277,7 +277,7 @@ With `Start Run` kept, the emails still reaching the core through `Next Email` 1
      - "there are no other rows"：第 284 行。
      - "the requests the fake model received ... match `answers_4.json`"：第 289 到 318 行。"the runs of `Claude Model`, `lookup_order` and `search_faq`"：`[node-runs]`，第 330 到 336 行：从答案表推出应有的次数（每封过了预检的邮件，`Claude Model` 有工具调用时 2 次、没有时 1 次；每个工具调用，那个工具 1 次），和 `run.json` 的 `node_runs` 比；假模型收到的请求数也要等于 `Claude Model` 的次数。`run.json` 里缺了 `node_runs`、`rounds`、`start_run_id`、`execution_status` 任何一个都算不通过（第 207、210、222、330 行）。
      - 〔返工 1 补充〕`brief_rework1b.md` 第 3 节：另加 `[row-columns]`（第 252、262 行），草稿行、日志行的列要正好是这张表该有的列（合同第 6.5 节和第 4 节，`compare.py` 的 `DRAFT_COLUMNS`、`LOG_COLUMNS`，和 `pf_n8n.py` 建表用的列一样），多一列、少一列都报。照补充的说法，合同这一句没有为它加话，`compare.py` 开头的说明加了一行。
-     - 每一项都有让它、而且只让它不通过的坏样本（`make_bad_samples.py`，`results/bad_samples/outputs.txt`；`[row-columns]` 是 X1、X2 两份）。
+     - 每一项都有让它不通过的坏样本（有的样本同时报了别的项，哪份报了哪几项见 `outputs.txt`）（`make_bad_samples.py`，`results/bad_samples/outputs.txt`；`[row-columns]` 是 X1、X2 两份）。
 11. "**The rule.** Every change to `01 Triage & Draft` must run scenario A again on the changed workflow, and the change is merged only after the test passes."：用户的任务书和简报第 6 节 PF-7、第 7 节第 4 点。
 12. "**Where the steps are.** `evidence/pairing_fix/RERUN.md` gives the steps from a fresh start."：`RERUN.md`。
 13. "The scripts, the scenario files and the answer tables are in `evidence/pairing_fix/`, and the runs of January 1, 2027 are listed in `evidence/pairing_fix/runs.md`."：目录本身；`runs.md`。

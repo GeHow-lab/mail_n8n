@@ -2,9 +2,9 @@
 
 This is how to run the pairing test of January 1, 2027 again on a new temporary n8n, for example after a change to `01 Triage & Draft`: `docs/contract.md` section 11 requires scenario A (step 6) to pass on the changed workflow before the change is merged. It uses a temporary, self-hosted n8n in Docker, a local fake model and fake data only; no real model is called and nothing is sent.
 
-Requirements: Docker with the image `n8nio/n8n:3.6.5` already on the machine (the steps below do not download images), `zsh`, Python 3.9 or later, `curl`, `lsof`, and this repository as the working directory. Every address, port, password and key comes from a local settings file (step 1); none is written in the scripts or in this file.
+Requirements: Docker with the image `n8nio/n8n:3.6.5` already on the machine (the steps below do not download images), `zsh`, Python 3.9 or later, `curl`, `lsof`, and this repository as the working directory. The host port, the owner account and its password, the fake model's port and the fake key are set in a local settings file (step 1), where step 3 also stores the API key; none of them is written in the scripts or in this file. Two values are fixed and written out: the loopback address `127.0.0.1` (in this file and in the scripts) and the container's own port 5678 (in the `docker run` command of step 2).
 
-**How to run the blocks.** Each `sh` block below is a `zsh` script. Save a block to a file and run it with `zsh -e <file>` from the repository root, so that it stops at its first failing command; the block's exit code is then the one to look at. Every block starts by loading the settings file, so the blocks can run in separate shells. `evidence/pairing_fix/rerun_blocks.py` does exactly this: `python3 evidence/pairing_fix/rerun_blocks.py check` passes each block to `zsh -n` (syntax only), and `python3 evidence/pairing_fix/rerun_blocks.py run <number> --log <file>` runs block `<number>` with `zsh -e`.
+**How to run the blocks.** Each `sh` block below is a `zsh` script. Save a block to a file and run it with `zsh -e <file>` from the repository root; the block's exit code is the one to look at. Blocks 1 to 8 start by loading the settings file, so they can run in separate shells; block 9 (clean up) reads no settings. `evidence/pairing_fix/rerun_blocks.py` does this: `python3 evidence/pairing_fix/rerun_blocks.py check` passes each block to `zsh -n` (syntax only), and `python3 evidence/pairing_fix/rerun_blocks.py run <number> --log <file>` runs block `<number>` with `zsh -e`.
 
 ## 1. Settings
 
@@ -51,14 +51,21 @@ docker run -d --pull=never --name n8n-pairing-test --label purpose=pairing_fix \
   -e N8N_LICENSE_AUTO_RENEW_ENABLED=false -e N8N_SECURE_COOKIE=false \
   -e EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=true -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true \
   n8nio/n8n:3.6.5
+ready=0
 for i in {1..180}; do
-  docker logs n8n-pairing-test 2>&1 | grep -q 'Editor is now accessible' && curl -fs "$N8N_URL/healthz" >/dev/null && break
+  if docker logs n8n-pairing-test 2>&1 | grep -q 'Editor is now accessible' && curl -fs "$N8N_URL/healthz" >/dev/null; then
+    ready=1; break
+  fi
   sleep 1
 done
+if [[ $ready != 1 ]]; then
+  echo "n8n did not become ready: after 180 tries the start log has no 'Editor is now accessible' line or /healthz does not answer" >&2
+  exit 1
+fi
 docker logs n8n-pairing-test 2>&1 | grep 'Version: 3.6.5'
 ```
 
-The last line must print `Version: 3.6.5`. The loop waits up to 3 minutes for the line `Editor is now accessible` in the start log, because `/healthz` already answers while the database is still being set up, before n8n prints its version (seen in the rehearsal, `results/rehearsal/blocks.md`). What each variable is for: `evidence/pairing_fix/env.md`. There is no `--restart`, so the container does not come back after a reboot. The port is published on `127.0.0.1` only.
+The last line must print `Version: 3.6.5`. The loop tries up to 180 times, with a 1-second pause after each try that fails, until the start log has the line `Editor is now accessible` and `/healthz` answers; if the 180 tries run out first, the block prints a message on the error output and ends with exit code 1. The loop waits for the log line as well because, in the rehearsal, `/healthz` already answered while the database was still being set up, before n8n printed its version (`results/rehearsal/blocks.md`). What each variable is for: `evidence/pairing_fix/env.md`. There is no `--restart`, so the container does not come back after a reboot. The port is published on `127.0.0.1` only.
 
 ## 3. Owner account and API key
 
@@ -115,7 +122,7 @@ python3 evidence/pairing_fix/pf_n8n.py run --label A --workflow after \
 python3 evidence/pairing_fix/compare.py scenario "$PF_OUT/A" --scenario evidence/pairing_fix/scenarios/A.json
 ```
 
-The block must end with exit code 0 (`compare.py` prints `result: PASS`). `run` empties `demo_drafts`, `demo_run_log` and `demo_inbox`, adds the scenario's emails to `demo_inbox`, starts 1 manual execution from `Run Triage`, waits for it, and saves the 3 tables before and after, the fake model's requests, and from the execution record its status, the run id `Start Run` put out, the email each run of `Pre-check` received and the runs per node. `compare.py` needs no n8n: it reads only these files; what it checks is listed at the top of `compare.py`.
+The block must end with exit code 0 (`compare.py` prints `result: PASS`). `run` empties `demo_drafts`, `demo_run_log` and `demo_inbox`, adds the scenario's emails to `demo_inbox`, starts 1 manual execution from `Run Triage`, waits for it, and saves the 3 tables before and after, the fake model's requests, and from the execution record its status, the run id `Start Run` put out, the email each run of `Pre-check` received and the runs per node. `compare.py` needs no n8n: here it reads these saved files and files of this repository (the scenario file, the answer table `answers_4.json`, `data/demo_orders.csv`, `data/demo_faq.csv` and `workflows/01_triage_and_draft.json`); what it checks is listed at the top of `compare.py`.
 
 The other checks of the January 1, 2027 run. Scenarios B, C and D on the same version:
 
@@ -144,7 +151,7 @@ python3 evidence/pairing_fix/compare.py pf4 "$PF_OUT/before20" "$PF_OUT/after20"
 
 Both blocks must end with exit code 0. Scenario A run on the version before the fix exits 1 and shows the mix-up (`results/R1/compare_output.txt`; no block here runs it, and the rehearsal below did not).
 
-Self-test of the judging script, on the saved results of the January 1, 2027 run (no n8n needed): `python3 evidence/pairing_fix/make_bad_samples.py` (exit 0: every unbroken run passes and every broken sample fails).
+Self-test of the judging script, on the saved results of the January 1, 2027 run (no n8n needed): `python3 evidence/pairing_fix/make_bad_samples.py` (exit 0: each of its cases ended with the exit code expected for it).
 
 ## 7. Clean up
 
@@ -160,6 +167,8 @@ Deleting the volume deletes the temporary n8n with its executions; save what you
 
 ## Rehearsal (January 1, 2027)
 
-All 9 blocks above were run as written on January 1, 2027 between 14:18 and 14:22 UTC, with a new `PF_STATE` while the old state file `.local/pairing_fix/state.json` stayed in place. In order (`results/rehearsal/blocks.md`): block 9 deleted the instance of the earlier run (exit code 0); block 1 ended with exit code 0; block 2 ended with exit code 1, because `/healthz` answered before n8n had finished setting up its database, so the version line was not in the log yet. Its wait loop was then changed to wait for `Editor is now accessible` as well (the block as it stands now), block 9 removed the half-started container and volume (exit code 0), and the rehearsal started again from block 1: from then on blocks 1 to 8 each ended with exit code 0. Scenario A passed (`compare.py ... --scenario evidence/pairing_fix/scenarios/A.json`, exit 0), and so did B, C, D and the 20 emails before and after. Afterwards block 1 was run once more and refused the existing state file (exit code 1, as step 1 says). Each step, exit code and output: `results/rehearsal/blocks.md`; the executions: `runs.md`, last section.
+The blocks above were run on January 1, 2027 between 14:18 and 14:22 UTC, with a new `PF_STATE` while the old state file `.local/pairing_fix/state.json` stayed in place. Blocks 1 and 3 to 9 ran as they stand now; block 2 ran in 2 earlier versions, which differ from the block above only in the lines after the `docker run` command. In order (`results/rehearsal/blocks.md`): block 9 deleted the instance of the earlier run (exit code 0); block 1 ended with exit code 0; block 2, in its first version, ended with exit code 1, because `/healthz` answered before n8n had finished setting up its database, so the version line was not in the log yet. Its wait loop was then changed to wait for `Editor is now accessible` as well, block 9 removed the half-started container and volume (exit code 0), and the rehearsal started again from block 1: from then on blocks 1 to 8 each ended with exit code 0. Scenario A passed (`compare.py ... --scenario evidence/pairing_fix/scenarios/A.json`, exit 0), and so did B, C, D and the 20 emails before and after. Afterwards block 1 was run once more and refused the existing state file (exit code 1, as step 1 says). Each step, exit code and output: `results/rehearsal/blocks.md`; the executions: `runs.md`, last section.
 
-Not rehearsed as written: scenario A on the version before the fix (see step 6); block 1 refusing a port in use; block 9 at the end (the rehearsal instance was left running).
+After the rehearsal, the end of block 2 was changed once more (review round 2): when the 180 tries run out, the block prints a message and ends with exit code 1, where before it went on to the version line. Block 2 as it stands now was not run on a container. It was checked with `python3 evidence/pairing_fix/rerun_blocks.py check` (`zsh -n`) and with `python3 evidence/pairing_fix/test_rerun_wait.py`, which runs the block with stand-ins for `docker`, `curl` and `sleep` (4 cases, `results/rerun_wait_test.txt`).
+
+Not rehearsed as written: scenario A on the version before the fix (see step 6); block 1 refusing a port in use; block 9 at the end (the rehearsal instance was left running); block 2 as it stands now (see above).
