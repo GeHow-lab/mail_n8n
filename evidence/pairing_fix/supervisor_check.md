@@ -242,3 +242,31 @@ R1 到 R7 的 `run.json` 和 `f7103be` 相比只多了 `start_run_id`、`rounds`
   - `RERUN.md` 的 Rehearsal 一节写的"演练没有照原样跑最后的清理"仍然是对的：这一次是监工在合并以后跑的，不是演练的一部分。
 - 监工对 docker 做过的写操作只有这一次删除。整个任务里监工对临时 n8n 发过的写请求只有第 10.4 节记的那一次被拒绝的空 POST。
 - 没有做的：没有推送；没有动用户现有的 n8n；没有连真模型；没有调 n8n、Upwork、Gmail 的连接器。
+
+## 13. 推送（2027-01-01 15:51 UTC）和用户当天定的几件
+
+### 13.1 推送之前查的（都在 main `af358e0` 上，`af358e0` 提交之后、15:46 UTC 之前做的）
+
+- 提交身份：`git log main --format='%an <%ae> | %cn <%ce>' | sort -u` 只有 1 行，名字是 `Portfolio Author`，邮箱和仓库设置里的 `user.email` 相同。
+- `.local/prepub/rewrite2.py … --verify` 退出 0：306 个提交，身份和时区有出入的 0 个。
+- `python3 scripts/check_redlines.py . --range main --strict-history` 退出 0。
+- 时区：306 个提交的作者时间和提交时间都是 `+0000`。
+- `origin/main`（`3f8fbcb`）是 main 的祖先；要推的是 21 个提交，和 `3f8fbcb` 比动了 154 个文件（新加 145 个，改 9 个，删 0 个）。
+- 这 21 个提交新加的行和提交说明，监工另外扫了一遍：密钥、令牌、带密码的网址、webhook 或表单的网址、不是本机的网址 0 处；文件里的邮箱域名只有 example.com、example.net、example.org，提交说明里只有末尾署名行那一个；本机的用户目录路径和姓名 0 处。4 个测试副本的 JSON（`test_copies/` 下 2 个，`results/rehearsal/` 下 2 个）里按名字引用了假凭证 `Fake Anthropic (pairing test)`，没有凭证编号，没有密钥。
+- 预演：`git push --dry-run origin main` 退出 0，只有 1 行 `3f8fbcb..af358e0  main -> main`。预演以后读回，公开仓库的 main 仍是 `3f8fbcb`。
+
+### 13.2 用户的话和推送
+
+- 监工把上面 21 个提交和 154 个文件列给了用户。用户 2027-01-01 回复："可以推送。只跑 git push origin main，只推到 af358e0 为止的这 21 个提交。推之前再确认一次 main 还是 af358e0，不是就先停下告诉我。推完核对公开仓库的 main 是不是 af358e0，告诉我。"
+- 15:51:13 UTC 推之前再看了一次：本机 main 和 `fix-pairing` 都是 `af358e0`，两个工作目录都是干净的；`git ls-remote origin` 读到公开仓库的 main 是 `3f8fbcb`，只有 `HEAD` 和 `refs/heads/main` 两个引用；要推的是 21 个提交。
+- 15:51:18 到 15:51:24 UTC：`git push origin main`，退出 0，输出 1 行 `3f8fbcb..af358e0  main -> main`。只跑了这一条，没有推别的引用。
+- 推完读回：`git ls-remote origin` 的 `HEAD` 和 `refs/heads/main` 都是 `af358e0`（整个哈希和本机的相同）；`git fetch origin` 以后 `origin/main` 和本机 main 相同，谁也不比谁多。托管平台的公开接口读到：仓库是公开的，默认分支 main，分支只有 main 1 个；main 上最新的 21 个提交的哈希和本机 `git rev-list -21 main` 逐个相同；最新 30 个提交显示的作者账号只有 1 个，是仓库所有者，作者名都是 `Portfolio Author`。读平台接口的第一次请求断了一次（EOF），重试读到的。
+- 这之后的提交（本节所在的这一个起）只改记录文档，照 D-033 查过直接推。
+
+### 13.3 用户 2027-01-01 定的几件（D-035）
+
+- `01` 里三张便签和 `docs/contract.md` 第 19 行最后一句的旧说法：这次不改，下次动 `01` 时一起改，再重跑一次。
+- 用户现有 n8n 里的 `01`：先不换，记明它是修之前的版本。监工整个任务里没有连过用户现有的 n8n，这一句没有读回核过。
+- `results/bad_samples/` 下 5 个旧样本文件夹：留着，不删。
+- 审查三轮只管这一次；以后两轮不过就停下来问用户。
+- D-034：用户说推送以后再看。
