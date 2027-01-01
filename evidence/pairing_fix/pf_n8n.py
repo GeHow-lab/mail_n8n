@@ -9,6 +9,7 @@ usage (from the repo root; Python 3.9, standard library; docker CLI for the fake
   python3 evidence/pairing_fix/pf_n8n.py readback --label before|after --copy <test copy json> --report <md file>
   python3 evidence/pairing_fix/pf_n8n.py run --label R1 --workflow before|after --emails <scenario json> --out <dir>
   python3 evidence/pairing_fix/pf_n8n.py table-counts
+  python3 evidence/pairing_fix/pf_n8n.py backfill-run-facts --record R1 --run-json <run.json>
 
 Settings come from the environment, never from this file:
   N8N_URL               base address of the temporary n8n, for example http://127.0.0.1:<port>
@@ -36,7 +37,11 @@ What each command writes:
                     demo_orders (30 rows) and demo_faq (12 rows), saves the 3 written tables, starts 1 manual
                     execution (from the trigger Run Triage), waits for it, saves the 3 tables again, the fake
                     model's request lines of this execution and the number of runs of each node. The raw execution
-                    record goes to .local/pairing_fix/executions/ (not the repository).
+                    record goes to executions/ next to the PF_STATE file (not the repository). run.json also gets
+                    start_run_id and rounds (see run_facts).
+  backfill-run-facts  reads 1 raw execution record saved by run (executions/<record>.json next to PF_STATE) and adds
+                    start_run_id and rounds to an existing run.json, right after execution_error; no other key
+                    changes. Reads only local files; does not connect to n8n.
 """
 import argparse
 import csv
@@ -331,6 +336,56 @@ def snapshot(n, tables):
     return {name: strip(n.rows(tables[name]["id"])) for name in WRITTEN}
 
 
+def run_facts(full):
+    """2 facts from 1 raw execution record, used by run and by backfill-run-facts (the same code):
+    start_run_id: the run id in the 1 item that the 1 run of Start Run put out (None if that is not so);
+    rounds: for each run of Pre-check, in run order, the email_id of the item it received, read through the run's
+    source (the node, run and output it came from); a list of ids if a run received more or fewer than 1 item."""
+    rd = ((full.get("data") or {}).get("resultData") or {}).get("runData") or {}
+
+    def out_items(node, run_index, output):
+        runs = rd.get(node) or []
+        if run_index is None or run_index >= len(runs):
+            return []
+        main = ((runs[run_index].get("data") or {}).get("main") or [])
+        return (main[output] if output is not None and output < len(main) else None) or []
+
+    start = out_items("Start Run", 0, 0) if len(rd.get("Start Run") or []) == 1 else []
+    start_run_id = start[0]["json"].get("run_id") if len(start) == 1 else None
+    rounds = []
+    for run in rd.get("Pre-check") or []:
+        src = (run.get("source") or [None])[0] or {}
+        items = out_items(src.get("previousNode"), src.get("previousNodeRun"), src.get("previousNodeOutput"))
+        ids = [i["json"].get("email_id") for i in items]
+        rounds.append(ids[0] if len(ids) == 1 else ids)
+    return {"start_run_id": start_run_id, "rounds": rounds}
+
+
+def with_facts(meta, facts):
+    """meta with start_run_id and rounds put right after execution_error, other keys in their order"""
+    out = {}
+    for k, v in meta.items():
+        if k in facts:
+            continue
+        out[k] = v
+        if k == "execution_error":
+            out.update(facts)
+    return out
+
+
+def cmd_backfill_run_facts(a):
+    path = os.path.join(LOCAL_DIR, "executions", a.record + ".json")
+    full = json.load(open(path, encoding="utf-8"))
+    meta = json.load(open(a.run_json, encoding="utf-8"))
+    if "execution_error" not in meta:
+        sys.exit("%s has no execution_error key to put the facts after" % a.run_json)
+    if meta.get("record_key") != a.record:
+        sys.exit("%s is the run.json of %s, not of %s" % (a.run_json, meta.get("record_key"), a.record))
+    meta = with_facts(meta, run_facts(full))
+    json.dump(meta, open(a.run_json, "w", encoding="utf-8"), indent=2)
+    print("%s: start_run_id %s, rounds %s" % (a.record, "set" if meta["start_run_id"] else "MISSING", meta["rounds"]))
+
+
 def cmd_run(a):
     n = N8n()
     st = load_state()
@@ -395,6 +450,7 @@ def cmd_run(a):
         "execution_started_at": full.get("startedAt"),
         "execution_stopped_at": full.get("stoppedAt"),
         "execution_error": (err or {}).get("message") if err else None,
+        **run_facts(full),
         "node_runs": {k2: len(v) for k2, v in sorted(run_data.items())},
         "rows_after": {k2: len(v) for k2, v in after.items()},
         "fake_model_requests": len(lines),
@@ -421,10 +477,13 @@ def main():
     q.add_argument("--workflow", required=True, choices=["before", "after"])
     q.add_argument("--emails", required=True)
     q.add_argument("--out", required=True)
+    q = sub.add_parser("backfill-run-facts")
+    q.add_argument("--record", required=True)
+    q.add_argument("--run-json", required=True)
     a = p.parse_args()
     return {"setup-tables": cmd_setup_tables, "table-counts": cmd_table_counts, "credential": cmd_credential,
             "fake-model-start": cmd_fake_model_start, "import": cmd_import, "readback": cmd_readback,
-            "run": cmd_run}[a.cmd](a) or 0
+            "run": cmd_run, "backfill-run-facts": cmd_backfill_run_facts}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

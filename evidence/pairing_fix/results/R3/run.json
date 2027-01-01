@@ -15,6 +15,13 @@
   "execution_started_at": "2027-01-01T12:52:22.743Z",
   "execution_stopped_at": "2027-01-01T12:52:22.972Z",
   "execution_error": null,
+  "start_run_id": "R-20270101T125222Z-a2644484",
+  "rounds": [
+    "Z-2",
+    "Z-1",
+    "Z-3",
+    "Z-4"
+  ],
   "node_runs": {
     "Agent Result": 3,
     "All Done": 1,

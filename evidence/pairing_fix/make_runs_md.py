@@ -6,7 +6,9 @@ usage: python3 evidence/pairing_fix/make_runs_md.py [--check]   (from the repo r
 Reads every results/*/run.json and results/debug/*/run.json (written by pf_n8n.py run) and
 results/debug/*/attempt.json (an attempt that started no execution), sorts them by start time, numbers them #1,
 #2, ... and writes 1 row each: time, version, emails, purpose, execution status, the judging result (the last line
-of compare_output.txt where there is one) and the number of runs of each node. With --check it writes nothing and
+of compare_output.txt where there is one) and the number of runs of each node. A second section lists the
+executions of the rehearsal of RERUN.md (results/rehearsal/*/run.json, with results/rehearsal/attempts.md for
+attempts that started no execution), which are not counted for PF-1 to PF-4. With --check it writes nothing and
 exits 1 if runs.md differs.
 """
 import glob
@@ -65,12 +67,43 @@ def main():
                sum(1 for r in rows if r[5] == "no execution")),
             "PF-4 judging of R6 against R7: `results/PF4/compare_output.txt`.",
             "",
+            "After the review of round 1 (`brief_rework1.md` section 2.1), `start_run_id` and `rounds` were added to "
+            "the `run.json` of R1 to R7 with `pf_n8n.py backfill-run-facts`, from the raw execution records kept in "
+            "`.local/pairing_fix/executions/`, with the same code (`run_facts`) that `pf_n8n.py run` now uses; no "
+            "other key changed and nothing was run again. debug1's `run.json` was not changed; its "
+            "`compare_output.txt` is from the earlier `compare.py`, and the current one was not run on it. The "
+            "`compare_output.txt` of R1 to R5 and `results/PF4/` were written again with the current `compare.py` "
+            "(`make_compare_outputs.py`).",
+            "",
             "Not in the table because they reached neither n8n nor docker: at about 12:52 UTC, before #4, a shell loop "
             "passed an empty scenario name to `pf_n8n.py run` 4 times (for R2 to R5); each time the script stopped "
             "when it could not open `scenarios/.json`, before its first request to n8n, so no table was touched and "
             "no execution was started (the local operations log has no entry for them; when the instance's executions "
             "were listed at about 12:53 UTC, after #8, there were 7: #1 to #7). R2 to R5 were then started with the "
             "right names."]
+    reh = []
+    for f in glob.glob(os.path.join(HERE, "results", "rehearsal", "*", "run.json")):
+        m = json.load(open(f, encoding="utf-8"))
+        d = os.path.dirname(f)
+        runs = m.get("node_runs")
+        reh.append((m["started_utc"], m["label"], m["workflow"],
+                    EMAILS.get(os.path.basename(m["emails_file"]), m["emails_file"]),
+                    m.get("execution_status") or "no execution", verdict(d),
+                    ", ".join("%s %d" % kv for kv in sorted(runs.items())) if runs else "-", os.path.relpath(d, HERE)))
+    if reh:
+        reh.sort()
+        out += ["", "## Rehearsal of RERUN.md (not counted for PF-1 to PF-4)", "",
+                "Executions in the rebuilt temporary n8n, started by the blocks of `RERUN.md` (`brief_rework1.md` "
+                "section 3.2); what was deleted and created is in `writes.md`, the blocks and their exit codes in "
+                "`results/rehearsal/blocks.md`. Execution ids are in `.local/pairing_fix/supervisor_read.md` only.", "",
+                "| # | started (UTC) | label | version | emails | execution | judging (`compare.py`) | runs per node | files |",
+                "|---|---|---|---|---|---|---|---|---|"]
+        for i, r in enumerate(reh, 1):
+            out.append("| H%d | %s | %s | %s | %s | %s | %s | %s | `%s` |" % ((i,) + r))
+        att = os.path.join(HERE, "results", "rehearsal", "attempts.md")
+        out += ["", "Rehearsal executions started: %d." % len(reh)]
+        if os.path.exists(att):
+            out += ["Attempts that started no execution: see `results/rehearsal/attempts.md`."]
     text = "\n".join(out) + "\n"
     path = os.path.join(HERE, "runs.md")
     if "--check" in sys.argv[1:]:

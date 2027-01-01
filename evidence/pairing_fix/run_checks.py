@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run the delivery checks of brief.md section 10 one by one and write evidence/pairing_fix/checks.md.
+"""Run the delivery checks of brief.md section 10 (and, since rework 1, brief_rework1.md section 5.4) one by one
+and write evidence/pairing_fix/checks.md.
 
 Each check runs as its own process from the repo root; for each, checks.md gets the command, the exit code
 and the last lines of its output (stdout and stderr together). Nothing is stopped early: every check runs,
@@ -33,8 +34,10 @@ CHECKS = [
     ('files of this fix that are made by scripts', [PY, 'evidence/pairing_fix/make_inputs.py', '--check'], 0, 3),
     ('files of this fix that are made by scripts', [PY, 'evidence/pairing_fix/make_runs_md.py', '--check'], 0, 2),
     ('files of this fix that are made by scripts', [PY, 'evidence/pairing_fix/node_items.py', '--check'], 0, 2),
+    ('files of this fix that are made by scripts', [PY, 'evidence/pairing_fix/make_compare_outputs.py', '--check'], 0, 7),
     ('self-tests', [PY, 'evidence/pairing_fix/make_bad_samples.py'], 0, 3),
     ('self-tests', [PY, 'evidence/pairing_fix/test_check_part2.py'], 0, 1),
+    ('self-tests', [PY, 'evidence/pairing_fix/rerun_blocks.py', 'check'], 0, 11),
     ('red lines, after git add', [PY, 'scripts/check_redlines.py', '.'], 0, 3),
     ('red lines, after git add', [PY, 'scripts/check_redlines.py', '.', '--range', 'main..HEAD'], 0, 3),
 ]
