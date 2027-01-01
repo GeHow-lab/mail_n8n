@@ -1,6 +1,6 @@
 # Checks before the commit (pairing_fix)
 
-Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T14:24:52Z (UTC), with `HEAD` at `e556491` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
+Made by `evidence/pairing_fix/run_checks.py`, started 2027-01-01T14:37:34Z (UTC), with `HEAD` at `722bd1f` and the files of the fix added to the index (`git add`). Each check ran as its own process from the repo root; the table gives its exit code, and the sections below the last lines it printed.
 
 | # | group | command | expected | exit code |
 |---|---|---|---|---|
@@ -151,7 +151,7 @@ Exit code 0. Last 3 line(s):
 ```
 === P3_both_lose_E-005: python3 evidence/pairing_fix/compare.py pf4 <tmp>/P3_R6 <tmp>/P3_R7
 exit code: 1 (expected 1): as expected
-cases: 25; not as expected: 0
+cases: 27; not as expected: 0
 ```
 
 ### 14. `python3 evidence/pairing_fix/test_check_part2.py`
@@ -185,7 +185,7 @@ Exit code 0. Last 3 line(s):
 
 ```
 模式：默认（暂存区 + 未暂存改动 + 未跟踪新文件 + HEAD 全部提交的提交记录）
-检查了 504 份文件（其中含工作流的 8 份）、293 个提交的提交记录，白名单 ID 25 个，违规 0 条
+检查了 505 份文件（其中含工作流的 8 份）、295 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```
 
@@ -194,7 +194,7 @@ Exit code 0. Last 3 line(s):
 Exit code 0. Last 3 line(s):
 
 ```
-模式：提交范围 main..HEAD（8 个提交，整棵树共 3500 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
-检查了 506 份文件（其中含工作流的 7 份）、8 个提交的提交记录，白名单 ID 25 个，违规 0 条
+模式：提交范围 main..HEAD（10 个提交，整棵树共 4509 个文件条目，同一路径同一内容只查一次；不在任何提交里的文件内容 0 份）
+检查了 548 份文件（其中含工作流的 9 份）、10 个提交的提交记录，白名单 ID 25 个，违规 0 条
 结论：通过
 ```

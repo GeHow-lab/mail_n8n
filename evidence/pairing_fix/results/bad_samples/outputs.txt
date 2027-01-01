@@ -100,7 +100,7 @@ PROBLEM Z-4: 0 draft rows, expected 1
 PROBLEM Z-4: 0 log rows, expected 1
 PROBLEM Z-4 inbox: status pending, run_id ''; expected processed with this run's run_id
 problems: 17; result: FAIL
-exit code: 1 (expected 1); problem lines with a tag of checks 1, 2, 3, 5, 6 of brief_rework1.md section 2.2: 0: as expected
+exit code: 1 (expected 1); problem lines with one of the tags [run-status], [rounds], [before-inbox], [inbox-columns], [node-runs], [row-columns]: 0: as expected
 
 === draft_email_id_swapped: python3 evidence/pairing_fix/compare.py scenario <tmp>/draft_email_id_swapped --scenario evidence/pairing_fix/scenarios/A.json
 run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
@@ -346,6 +346,42 @@ PROBLEM [node-runs] search_faq ran 0 time(s), expected 2
 problems: 1; result: FAIL
 exit code: 1 (expected 1): as expected
 
+=== X1_draft_extra_column: python3 evidence/pairing_fix/compare.py scenario <tmp>/X1_draft_extra_column --scenario evidence/pairing_fix/scenarios/A.json
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2 | content of Z-2 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM [row-columns] Z-3 draft: columns ['created_at', 'draft_body', 'draft_id', 'draft_subject', 'email_id', 'extra_col', 'reason', 'review_note', 'reviewed_at', 'route', 'run_id', 'status'], expected ['created_at', 'draft_body', 'draft_id', 'draft_subject', 'email_id', 'reason', 'review_note', 'reviewed_at', 'route', 'run_id', 'status']
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
+=== X2_log_extra_column: python3 evidence/pairing_fix/compare.py scenario <tmp>/X2_log_extra_column --scenario evidence/pairing_fix/scenarios/A.json
+run R2, scenario A, order Z-1 Z-2 Z-3 Z-4
+| email | draft rows: whose content | log rows: whose content | demo_inbox |
+|---|---|---|---|
+| Z-1 | content of Z-1 | content of Z-1 | processed |
+| Z-2 | content of Z-2 | content of Z-2 | processed |
+| Z-3 | content of Z-3 | content of Z-3 | processed |
+| Z-4 | content of Z-4 | content of Z-4 | processed |
+fake model requests: 6
+  Z-1: no request
+  Z-2: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "shipping"}}]; round 2 final
+  Z-3: round 1 tool_call [{"tool": "lookup_order", "input": {"order_id": "ORD-10412"}}]; round 2 final
+  Z-4: round 1 tool_call [{"tool": "search_faq", "input": {"topic": "returns"}}]; round 2 final
+rows: demo_drafts 4, demo_run_log 4, demo_inbox 4 (scenario emails: 4)
+PROBLEM [row-columns] Z-3 log: columns ['decision', 'draft_id', 'duration_ms', 'email_id', 'error_message', 'event', 'extra_col', 'logged_at', 'model', 'note', 'reason', 'route', 'run_id', 'status', 'tool_calls', 'tools_used'], expected ['decision', 'draft_id', 'duration_ms', 'email_id', 'error_message', 'event', 'logged_at', 'model', 'note', 'reason', 'route', 'run_id', 'status', 'tool_calls', 'tools_used']
+problems: 1; result: FAIL
+exit code: 1 (expected 1): as expected
+
 === S4_R3_as_A: python3 evidence/pairing_fix/compare.py scenario <tmp>/S4_R3_as_A --scenario evidence/pairing_fix/scenarios/A.json
 run R3, scenario A, order Z-1 Z-2 Z-3 Z-4
 | email | draft rows: whose content | log rows: whose content | demo_inbox |
@@ -441,4 +477,4 @@ PROBLEM second run: demo_inbox has 19 rows; each of the 20 email ids once: no
 problems: 6; result: FAIL
 exit code: 1 (expected 1): as expected
 
-cases: 25; not as expected: 0
+cases: 27; not as expected: 0

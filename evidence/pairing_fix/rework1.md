@@ -47,7 +47,7 @@
   - `compare.py scenario`：`[run-id]` 一项，`start_run_id` 不能缺、不能空，草稿行和日志行的 `run_id` 要等于它、`draft_id` 要以它开头，收件行的 `run_id` 也要等于它；`[inbox-columns]` 一项，收件行的列集合要和场景文件那一行一样。
   - 合同第 11 节 "The test"（第 510 行）照脚本实际查的改写（第 2.5 节）。
 - 坏样本（`make_bad_samples.py`，`results/bad_samples/outputs.txt`）：S1 批次号全换成空（退出 1，`[run-id]`）、S2 整批换成别的非空批次号（退出 1，`[run-id]`）、S3 收件行删掉 `subject` 列（退出 1，`[inbox-columns]`）；R2 到 R5 各对自己的场景退出 0。
-- 检查：`make_bad_samples.py` 0（25 个情况，0 个不符合预期），`make_compare_outputs.py --check` 0。
+- 检查：`make_bad_samples.py` 0（25 个情况，0 个不符合预期；补充以后 27 个，见第 7 节），`make_compare_outputs.py --check` 0。
 
 ### P0-4（`env.md` 说每次都跑了两种工具）
 
@@ -128,7 +128,7 @@
 - 第 1 句 "4 nodes"：`check_pf5.py`，`.item` 在 4 个节点里（1、1、10、1 处）。对得上。
 - 第 2 句 "4 fake emails"、"the 1st email"、"4000 characters"、"each of the 3 emails after it"：`scenarios/A.json`；`Pre-check` 的代码；`results/R1/compare_output.txt` 第 8 到 11 行（Z-2、Z-3、Z-4 第 1 轮都是工具调用）。对得上。
 - 第 3 句 "the 3rd and the 4th"、"the 2nd and ... the 3rd"：`results/node_items.md` 第 2 节第 3、4 轮。对得上。
-- 第 4 句 "all 4 rounds"、第 5 句 "the 1st, 2nd and 4th email"、"the 3rd email"：P0-1 改的，对得上。
+- 第 4 句 "all 4 rounds"、第 5 句 "the 1st, 2nd and 4th email"、"the 3rd email"：P0-1 改的，对得上。第 4 句后半 "wrote the wrong id with it" 单看读成四轮都写错，这里当时没看出来，补充里改了（第 7 节第 1 条）。
 - 第 6 句 "2 drafts and 2 log rows"：`results/R1/compare_output.txt` 第 3 到 7 行。对得上。
 - 第 7 句 "did not run in R1 or in any other run of these tests"：debug1、R1 到 R7 八次里都是 "not run"（`results/node_items.md` 第 1 节）。演练的执行也核了，见第 5 节。
 - 第 8 句 "was not tried"、"n8n 3.5.8"：P0-5，对得上。
@@ -175,7 +175,7 @@
 - 第 59 行 "all Code nodes of `01` are JavaScript"：`01` 的 5 个 Code 节点都没写 `language`，用默认的 JavaScript。对得上。
 
 **`acceptance.md`**：
-- 第 9 行 "这个文件里的数字都指向别的文件"：这一轮加的数字（25 个情况、4 个情况、20 行、E-005）都写了出处（`results/bad_samples/outputs.txt`、`results/check_part2_negative.txt`、`compare.py`）。对得上。
+- 第 9 行 "这个文件里的数字都指向别的文件"：这一轮加的数字（25 个情况，补充以后 27 个；4 个情况、20 行、E-005）都写了出处（`results/bad_samples/outputs.txt`、`results/check_part2_negative.txt`、`compare.py`）。对得上。
 - 第 17 到 22 行 PF-2、PF-3、PF-4、PF-7：这一轮改的，对到 `checks.md`、`results/`。
 - 第 33 行：P0-1 改的。
 - 第 37 行 "两个工具节点"：`runs.md` 第 10 行。对得上。
@@ -232,3 +232,24 @@
 - 合同第 19 行最后一句 "each note says which nodes to replace" 对 `Note Core` 说得宽了一点（第 4 节）。`Note Core` 里 "Swapping the input or the output does not change this segment."、`Note Log` 里 "does not change this segment as long as Start Run is kept right after the trigger and the new output step keeps the item link back to Triage Result" 也和 P0-2 说的同一类问题：便签在 `workflows/` 里，这一轮一个字节都不能改，README 第 196 行已经写了便签没改。要不要改，请监工定。
 - debug1 的 `run.json` 没有补 `start_run_id`、`rounds`（返工说明第 2.1 节说不补）。
 - `results/bad_samples/` 下 `d06257d` 的 5 个样本文件夹留着，没删（删文件要先问）；现在的脚本不读不写它们。
+
+## 7. 补充（`brief_rework1b.md`，监工抽查返工 1 以后的三处）
+
+开始 2027-01-01T14:33:49Z，结束 2027-01-01T14:37:34Z（都是 `date -u`，结束是提交之前取的）。这一轮没有动 docker 和 n8n，演练实例没碰，没有重跑任何执行，`workflows/` 没改。
+
+1. **README 第 196 行第 4 句。**
+   - 原来："`Write Log` read the current round's `Triage Result` in all 4 rounds (each time it wrote the reason of the current email, not the one of the round before) and wrote the wrong id with it."
+   - 现在："`Write Log` read the current round's `Triage Result` in all 4 rounds (each time it wrote the reason of the current email, not the one of the round before); the id it wrote with it was right in the rounds of the 1st and the 2nd email, and wrong in the rounds of the 3rd and the 4th, where that result already carried the wrong id."
+   - 依据：`results/node_items.md` 第 2 节的表，`Write Log` 每轮写的 email_id：第 1 轮 Z-1、第 2 轮 Z-2（对），第 3 轮 Z-2、第 4 轮 Z-3（错），和本轮 `Triage Result` 的 email_id 一样。
+   - 同步：`evidence/S6/readme_numbers.md` 那一行（原文换成新的一行，出处补了这几个序数）；`readme_changes.md` 第 4 节 5a 的句子和依据；本文件第 4 节第 196 行第 4 句那一条。
+   - 检查：`check_readme.py` 0。
+2. **`RERUN.md` 的 Rehearsal 一段。** 去掉了 "Every block ended with exit code 0"，照 `results/rehearsal/blocks.md` 的顺序写：第 9 块删旧实例（0）、第 1 块（0）、第 2 块（1，原因）、改等待循环、第 9 块删起了一半的容器和数据卷（0）、从第 1 块重来以后第 1 到 8 块都是 0、场景 A 到 D 和 20 封都通过，最后第 1 块再跑一次拒绝已有的状态文件（1）。`acceptance.md` PF-7 那一行照同样的意思改了，原来的说法标在旁边。检查：`rerun_blocks.py check` 0（9 块，`zsh -n` 都是 0）。
+3. **`compare.py scenario` 查草稿行、日志行的列。**
+   - 新加 `[row-columns]`：每封邮件的草稿行、日志行，列的集合要正好等于这张表的列（`DRAFT_COLUMNS` 是合同第 6.5 节的 11 列，`LOG_COLUMNS` 是合同第 4 节的 15 列；和 `pf_n8n.py` 的 `TABLES` 里这两张表的列逐个相同，用 Python 比过）。多一列、少一列都报。`compare.py` 开头的说明加了一行；合同第 11 节没改（补充第 3 节说不用加话）。
+   - `make_bad_samples.py` 加了 X1（R2 里 Z-3 的草稿行多一列 `extra_col`）、X2（R2 里 Z-3 的日志行多一列 `extra_col`），两份都退出 1，问题行都是 `[row-columns]`。R1 对照要求没有以新标记开头的问题行，`[row-columns]` 加进了这个名单（R1 仍是 0 行）。一共 27 个情况，0 个不符合预期；原来 25 个的输出和补充之前逐行相同，只有 R1 对照那一行的说明文字和最后的总数变了。
+   - 重出：`results/R1/` 到 `R5/`、`results/PF4/` 的 `compare_output.txt`（`make_compare_outputs.py`）和 `results/rehearsal/` 的 5 个 `compare_output.txt`，内容都和补充之前逐字节相同（`git status` 里没有变化），退出码照旧（R1 是 1，别的是 0）。
+   - `readme_changes.md` 第 6 节第 9、10 句依据里引的 `compare.py` 行号，因为加了几行，改成现在的行号；`acceptance.md` 第 0 节第 1、2 点的 "25 个情况" 改成 27 个，并写了新加的一项。
+   - 检查：`make_bad_samples.py` 0，`make_compare_outputs.py --check` 0。
+4. 合同第 19 行最后一句和三张便签：照补充第 4 节，这次不改，监工交给用户定。`results/bad_samples/` 下 `d06257d` 的 5 个样本文件夹留着。
+
+退出码（返工说明 1 第 5 节第 3 点那一串，补充改完以后跑的，`checks.md` 是同一次的结果）：`check_pf5.py` 0；`check_redlines.py` 默认模式 0、`--range main..HEAD` 0；`check_readme.py` 0；`check_data.py` 0；`check_prompt.py` 0；`check_segments.py` 0；`check_scorer.py` 0；`check_review.py` 0；`check_part2_sentences.py` 0；`test_check_part2.py` 0；`make_bad_samples.py` 0；`make_inputs.py --check` 0；`RERUN.md` 各块 `zsh -n`（`rerun_blocks.py check`）0。另外 `make_runs_md.py --check`、`node_items.py --check`、`make_compare_outputs.py --check` 都是 0。

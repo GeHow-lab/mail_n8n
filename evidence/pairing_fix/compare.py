@@ -39,6 +39,8 @@ scenario (PF-2, PF-3; run on R1 it must fail and show what happened, PF-1):
                    draft and log row of the scenario's emails carries it, its draft_id starts with it, and every
                    demo_inbox row of the scenario's emails carries it;
   [inbox-columns]  each demo_inbox row after the run has exactly the columns of its row in the scenario file;
+  [row-columns]    each demo_drafts and demo_run_log row of the scenario's emails has exactly the columns of its
+                   table, no more and no fewer (docs/contract.md sections 6.5 and 4; DRAFT_COLUMNS, LOG_COLUMNS);
   [node-runs]      run.json node_runs of lookup_order, search_faq and Claude Model equal the counts the answer
                    table gives for this scenario (1 run per tool call; 2 model calls for an email with tool calls,
                    1 without, 0 for an email stopped by the pre-check), and requests.jsonl has as many lines as
@@ -68,6 +70,11 @@ ORDER_COLUMNS = ["order_id", "customer_name", "customer_email", "order_date", "s
                  "tracking_number", "shipped_on", "estimated_delivery", "delivered_on"]
 DRAFT_KEYS = ["route", "status", "draft_subject", "draft_body", "reason", "reviewed_at", "review_note"]
 LOG_KEYS = ["event", "route", "tools_used", "reason", "model", "status", "error_message", "decision", "note"]
+# the columns of the 2 tables (docs/contract.md section 6.5 and section 4; the same as pf_n8n.py TABLES)
+DRAFT_COLUMNS = ["draft_id", "run_id", "email_id", "route", "status", "draft_subject", "draft_body", "reason",
+                 "created_at", "reviewed_at", "review_note"]
+LOG_COLUMNS = ["run_id", "logged_at", "event", "email_id", "draft_id", "route", "tools_used", "reason", "model",
+               "duration_ms", "status", "error_message", "decision", "note", "tool_calls"]
 
 
 def load(path):
@@ -241,6 +248,8 @@ def scenario(run_dir, scen_path, answers_path=None):
                 problems.append("[run-id] %s draft: run_id or draft_id does not carry start_run_id" % eid)
             if not r.get("created_at"):
                 problems.append("%s draft: created_at is empty" % eid)
+            if set(r) != set(DRAFT_COLUMNS):
+                problems.append("[row-columns] %s draft: columns %s, expected %s" % (eid, sorted(r), sorted(DRAFT_COLUMNS)))
         for r in ls:
             for k in LOG_KEYS:
                 if r.get(k) != x["log"][k]:
@@ -249,6 +258,8 @@ def scenario(run_dir, scen_path, answers_path=None):
                 problems.append("[run-id] %s log: run_id or draft_id does not carry start_run_id" % eid)
             if not r.get("logged_at"):
                 problems.append("%s log: logged_at is empty" % eid)
+            if set(r) != set(LOG_COLUMNS):
+                problems.append("[row-columns] %s log: columns %s, expected %s" % (eid, sorted(r), sorted(LOG_COLUMNS)))
             if x["precheck"]:
                 if r.get("tool_calls") != "[]":
                     problems.append("%s log: tool_calls is %r, expected []" % (eid, r.get("tool_calls")[:60]))
