@@ -2,7 +2,7 @@
 
 - 执行者：模型 Opus 5.5（`claude-opus-5-5`），推理强度 xhigh（取自派活信息：model=claude-opus-5-5，effort=xhigh）。
 - 开始：2027-01-01T13:52:21Z（`date -u`）。
-- 结束：见第 7 节（演练做完、最后一次提交之前取）。
+- 结束：2027-01-01T14:24:52Z（`date -u`，演练和记录做完、最后一次提交之前取的）。
 - 依据：审查报告 `reviews/pairing_fix_r1.md`（提交 `0e6bdf3`），返工说明 `brief_rework1.md`（提交 `f7103be`）。先读了报告全文，再读返工说明。
 - 这一轮没改 `workflows/`（`check_pf5.py` 退出 0，`git status` 里 `workflows/`、`scripts/`、`data/`、`prompts/`、`reviews/` 没有改动），没有重跑 R1 到 R7，没有连真模型，没有调任何 n8n 连接器的工具。
 
@@ -162,7 +162,7 @@
 
 **`env.md`**：
 - 第 3 行 "between 12:37 and 12:46 UTC"：`writes.md` 的时间。对得上。
-- 第 12 行 "5678 and 5679 were in use by the other 2 containers"：原简报第 4 节写了这两个端口是 `n8n`、`n8n-rehearsal` 的；上一轮我用 `lsof` 看过，但没有把输出留下来，所以这一句只有简报和我的操作作依据，仓库里没有原始输出。这一轮演练前的 `lsof` 输出记在 `results/rehearsal/blocks.md`（第 5 节）。
+- 第 12 行 "5678 and 5679 were in use by the other 2 containers"：原简报第 4 节写了这两个端口是 `n8n`、`n8n-rehearsal` 的；上一轮我用 `lsof` 看过，但没有把输出留下来，所以这一句只有简报和我的操作作依据，仓库里没有原始输出。这一轮演练时第 1 块用 `lsof` 查过新选的端口是空的（`results/rehearsal/blocks.md`），没有查 5678、5679。
 - 第 15 行 "only `docker ps -a` and `docker volume ls` listed them"、"No other container or volume was touched"：上一轮和这一轮我对 `n8n`、`n8n-rehearsal`、`n8n_data`、`n8n_rehearsal` 都只用过这两个列表命令。对得上。
 - 第 19 行 "All of them are on the `docker run` command line; none holds a secret"：`RERUN.md` 第 2 节的命令块和上一轮的命令一样。对得上。
 - 第 37 行 "all exist in 3.6.5"：上一轮在容器里逐个查过。对得上（那个容器在演练里删了，第 5 节；新容器是同一个镜像）。
@@ -187,7 +187,44 @@
 
 ## 5. 重跑说明和从零演练（返工说明第 3 节）
 
-演练在第 1、2、4 节做完、检查都过、提交以后做，结果写在这一节（第二个提交）。
+演练在第 1、2、4 节做完、检查都过、提交（`e556491`）以后做的。每一块的时间、退出码和输出在 `results/rehearsal/blocks.md`，删了什么、建了什么在 `writes.md` 最后一节，执行在 `runs.md` 最后一节（H1 到 H6，不算 PF-1 到 PF-4）。
+
+**删之前核对的三样**（都对，没有停手）：
+- `.local/pairing_fix/executions/` 有 debug1、R1 到 R7 共 8 份原始记录，用 Python 的 `json.load` 都读得出来。
+- 容器名 `n8n-pairing-test`，标签 `purpose=pairing_fix`（`docker inspect`）。
+- 数据卷名 `n8n-pairing-test`，标签 `purpose=pairing_fix`（`docker volume inspect`）。
+
+**做到哪一步、各块的退出码**（每块都是 `rerun_blocks.py run <n>` 从 `RERUN.md` 取出来、用 `zsh -e` 原样跑的；设置值放在 `.local/pairing_fix/rerun-2/settings.env`，用 `PF_SETTINGS` 指过去；端口只绑 127.0.0.1，事先用 `lsof` 查过是空的；`--pull=never`；旧的 `.local/pairing_fix/state.json` 留在原处没动，最后一次改动还是 12:54:23 UTC）：
+
+| 时间（UTC） | 块 | 退出码 |
+|---|---|---|
+| 14:18:39 | 9 清理（删上一轮的实例） | 0 |
+| 14:18:58 | 1 设置 | 0 |
+| 14:18:58 | 2 起 n8n，第 1 次 | **1** |
+| | 改第 2 块（第 1 次修） | `rerun_blocks.py check` 0 |
+| 14:19:45 | 9 清理（删第 1 次起了一半的容器和数据卷） | 0 |
+| 14:19:46 | 1 设置 | 0 |
+| 14:19:46 | 2 起 n8n，第 2 次 | 0（`Version: 3.6.5`） |
+| 14:19:59 | 3 owner 和 API key | 0 |
+| 14:20:05 | 4 建表、凭证、假模型 | 0 |
+| 14:20:13 | 5 测试副本和导入（修之后） | 0 |
+| 14:20:18 | 6 场景 A 跑和比对 | **0**（`compare.py ... --scenario A.json`：problems 0，PASS） |
+| 14:20:26 | 7 场景 B、C、D | 0（三个都 PASS） |
+| 14:20:36 | 8 修之前的副本、20 封修之前和修之后、pf4 | 0（pf4 PASS） |
+| 14:22:02 | 1 设置，再跑一次 | 1（"PF_STATE already exists"，照说明拒绝已有的状态文件） |
+
+- 第 2 块第 1 次失败的原因：n8n 的 `/healthz` 在数据库迁移还没做完的时候就回 200，等待循环 1 秒左右就结束了，这时启动日志里还没有 `Version: 3.6.5`（后来看，它在第 841 行，迁移之后）。修法：等待循环改成等到启动日志里有 `Editor is now accessible`、而且 `/healthz` 回 200，最多 180 秒。只修了 1 次，没有到"修两次还不过"要停手问的地步。
+- 没有给 `pf_n8n.py` 加功能（返工说明第 3.1 节）。演练以后加了两处记录用的东西：`make_runs_md.py` 在 `runs.md` 的演练一节末尾加一行 pf4 的结果；`results/rehearsal/*/compare_output.txt` 是块跑完以后只读保存的文件生成的（命令写在 `blocks.md`）。
+- 比对结果：A、B、C、D 四个 `compare_output.txt` 和 `PF4/compare_output.txt` 都是 exit code 0。6 次执行里 `Agent Error Result` 都没有跑（`run.json` 的 `node_runs`），所以 README 第 196 行第 7 句在演练以后仍然成立。两份测试副本和 `test_copies/` 里的逐字节相同（sha256 一样）。
+- 照原样没有演练到的：修之前的版本跑场景 A 会退出 1 这一句（没有块跑它）；第 1 块"端口被占用"时的拒绝；最后的清理一块（实例留着）。`RERUN.md` 末尾和 `acceptance.md` "没测到" 都写了。
+
+**删了什么、建了什么**：
+- 删：上一轮的实例（容器和数据卷 `n8n-pairing-test`，里面的两个测试副本、7 张表、debug1 和 R1 到 R7 的执行）；第 2 块第 1 次起了一半的容器和数据卷（空的，没有账号和数据）。都是用 `RERUN.md` 第 7 节那一块照原样删的，块里先核对名字和标签。
+- 建：演练实例（容器和数据卷 `n8n-pairing-test`，标签 `purpose=pairing_fix`），里面 1 个 owner 账号（假的 `example.com` 地址）、2 个 API key（脚本用的 16 个权限；监工用的只读 8 个权限，不在 `RERUN.md` 里，试过写会被拒 HTTP 403）、7 张表、1 个凭证、2 个测试副本（没发布、没激活）、6 次执行。现在开着。
+- 本机：`.local/pairing_fix/rerun-2/`（设置文件、状态文件、登录会话、操作记录、原始执行记录、各块的输出）；`.local/pairing_fix/supervisor_read.md` 改成新实例的编号和读法，上一轮的编号留在后面；旧的只读 key 文件挪到 `.local/pairing_fix/superseded/`。
+- 没碰：容器 `n8n`、`n8n-rehearsal`，数据卷 `n8n_data`、`n8n_rehearsal`，别的数据库容器和数据卷，都只按名字列过；没用 prune、pull、build，没建网络。
+
+`env.md` 最后一节分开写了两个实例的异同。
 
 ## 6. 没做的、不确定的
 

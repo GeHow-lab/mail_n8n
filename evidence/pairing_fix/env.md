@@ -1,6 +1,6 @@
 # Environment of the pairing_fix test
 
-Set up on 2027-01-01 between 12:37 and 12:46 UTC by the executor. The writes, in order, are in `writes.md`.
+Set up on 2027-01-01 between 12:37 and 12:46 UTC by the executor. The writes, in order, are in `writes.md`. This first instance ran debug1 and R1 to R7. It was deleted on 2027-01-01 at 14:18:39 UTC, as the first step of the rehearsal of `RERUN.md` in rework 1, and a new instance with the same names was set up from scratch with the blocks of `RERUN.md`: all sections down to "Rehearsal instance" describe the first instance; the last section says what is the same and what differs in the new one.
 
 ## Container, volume, port
 
@@ -57,3 +57,12 @@ Each variable name was looked up in n8n's own configuration code inside this con
 - Reading back: workflows, executions and table rows with the public API and the scripts' API key (`pf_n8n.py`). The raw execution records are in `.local/pairing_fix/executions/` (not in the repository); the supervisor's read-only way is in `.local/pairing_fix/supervisor_read.md`.
 - n8n limits logins to 5 per minute per account (`controllers/auth.controller.js`, `keyedRateLimit`); one attempt at R7 hit that limit before it started an execution (`runs.md` #8). Since then the scripts keep 1 login session in `.local/pairing_fix/`.
 - Notes in the start log that did not affect the test: Python is missing in the image (the Python task runner does not start; all Code nodes of `01` are JavaScript), and the internal task runner mode is marked as deprecated.
+
+## Rehearsal instance (rework 1, running now)
+
+Set up on 2027-01-01 between 14:19:46 and 14:20:13 UTC by the blocks of `RERUN.md` sections 1 to 5, run as written (`results/rehearsal/blocks.md`); the writes are in `writes.md`, section "Rework 1". It ran the 6 rehearsal executions H1 to H6 (`runs.md`, last section), which are not counted for PF-1 to PF-4. It is left running, as `brief_rework1.md` section 3.2 asks.
+
+- The same as the first instance: image `n8nio/n8n:3.6.5` with `--pull=never`; container and volume `n8n-pairing-test` with label `purpose=pairing_fix`, no `--restart`, the volume at `/home/node/.n8n`; the same 17 environment variables (the `docker run` of `RERUN.md` section 2); the port published on `127.0.0.1` only; docker's default bridge; the 7 tables made by `pf_n8n.py setup-tables` from the same CSV files; 1 credential `Fake Anthropic (pairing test)` with a fake key; the fake model inside the container on 127.0.0.1, not published; the 2 test copies byte for byte the ones in `test_copies/` (same sha256, `results/rehearsal/blocks.md`).
+- Different: another free port on 127.0.0.1 and another port for the fake model inside the container (both only in `.local/pairing_fix/rerun-2/`); another owner account (a fake `example.com` address) and new API keys; the scripts' state file is `.local/pairing_fix/rerun-2/state.json`, not `.local/pairing_fix/state.json`.
+- n8n version: block 2 printed `Version: 3.6.5` from the start log. `n8n --version` was not run in this container, and the environment variable names were not looked up again in its code (same image as the first instance).
+- Not done again on this instance: the cell-by-cell check of `demo_orders`, `demo_faq` and `demo_expected` against the CSV files (line 54 above is about the first instance; here block 4 printed the numbers of rows added, 20, 30 and 12). Each execution does count the rows of `demo_orders` (30), `demo_faq` (12) and `demo_expected` (20) before it starts (`pf_n8n.py run`), and the judged results match the ones of the first instance (`results/rehearsal/*/compare_output.txt`, all exit 0).

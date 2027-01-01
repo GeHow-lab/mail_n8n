@@ -102,6 +102,10 @@ def main():
             out.append("| H%d | %s | %s | %s | %s | %s | %s | %s | `%s` |" % ((i,) + r))
         att = os.path.join(HERE, "results", "rehearsal", "attempts.md")
         out += ["", "Rehearsal executions started: %d." % len(reh)]
+        pf4r = os.path.join(HERE, "results", "rehearsal", "PF4", "compare_output.txt")
+        if os.path.exists(pf4r):
+            out += ["pf4 judging of before20 against after20: `results/rehearsal/PF4/compare_output.txt` (%s)."
+                    % verdict(os.path.dirname(pf4r))]
         if os.path.exists(att):
             out += ["Attempts that started no execution: see `results/rehearsal/attempts.md`."]
     text = "\n".join(out) + "\n"

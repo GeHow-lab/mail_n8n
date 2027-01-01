@@ -34,7 +34,7 @@ elif lsof -nP -iTCP:"$N8N_PORT" -sTCP:LISTEN >/dev/null; then echo "port $N8N_PO
 else echo "settings OK"; fi
 ```
 
-If `PF_STATE` already exists or the port is in use, it says so and ends with exit code 1.
+If `PF_STATE` already exists or the port is in use, it says so and ends with exit code 1 (the rehearsal below tried the first case, not the second).
 
 ## 2. Start a temporary n8n
 
@@ -51,11 +51,14 @@ docker run -d --pull=never --name n8n-pairing-test --label purpose=pairing_fix \
   -e N8N_LICENSE_AUTO_RENEW_ENABLED=false -e N8N_SECURE_COOKIE=false \
   -e EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=true -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true \
   n8nio/n8n:3.6.5
-for i in {1..90}; do curl -fs "$N8N_URL/healthz" >/dev/null && break; sleep 1; done
+for i in {1..180}; do
+  docker logs n8n-pairing-test 2>&1 | grep -q 'Editor is now accessible' && curl -fs "$N8N_URL/healthz" >/dev/null && break
+  sleep 1
+done
 docker logs n8n-pairing-test 2>&1 | grep 'Version: 3.6.5'
 ```
 
-The last line must print `Version: 3.6.5`. What each variable is for: `evidence/pairing_fix/env.md`. There is no `--restart`, so the container does not come back after a reboot. The port is published on `127.0.0.1` only.
+The last line must print `Version: 3.6.5`. The loop waits up to 3 minutes for the line `Editor is now accessible` in the start log, because `/healthz` already answers while the database is still being set up, before n8n prints its version (seen in the rehearsal, `results/rehearsal/blocks.md`). What each variable is for: `evidence/pairing_fix/env.md`. There is no `--restart`, so the container does not come back after a reboot. The port is published on `127.0.0.1` only.
 
 ## 3. Owner account and API key
 
@@ -139,7 +142,7 @@ python3 evidence/pairing_fix/pf_n8n.py run --label after20 --workflow after \
 python3 evidence/pairing_fix/compare.py pf4 "$PF_OUT/before20" "$PF_OUT/after20"
 ```
 
-Both blocks must end with exit code 0. Scenario A run on the version before the fix exits 1 and shows the mix-up (`results/R1/compare_output.txt`).
+Both blocks must end with exit code 0. Scenario A run on the version before the fix exits 1 and shows the mix-up (`results/R1/compare_output.txt`; no block here runs it, and the rehearsal below did not).
 
 Self-test of the judging script, on the saved results of the January 1, 2027 run (no n8n needed): `python3 evidence/pairing_fix/make_bad_samples.py` (exit 0: every unbroken run passes and every broken sample fails).
 
@@ -154,3 +157,9 @@ This removes only the container and the volume named `n8n-pairing-test`, and onl
 ```
 
 Deleting the volume deletes the temporary n8n with its executions; save what you need first. The state folder of step 1 stays; it is not used again.
+
+## Rehearsal (January 1, 2027)
+
+All 9 blocks above were run as written, from deleting the earlier instance to scenario A, on January 1, 2027 between 14:18 and 14:22 UTC, with a new `PF_STATE` while the old state file `.local/pairing_fix/state.json` stayed in place: block 9 first (deleting the instance of the earlier run), then blocks 1 to 8. Every block ended with exit code 0, and scenario A passed (`compare.py ... --scenario evidence/pairing_fix/scenarios/A.json`, exit 0); so did B, C, D and the 20 emails before and after. Block 2 failed once (exit code 1): `/healthz` answered before n8n had finished setting up its database, so the version line was not in the log yet. Its wait loop was changed to wait for `Editor is now accessible` as well (the block as it stands now), the half-started container and volume were removed with block 9, and blocks 1 and 2 were run again. Each step, exit code and output: `results/rehearsal/blocks.md`; the executions: `runs.md`, last section.
+
+Not rehearsed as written: scenario A on the version before the fix (see step 6); block 1 refusing a port in use; block 9 at the end (the rehearsal instance was left running).
